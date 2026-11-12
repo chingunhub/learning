@@ -64,7 +64,11 @@ export function createStage({ width, height }) {
     button(label, onClick) {
       const el = document.createElement('button');
       el.textContent = label;
-      el.addEventListener('click', () => onClick(el));
+      el.addEventListener('click', () => {
+        onClick(el);
+        // Give the keyboard back to the page, or Enter and Space would press this button again.
+        el.blur();
+      });
       bar.append(el);
       return el;
     },

@@ -2,9 +2,11 @@
   "title": "A game you can play",
   "part": "Part II — In play",
   "stage": 1,
-  "summary": "Stop the piece at the floor, the walls and the blocks already in the well, and move it with the keyboard.",
+  "summary": "Stop the piece at the floor, the walls and the blocks already in the well, move it with the keyboard, then lock it in, clear full rows and bring on the next piece.",
   "items": [
     "l4-movement-and-collision",
-    "d4-move-and-stop"
+    "d4-move-and-stop",
+    "l5-locking-and-clearing",
+    "d5-lock-and-clear"
   ]
 }
