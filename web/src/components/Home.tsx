@@ -18,8 +18,9 @@ const ROADMAP = [
   ['10', 'The ghost and the hard drop'],
   ['11', 'Lock delay'],
   ['12', 'Holding a key down'],
-  ['13', 'Spins and scoring'],
-  ['14', 'Game states, levels and polish'],
+  ['13', 'Scoring'],
+  ['14', 'Spins'],
+  ['15', 'Game states, levels and polish'],
 ];
 
 export function Home() {

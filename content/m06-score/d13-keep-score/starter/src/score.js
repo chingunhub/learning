@@ -1,0 +1,8 @@
+import { COMBO_POINTS, LINE_POINTS } from './config.js';
+
+// The points one landing earns for the rows it cleared.
+// `cleared` is how many rows went (0 to 4). `combo` is how many landings in a row
+// had already cleared something before this one.
+export function clearScore(cleared, combo) {
+  // TODO
+}

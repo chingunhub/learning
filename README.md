@@ -38,8 +38,10 @@ npm run app -- stop
 | 10 | Where will it land? | The ghost and the hard drop |
 | 11 | Lock delay | Lock delay |
 | 12 | Holding a key down | Your own key repeat |
+| 13 | Scoring | Keep score |
+| 14 | Spins | Spins |
 
-Still to write: spins and scoring, game states and polish.
+Still to write: game states and polish.
 
 ## How it's organized
 

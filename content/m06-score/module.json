@@ -1,0 +1,12 @@
+{
+  "title": "Keeping score",
+  "part": "Part VI — Score",
+  "stage": 1,
+  "summary": "Turn what the player does into points with a small table of your own, reward clearing in a streak, and detect the trickiest move in the game: the spin.",
+  "items": [
+    "l13-scoring",
+    "d13-keep-score",
+    "l14-spins",
+    "d14-spins"
+  ]
+}
