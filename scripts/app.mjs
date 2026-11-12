@@ -1,0 +1,82 @@
+// Blockfall launcher: build the interface if it's stale, start the server, then open the app in its own window.
+// `npm run app`. `-- stop` stops the server, and `-- --no-open` skips the window.
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, openSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  MIN_NODE,
+  ROOT,
+  appBrowsers,
+  background,
+  isBlockfallUp,
+  loadPaths,
+  nodeIsNewEnough,
+  portInUse,
+  uiIsStale,
+} from './app-lib.mjs';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+async function waitFor(ready, seconds) {
+  const deadline = Date.now() + seconds * 1000;
+  while (Date.now() < deadline) {
+    if (await ready()) return true;
+    await sleep(400);
+  }
+  return false;
+}
+
+function buildUi() {
+  if (!uiIsStale()) return;
+  const vite = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
+  if (!existsSync(vite)) fail('Packages are missing. Run "npm ci" in this folder first.');
+  console.log('Building the interface (about 20 seconds)…');
+  const args = [vite, 'build', '--config', 'web/vite.config.ts'];
+  const { status } = spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'ignore', windowsHide: true });
+  if (status !== 0 && !existsSync(join(ROOT, 'dist', 'web', 'index.html')))
+    fail('The interface could not be built. Run "npm run build" to see why.');
+}
+
+function startServer(paths) {
+  const out = openSync(join(paths.DATA_DIR, 'server.log'), 'w');
+  const err = openSync(join(paths.DATA_DIR, 'server.err.log'), 'w');
+  background(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
+    cwd: ROOT,
+    env: process.env,
+    stdio: ['ignore', out, err],
+  });
+}
+
+function openWindow(url) {
+  // Own window, no tabs or address bar. Fall back to the default browser.
+  const browser = appBrowsers().find((path) => existsSync(path));
+  if (browser) background(browser, ['--app=' + url, '--window-size=1500,940']);
+  else if (process.platform === 'win32') background('cmd.exe', ['/c', 'start', '', url]);
+  else background(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
+}
+
+if (!nodeIsNewEnough()) fail(`Blockfall needs Node ${MIN_NODE} or newer, and this is ${process.version}.`);
+const paths = await loadPaths();
+const url = `http://127.0.0.1:${paths.PORT}/`;
+
+if (process.argv.includes('stop')) {
+  if (await isBlockfallUp(paths.PORT)) await fetch(url + 'api/shutdown', { method: 'POST' }).catch(() => {});
+  process.exit(0);
+}
+
+if (!(await isBlockfallUp(paths.PORT))) {
+  if (await portInUse(paths.PORT))
+    fail(`Port ${paths.PORT} is in use by another program. Close it, or set BLOCKFALL_PORT to another port.`);
+  mkdirSync(paths.DATA_DIR, { recursive: true });
+  buildUi();
+  startServer(paths);
+  if (!(await waitFor(() => isBlockfallUp(paths.PORT), 40)))
+    fail(`The Blockfall server didn't start. See ${join(paths.DATA_DIR, 'server.err.log')}`);
+}
+console.log('Blockfall is running at ' + url);
+if (!process.argv.includes('--no-open')) openWindow(url);

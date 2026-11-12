@@ -1,0 +1,71 @@
+# Blockfall
+
+Learn JavaScript game development by building a falling-block puzzle game, one small step at a time. It runs on your own computer: a short lesson, then a drill while the idea is fresh, with a live canvas preview beside the editor that shows what your code does as you type.
+
+"Blockfall" is a working name. The game is the course's own: seven four-block pieces in a well ten cells wide, with its own palette and look.
+
+## Run it
+
+You need [Node 24 or newer](https://nodejs.org). Nothing else: no database, no account.
+
+```bash
+npm ci
+```
+
+```bash
+npm run app
+```
+
+The first launch builds the interface, which takes about 20 seconds. Then the course opens in its own window at http://127.0.0.1:4800. The server keeps running in the background; stop it with the ⏻ button in the top bar, or:
+
+```bash
+npm run app -- stop
+```
+
+## What's in it so far
+
+| Step | Lesson | Drill |
+| --- | --- | --- |
+| 1 | The grid, and drawing it | Draw the well |
+| 2 | Pieces as data | A piece in the well |
+| 3 | The game loop and gravity | Make it fall |
+
+Still to write: movement and collision, locking and clearing rows, rotation and kicks, the bag, queue and hold, lock delay and input feel, spins and scoring, game states and polish.
+
+## How it's organized
+
+| Folder | What |
+| --- | --- |
+| `content/` | The course: `mNN-*/module.json`, lessons (`*.md`), drills (`task.md`, `starter/`, `solution/`, `tests/`) |
+| `server/` | The local server: curriculum, progress, grading, previews, the AI mentor |
+| `sandbox/` | What runs your code: the test runner, the fake canvas the tests draw on (`kit.mjs`), and the preview page's canvas set-up (`stage.js`) |
+| `web/` | The interface (Vite + React), with the lesson visuals in `web/src/viz/` |
+| `data/` | Your progress and logs. Git-ignored |
+
+## How a drill is graded
+
+Your files are bundled with esbuild and run in a child process with a timeout. Game rules are plain functions, so the tests call them directly. Drawing code is handed a fake 2D context that records what was painted and answers "what colour is at this point?", so the tests check the picture and not the exact calls you made. The live preview uses a real canvas.
+
+Drills build on each other: each one starts from the game code you wrote in the one before.
+
+## Commands
+
+```bash
+npm run app        # open the course, building and starting what it needs
+npm run dev        # dev mode on http://localhost:4800 (hot reload, content re-read per request)
+npm run verify     # every drill: the reference solution must pass, the starter must fail
+npm run typecheck  # TypeScript checks for the platform
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `BLOCKFALL_PORT` | `4800` | The port the course runs on |
+| `BLOCKFALL_DATA` | `data` | Where progress, logs and mentor conversations are kept |
+
+## The mentor
+
+The Mentor button opens an AI tutor that can read the open lesson, your code and your test results. It uses your own Anthropic or OpenAI API key, which you paste into its panel. Nothing is sent anywhere until you do.
+
+## Credit and licence
+
+Blockfall's platform (the editor, grader, previews, progress, lesson visuals and mentor) comes from [Forge Academy](https://github.com/chingunhub/mongo-graphql-react), with the database, project pages and installers taken out. Like Forge Academy, it is licensed under the GNU AGPL v3: see [LICENSE](LICENSE).
