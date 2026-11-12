@@ -1,0 +1,12 @@
+{
+  "title": "Which piece comes next",
+  "part": "Part IV — The next piece",
+  "stage": 1,
+  "summary": "Deal the pieces fairly from a shuffled bag, show the player what's coming, and let them keep one piece for later.",
+  "items": [
+    "l8-bag-and-queue",
+    "d8-deal-the-pieces",
+    "l9-hold",
+    "d9-hold-a-piece"
+  ]
+}

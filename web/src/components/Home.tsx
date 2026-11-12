@@ -13,10 +13,11 @@ const ROADMAP = [
   ['5', 'Locking and clearing rows'],
   ['6', 'Rotation'],
   ['7', 'Wall and floor kicks'],
-  ['8', 'The bag, the queue and hold'],
-  ['9', 'Lock delay and input feel'],
-  ['10', 'Spins and scoring'],
-  ['11', 'Game states, levels and polish'],
+  ['8', 'The bag and the queue'],
+  ['9', 'Hold'],
+  ['10', 'Lock delay and input feel'],
+  ['11', 'Spins and scoring'],
+  ['12', 'Game states, levels and polish'],
 ];
 
 export function Home() {

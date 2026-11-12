@@ -33,8 +33,10 @@ npm run app -- stop
 | 5 | Locking and clearing rows | Lock, clear, next piece |
 | 6 | Rotation | Turn a piece |
 | 7 | Wall and floor kicks | Your own kick table |
+| 8 | The bag and the queue | Deal the pieces |
+| 9 | Hold | Hold a piece |
 
-Still to write: the bag, queue and hold, lock delay and input feel, spins and scoring, game states and polish.
+Still to write: lock delay and input feel, spins and scoring, game states and polish.
 
 ## How it's organized
 
