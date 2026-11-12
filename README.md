@@ -31,8 +31,10 @@ npm run app -- stop
 | 3 | The game loop and gravity | Make it fall |
 | 4 | Movement and collision | Move it, and stop it |
 | 5 | Locking and clearing rows | Lock, clear, next piece |
+| 6 | Rotation | Turn a piece |
+| 7 | Wall and floor kicks | Your own kick table |
 
-Still to write: rotation and kicks, the bag, queue and hold, lock delay and input feel, spins and scoring, game states and polish.
+Still to write: the bag, queue and hold, lock delay and input feel, spins and scoring, game states and polish.
 
 ## How it's organized
 

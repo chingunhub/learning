@@ -153,7 +153,7 @@ game.lines += cleared;
 
 ## The next piece, and the end of the game
 
-After locking and clearing, a new piece starts at the top: `createPiece` from step 2, with a type picked at random. For now the picking is supplied for you. Step 7 replaces it with something fairer.
+After locking and clearing, a new piece starts at the top: `createPiece` from step 2, with a type picked at random. For now the picking is supplied for you. A later step replaces it with something fairer.
 
 One last question, and you already own the function that answers it. What if the new piece doesn't fit where it starts?
 

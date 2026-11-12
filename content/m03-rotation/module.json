@@ -1,0 +1,12 @@
+{
+  "title": "Turning pieces",
+  "part": "Part III — Rotation",
+  "stage": 1,
+  "summary": "Turn a piece by building a new matrix, then make rotation forgiving with a kick table of your own.",
+  "items": [
+    "l6-rotation",
+    "d6-turn-a-piece",
+    "l7-kicks",
+    "d7-kick-table"
+  ]
+}
