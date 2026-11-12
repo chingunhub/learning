@@ -29,8 +29,9 @@ npm run app -- stop
 | 1 | The grid, and drawing it | Draw the well |
 | 2 | Pieces as data | A piece in the well |
 | 3 | The game loop and gravity | Make it fall |
+| 4 | Movement and collision | Move it, and stop it |
 
-Still to write: movement and collision, locking and clearing rows, rotation and kicks, the bag, queue and hold, lock delay and input feel, spins and scoring, game states and polish.
+Still to write: locking and clearing rows, rotation and kicks, the bag, queue and hold, lock delay and input feel, spins and scoring, game states and polish.
 
 ## How it's organized
 
