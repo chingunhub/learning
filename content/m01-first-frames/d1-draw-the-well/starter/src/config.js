@@ -1,0 +1,21 @@
+// The numbers and colours the whole game shares.
+// Supplied and read-only: your files import what they need from here.
+
+export const COLS = 10; // cells across
+export const ROWS = 20; // cells down
+export const CELL = 30; // pixels per cell
+export const GAP = 1; // pixels left unpainted on each side of a cell
+
+export const BACKGROUND = '#141a26'; // shows through the gaps
+export const EMPTY = '#1c2433'; // a cell with nothing in it
+
+// One colour per piece. The pieces arrive in the next drill.
+export const COLORS = {
+  I: '#f2a65a',
+  O: '#7bd389',
+  T: '#5aa9e6',
+  S: '#f06c9b',
+  Z: '#b388eb',
+  J: '#f7d06b',
+  L: '#4fd1c5',
+};

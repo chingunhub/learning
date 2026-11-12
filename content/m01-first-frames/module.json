@@ -1,0 +1,14 @@
+{
+  "title": "A piece on screen",
+  "part": "Part I — First frames",
+  "stage": 1,
+  "summary": "Store the well as a grid, draw it on a canvas, describe the seven pieces as data, and make one fall with a game loop that runs at the same speed on every screen.",
+  "items": [
+    "l1-the-grid",
+    "d1-draw-the-well",
+    "l2-pieces-as-data",
+    "d2-draw-a-piece",
+    "l3-loop-and-gravity",
+    "d3-make-it-fall"
+  ]
+}
