@@ -53,6 +53,7 @@ function covers(op, x, y) {
  *
  *   ctx.calls           every method call, in order: { name, args }
  *   ctx.colorAt(x, y)   the colour last drawn at that point, or null if nothing was drawn there
+ *   ctx.alphaAt(x, y)   the globalAlpha that last fill was drawn with (1 is solid), or null
  *   ctx.count(name)     how many times a method was called
  *   ctx.texts           fillText/strokeText calls: { text, x, y, color }
  *
@@ -126,7 +127,7 @@ export function fakeContext(width = 300, height = 600) {
       Object.assign(state, { sx: 1, sy: 1, tx: 0, ty: 0 });
     },
     fillRect(x, y, w, h) {
-      ops.push({ kind: 'rect', ...rectOf(x, y, w, h), color: norm(state.fillStyle) });
+      ops.push({ kind: 'rect', ...rectOf(x, y, w, h), color: norm(state.fillStyle), alpha: state.globalAlpha });
     },
     clearRect(x, y, w, h) {
       ops.push({ kind: 'clear', ...rectOf(x, y, w, h) });
@@ -168,6 +169,7 @@ export function fakeContext(width = 300, height = 600) {
         subpaths: subpaths.map((s) => ({ ...s, points: [...s.points] })),
         circles: [...circles],
         color: norm(state.fillStyle),
+        alpha: state.globalAlpha,
       });
     },
     stroke() {
@@ -198,6 +200,13 @@ export function fakeContext(width = 300, height = 600) {
       for (let i = ops.length - 1; i >= 0; i--) {
         if (!covers(ops[i], x, y)) continue;
         return ops[i].kind === 'clear' ? null : ops[i].color;
+      }
+      return null;
+    },
+    alphaAt(x, y) {
+      for (let i = ops.length - 1; i >= 0; i--) {
+        if (!covers(ops[i], x, y)) continue;
+        return ops[i].kind === 'clear' ? null : (ops[i].alpha ?? 1);
       }
       return null;
     },

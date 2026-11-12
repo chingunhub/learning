@@ -1,0 +1,123 @@
+import { takeNext } from './bag.js';
+import { collides, dropDistance } from './collision.js';
+import { DROP_INTERVAL, LOCK_DELAY, MAX_LOCK_RESETS } from './config.js';
+import { clearRows, createGrid, lockPiece } from './grid.js';
+import { findKick, KICKS } from './kicks.js';
+import { createPiece } from './pieces.js';
+import { rotateLeft, rotateRight } from './rotate.js';
+
+// Everything the game knows, in one object.
+// `random` is where its luck comes from. Leave it out and the game uses Math.random.
+export function createGame(random = Math.random) {
+  const queue = []; // the piece letters still to come, the next one first
+  return {
+    grid: createGrid(),
+    random,
+    // The first piece comes out of the bag like every other one.
+    piece: createPiece(takeNext(queue, random)),
+    queue,
+    dropTimer: 0, // milliseconds saved up towards the next drop
+    dropInterval: DROP_INTERVAL, // milliseconds one drop costs
+    lines: 0, // rows cleared so far
+    over: false, // true once a new piece has no room to start
+    hold: null, // the letter of the piece in the pocket, or null
+    canHold: true, // false from a hold until the next landing
+    lockTimer: 0, // milliseconds the piece has been resting
+    lockResets: 0, // how many times this piece has restarted its wait
+    lockDelay: LOCK_DELAY, // milliseconds a resting piece waits before it locks
+  };
+}
+
+// A move or a turn has just worked. If the piece was waiting to lock and has budget left,
+// the wait starts again.
+function restartLock(game) {
+  if (game.lockTimer > 0 && game.lockResets < MAX_LOCK_RESETS) {
+    game.lockTimer = 0;
+    game.lockResets += 1;
+  }
+}
+
+// Try to move the piece by dRow rows and dCol columns. True if it moved.
+export function tryMove(game, dRow, dCol) {
+  // A copy of the piece where it wants to be. The real piece hasn't moved yet.
+  const moved = { ...game.piece, row: game.piece.row + dRow, col: game.piece.col + dCol };
+  if (collides(game.grid, moved)) return false;
+  game.piece = moved;
+  restartLock(game);
+  return true;
+}
+
+// Try to turn the piece a quarter: 1 is clockwise, -1 is counter-clockwise. True if it turned.
+export function tryRotate(game, direction) {
+  const shape = direction === 1 ? rotateRight(game.piece.shape) : rotateLeft(game.piece.shape);
+  // The same piece in the same place, holding the turned matrix.
+  const turned = { ...game.piece, shape };
+  // Look for somewhere it fits: in place first, then the nudges in the kick table.
+  const placed = findKick(game.grid, turned, KICKS);
+  if (placed === null) return false;
+  game.piece = placed;
+  restartLock(game);
+  return true;
+}
+
+// Bring a new piece with this letter into play, at the top.
+// Used after a landing and after a hold: the rule is the same for both.
+function spawn(game, type) {
+  game.piece = createPiece(type);
+  // A new piece starts with a fresh wait and a full budget.
+  game.lockTimer = 0;
+  game.lockResets = 0;
+  // No room for it where it starts: the stack has reached the top.
+  if (collides(game.grid, game.piece)) game.over = true;
+}
+
+// The piece in play has landed. Lock, clear, spawn: in that order.
+export function landPiece(game) {
+  lockPiece(game.grid, game.piece);
+  game.lines += clearRows(game.grid);
+  spawn(game, takeNext(game.queue, game.random));
+  game.canHold = true; // a new piece, a new chance to hold
+}
+
+// Swap the piece in play with the pocket. True if it happened.
+export function holdPiece(game) {
+  if (game.over || !game.canHold) return false;
+  const held = game.hold;
+  // Only the letter is kept, so the piece comes back fresh: unturned, at the top.
+  game.hold = game.piece.type;
+  // An empty pocket has nothing to give back, so the queue supplies the next piece.
+  spawn(game, held === null ? takeNext(game.queue, game.random) : held);
+  game.canHold = false;
+  return true;
+}
+
+// Send the piece straight down to where it would land, and land it at once.
+export function hardDrop(game) {
+  if (game.over) return;
+  tryMove(game, dropDistance(game.grid, game.piece), 0);
+  landPiece(game);
+  // The new piece gets a whole interval before its first drop.
+  game.dropTimer = 0;
+}
+
+// Move the game forward by dt milliseconds.
+export function update(game, dt) {
+  if (game.over) return;
+
+  if (dropDistance(game.grid, game.piece) === 0) {
+    // Resting: the lock clock runs, and gravity has nothing to do.
+    game.dropTimer = 0;
+    game.lockTimer += dt;
+    if (game.lockTimer >= game.lockDelay) landPiece(game);
+    return;
+  }
+
+  // Falling: no wait to remember, and gravity as before.
+  game.lockTimer = 0;
+  game.dropTimer += dt;
+  while (game.dropTimer >= game.dropInterval) {
+    game.dropTimer -= game.dropInterval;
+    // A refused drop no longer lands the piece. It has touched down; the lock clock takes over.
+    if (!tryMove(game, 1, 0)) break;
+  }
+}

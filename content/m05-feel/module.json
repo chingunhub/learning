@@ -1,0 +1,14 @@
+{
+  "title": "How it feels",
+  "part": "Part V — Feel",
+  "stage": 1,
+  "summary": "Show where a piece will land and drop it there, give the player a moment before it locks, and replace the keyboard's own key repeat with timing you control.",
+  "items": [
+    "l10-where-it-lands",
+    "d10-ghost-and-hard-drop",
+    "l11-lock-delay",
+    "d11-lock-delay",
+    "l12-held-keys",
+    "d12-key-repeat"
+  ]
+}

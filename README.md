@@ -35,8 +35,11 @@ npm run app -- stop
 | 7 | Wall and floor kicks | Your own kick table |
 | 8 | The bag and the queue | Deal the pieces |
 | 9 | Hold | Hold a piece |
+| 10 | Where will it land? | The ghost and the hard drop |
+| 11 | Lock delay | Lock delay |
+| 12 | Holding a key down | Your own key repeat |
 
-Still to write: lock delay and input feel, spins and scoring, game states and polish.
+Still to write: spins and scoring, game states and polish.
 
 ## How it's organized
 

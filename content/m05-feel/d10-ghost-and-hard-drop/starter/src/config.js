@@ -1,0 +1,28 @@
+// The numbers and colours the whole game shares.
+// Supplied and read-only: your files import what they need from here.
+
+export const COLS = 10; // cells across
+export const ROWS = 20; // cells down
+export const CELL = 30; // pixels per cell
+export const GAP = 1; // pixels left unpainted on each side of a cell
+
+export const BACKGROUND = '#141a26'; // shows through the gaps
+export const EMPTY = '#1c2433'; // a cell with nothing in it
+
+// One colour per piece.
+export const COLORS = {
+  I: '#f2a65a',
+  O: '#7bd389',
+  T: '#5aa9e6',
+  S: '#f06c9b',
+  Z: '#b388eb',
+  J: '#f7d06b',
+  L: '#4fd1c5',
+};
+
+// Time, in milliseconds.
+export const DROP_INTERVAL = 500; // the piece falls one row this often
+export const MAX_FRAME = 100; // a frame longer than this is counted as this long
+
+// Drawing.
+export const GHOST_ALPHA = 0.25; // how solid the ghost piece is drawn: 0 is invisible, 1 is solid
