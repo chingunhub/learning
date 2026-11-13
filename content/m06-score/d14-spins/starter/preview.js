@@ -28,6 +28,7 @@ let award = ''; // what the last points were for, in words
 function start() {
   try {
     game = gameFile.createGame(createRandom(seed));
+    if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
   } catch (error) {
     note = `createGame() threw an error:\n${error.message}`;
     game = null;

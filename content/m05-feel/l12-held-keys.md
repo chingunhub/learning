@@ -54,6 +54,9 @@ A held direction has two timings, and good ones are much shorter than a keyboard
 | The **delay** | How long the key is held before the piece starts to run | 170 ms |
 | The **interval** | While it's running, how often it moves a column | 50 ms |
 
+> [!NOTE] The names players use
+> If you read about falling-block games, you'll meet two abbreviations for these. The delay is called **DAS**, for "delayed auto shift". The interval is called **ARR**, for "auto repeat rate". Together with the soft drop speed they're known as a game's **handling**, and keen players tune them to the millisecond. You're about to build both.
+
 The delay is there so that a quick tap moves exactly one column. Without it, every tap would risk a second step.
 
 So the timer fills, and at 170 ms the first repeat fires. After that the piece should step every 50 ms, not every 170. One timer can do both, with a small trick in what you **subtract**:

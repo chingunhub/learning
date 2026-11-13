@@ -47,13 +47,16 @@ function asTask(req: Request, res: Response): TaskItem | null {
   return item;
 }
 
-/** Read-only paths for a forge step: every provided file declared up to and including this step. */
+/**
+ * Read-only paths for a forge step: every provided file declared by any step of its workspace.
+ * Later steps count too, because a learner who comes back to an earlier step is shown the
+ * read-only helpers their later code needs (see taskFiles).
+ */
 function readonlyPaths(task: TaskItem): string[] {
   const workspace = task.workspace ?? task.base;
   if (!workspace) return task.readonly;
   const steps = curriculum().workspaces.get(workspace) ?? [];
-  const reached = task.base ? steps : steps.slice(0, task.step! + 1);
-  return [...new Set([...reached.flatMap((s) => s.readonly), ...task.readonly])];
+  return [...new Set([...steps.flatMap((s) => s.readonly), ...task.readonly])];
 }
 
 function isLocked(task: TaskItem): boolean {
@@ -88,7 +91,16 @@ function taskFiles(task: TaskItem): Files {
   const ws = getProgress().workspaces[task.workspace]?.files ?? {};
   for (const [p, c] of Object.entries(ws)) if (!ro.has(p) && p in files) files[p] = c;
   // Files the learner created in earlier steps that are no longer in the base are kept too.
+  const fromLater = Object.keys(ws).some((p) => !(p in files));
   for (const [p, c] of Object.entries(ws)) if (!(p in files)) files[p] = c;
+  // A learner who comes back to an earlier step brings files from later steps with them. Those
+  // files may import read-only helpers that the later steps supplied, so those come along too.
+  if (fromLater) {
+    const steps = curriculum().workspaces.get(task.workspace) ?? [];
+    for (const later of steps.slice(task.step! + 1)) {
+      for (const p of later.readonly) if (!(p in files) && p in later.starter) files[p] = later.starter[p];
+    }
+  }
   for (const [p, c] of Object.entries(saved)) if (isTaskLocal(p)) files[p] = c;
   return files;
 }

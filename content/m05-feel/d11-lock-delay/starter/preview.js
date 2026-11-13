@@ -26,6 +26,7 @@ let feel = null; // [repeatDelay, repeatInterval] picked with the buttons
 function start() {
   try {
     game = gameFile.createGame(createRandom(seed));
+    if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
   } catch (error) {
     note = `createGame() threw an error:\n${error.message}`;
     game = null;

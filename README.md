@@ -42,8 +42,14 @@ npm run app -- stop
 | 14 | Spins | Spins |
 | 15 | Levels and speed | Level up |
 | 16 | Game states, and the finished game | The finished game |
+| 17 | Handling: DAS, ARR and instant | Handling settings |
+| 18 | Fair turns, and a half turn | Mirrored kicks and a half turn |
+| 19 | A beat when rows clear | The beat and the flash |
+| 20 | Bigger rewards | Back-to-back and the perfect clear |
 
-That is the whole course: after step 16 the preview is a complete game, run by a short file that calls only code you wrote.
+After step 16 the preview is a complete game, run by a short file that calls only code you wrote. Steps 17 to 20 are optional polish on top of it.
+
+Not in the course, and good next projects: a short delay before each new piece, with turns and holds buffered during it; rows above the visible well; sound; a best score kept between visits; touch controls; and timed or 40-line modes.
 
 ## How it's organized
 

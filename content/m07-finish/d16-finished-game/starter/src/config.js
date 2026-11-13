@@ -55,3 +55,11 @@ export const MESSAGES = {
   paused: 'Paused',
   over: 'Game over',
 };
+
+// The beat when rows clear.
+export const CLEAR_DELAY = 250; // milliseconds full rows stay on screen, flashing, before they go
+export const FLASH = '#ffffff'; // the colour they flash
+
+// Bigger rewards.
+export const BACK_TO_BACK_FACTOR = 1.5; // a hard clear straight after a hard clear is worth this much more
+export const PERFECT_CLEAR_POINTS = 2000; // for a clear that leaves the well empty

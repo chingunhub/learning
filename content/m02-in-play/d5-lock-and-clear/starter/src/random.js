@@ -1,11 +1,28 @@
-// Picking the next piece. Supplied and read-only for now.
-// In a later drill you'll replace this with a shuffled bag, which is fairer.
+// Sources of randomness. Supplied and read-only.
 
-const TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+export const TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
 
-// One of the seven piece letters, each as likely as the others.
+// A random function with a memory: the same seed always gives the same numbers,
+// in the same order. Use it wherever you would use Math.random.
+//
+//   const random = createRandom(42);
+//   random(); // a number from 0 up to (not including) 1
+//
+// You don't need to follow the arithmetic inside. It stirs the bits of one whole
+// number each time it's called, and that number is all it remembers.
+export function createRandom(seed) {
+  let state = seed >>> 0;
+  return function random() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// The simple way of picking a piece: a roll of a seven-sided die. Your game uses it
+// until the bag arrives in step 8, and it stays here afterwards so that nothing breaks.
 export function randomType() {
-  // Math.random() gives a number from 0 up to (not including) 1.
-  // Times 7 and rounded down, that's a whole number from 0 to 6.
   return TYPES[Math.floor(Math.random() * TYPES.length)];
 }

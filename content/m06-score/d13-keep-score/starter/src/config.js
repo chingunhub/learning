@@ -40,3 +40,26 @@ export const SOFT_DROP_INTERVAL = 50; // while down is held, one row this often
 export const LINE_POINTS = [0, 100, 250, 450, 700]; // for clearing 0, 1, 2, 3 or 4 rows with one piece
 export const COMBO_POINTS = 50; // extra, for each landing in a row that cleared something
 export const HARD_DROP_POINTS = 2; // per row of a hard drop
+export const SPIN_POINTS = [100, 400, 700, 1000, 1300]; // extra for a spin that cleared 0, 1, 2, 3 or 4 rows
+
+// Levels.
+export const LINES_PER_LEVEL = 10; // the level goes up each time this many lines are cleared
+export const SPEED_FACTOR = 0.8; // each level's drop interval is the last one's, times this
+export const MIN_DROP_INTERVAL = 50; // the drop interval never goes below this, in milliseconds
+
+// The overlay shown when the game isn't being played.
+export const VEIL = 'rgba(14, 19, 32, 0.75)'; // painted over the well
+export const TEXT_COLOR = '#e8ecf5';
+export const MESSAGES = {
+  title: 'Press Enter to start',
+  paused: 'Paused',
+  over: 'Game over',
+};
+
+// The beat when rows clear.
+export const CLEAR_DELAY = 250; // milliseconds full rows stay on screen, flashing, before they go
+export const FLASH = '#ffffff'; // the colour they flash
+
+// Bigger rewards.
+export const BACK_TO_BACK_FACTOR = 1.5; // a hard clear straight after a hard clear is worth this much more
+export const PERFECT_CLEAR_POINTS = 2000; // for a clear that leaves the well empty

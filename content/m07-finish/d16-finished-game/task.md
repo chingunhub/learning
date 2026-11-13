@@ -10,7 +10,7 @@ preview: preview.js
 needs: [m07/l16-game-states, m07/l15-levels]
 ---
 
-The last drill. Your game gets a beginning, a pause and a way to start again, and it says on screen which of those it's in.
+The last drill of the main course. Your game gets a beginning, a pause and a way to start again, and it says on screen which of those it's in.
 
 Before you start, open `preview.js`. It's different from the ones before: it's short, and it **is** the game. Everything it calls is yours, apart from the side panel, which now lives in `src/panel.js` for you to read.
 

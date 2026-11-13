@@ -3,6 +3,7 @@
 import { createStage } from '@blockfall/stage';
 import { CELL, COLS, ROWS } from './src/config.js';
 import { createGame, update } from './src/game.js';
+import * as laterGame from './src/game.js';
 import { startLoop } from './src/loop.js';
 import { createPiece } from './src/pieces.js';
 import { drawGrid, drawPiece } from './src/render.js';
@@ -10,6 +11,7 @@ import { drawGrid, drawPiece } from './src/render.js';
 const stage = createStage({ width: COLS * CELL, height: ROWS * CELL });
 const { ctx } = stage;
 const game = createGame();
+if (laterGame.startGame) laterGame.startGame(game); // only matters if you come back to this drill after step 16: start the game
 const TYPES = ['T', 'I', 'S', 'O', 'Z', 'L', 'J'];
 let spawned = 0;
 let frames = 0;

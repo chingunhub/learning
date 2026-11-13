@@ -21,8 +21,8 @@ export function createRandom(seed) {
   };
 }
 
-// The old way of picking a piece, from before the bag. Your game stops using
-// it in this drill; it stays here so that nothing breaks while you change over.
+// The simple way of picking a piece: a roll of a seven-sided die. Your game uses it
+// until the bag arrives in step 8, and it stays here afterwards so that nothing breaks.
 export function randomType() {
   return TYPES[Math.floor(Math.random() * TYPES.length)];
 }

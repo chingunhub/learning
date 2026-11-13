@@ -22,6 +22,10 @@ const ROADMAP = [
   ['14', 'Spins'],
   ['15', 'Levels and speed'],
   ['16', 'Game states, and the finished game'],
+  ['17', 'Extra: handling settings (DAS, ARR, instant)'],
+  ['18', 'Extra: fair turns, and a half turn'],
+  ['19', 'Extra: a flash when rows clear'],
+  ['20', 'Extra: back-to-back and the perfect clear'],
 ];
 
 export function Home() {

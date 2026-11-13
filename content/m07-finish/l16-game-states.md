@@ -171,20 +171,19 @@ That's the game. One object holds everything it knows. Time and keys go in throu
 
 ## Where to go from here
 
-The course ends here, and the game doesn't have to. Everything below fits the code you have:
+The game is complete. One more part follows, with four optional steps of polish: handling settings, fairer turning, a flash when rows clear, and bigger rewards. Beyond those, everything below fits the code you have:
 
-- **A flash when rows clear.** A short timer, like the lock timer, during which the full rows are drawn white before they go.
 - **A best score that survives a reload.** The browser's `localStorage` keeps small values between visits.
 - **Sound.** One short sound for a lock and another for a clear changes the feel more than you'd expect.
 - **Touch controls**, so it plays on a phone.
 - **Your own rules.** A wider well. A different kick table for the long piece. A mode with a time limit. The tables are yours.
 
 ```quiz
-Q: You want rows to flash for 200 ms before they vanish. Which pattern from this course would you reach for first?
-- [x] A timer on the game that `update` adds `dt` to, with the clear happening when it's full
-- [ ] `setTimeout`, to call `clearRows` 200 ms later
-- [ ] Counting 12 frames before clearing
-> It's the drop timer, the lock timer and the repeat timer again. `setTimeout` would keep running while the game is paused, and counting frames ties the flash to the monitor.
+Q: You want a locked piece to glow for 200 ms after it lands. Which pattern from this course would you reach for first?
+- [x] A timer on the game that `update` adds `dt` to, with the glow ending when it's full
+- [ ] `setTimeout`, to switch the glow off 200 ms later
+- [ ] Counting 12 frames
+> It's the drop timer, the lock timer and the repeat timer again. `setTimeout` would keep running while the game is paused, and counting frames ties the glow to the monitor.
 ```
 
-One drill left: the states, the overlay, and two keys.
+One drill left in the main course: the states, the overlay, and two keys.

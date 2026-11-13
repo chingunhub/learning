@@ -1,0 +1,16 @@
+{
+  "title": "Extra polish",
+  "part": "Part VIII — Polish",
+  "stage": 1,
+  "summary": "Four optional steps that take the finished game further: handling settings a keen player would expect, turns that are fair in both directions, a flash when rows clear, and rewards for the hardest play.",
+  "items": [
+    "l17-handling",
+    "d17-handling-settings",
+    "l18-fair-turns",
+    "d18-mirror-and-half-turn",
+    "l19-a-beat",
+    "d19-clear-flash",
+    "l20-bigger-rewards",
+    "d20-back-to-back"
+  ]
+}
