@@ -23,7 +23,7 @@ const BLUE = '#5aa9e6';
 const BLOCK = '#f2a65a';
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (shape, row, col, color = BLUE) => ({ type: 'T', shape: shape.map((r) => [...r]), color, row, col });
+const piece = (shape, row, col, color = BLUE) => ({ type: 'T', shape: shape.map((r) => [...r]), color, rotation: 0, row, col });
 const centre = (col, row) => [col * CELL + CELL / 2, row * CELL + CELL / 2];
 const count = (grid) => grid.flat().filter((cell) => cell !== null).length;
 

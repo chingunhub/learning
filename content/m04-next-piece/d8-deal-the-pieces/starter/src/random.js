@@ -22,7 +22,7 @@ export function createRandom(seed) {
 }
 
 // The simple way of picking a piece: a roll of a seven-sided die. Your game uses it
-// until the bag arrives in step 8, and it stays here afterwards so that nothing breaks.
+// until the bag arrives in step 9, and it stays here afterwards so that nothing breaks.
 export function randomType() {
   return TYPES[Math.floor(Math.random() * TYPES.length)];
 }

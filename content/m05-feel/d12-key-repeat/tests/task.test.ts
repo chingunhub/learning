@@ -16,7 +16,7 @@ const T = [
 const GREEN = '#7bd389';
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (shape, row, col) => ({ type: 'O', shape: shape.map((r) => [...r]), color: GREEN, row, col });
+const piece = (shape, row, col) => ({ type: 'O', shape: shape.map((r) => [...r]), color: GREEN, rotation: 0, row, col });
 const count = (grid) => grid.flat().filter((cell) => cell !== null).length;
 
 /** A game with an O high in an empty well, and timings set to round numbers. */

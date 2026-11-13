@@ -14,7 +14,7 @@ const stage = createStage({ width: COLS * CELL, height: ROWS * CELL });
 const { ctx } = stage;
 const LETTERS = Object.keys(COLORS);
 let game = gameFile.createGame();
-if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
+if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
 let resting = 0; // how long the piece has sat on something without locking, in milliseconds
 let note = '';
 
@@ -34,7 +34,7 @@ fill(['##......##', '###...####']);
 
 function newGame(rows) {
   game = gameFile.createGame();
-  if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
+  if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
   if (rows) fill(rows);
   resting = 0;
   leftFull = false;

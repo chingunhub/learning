@@ -33,23 +33,24 @@ npm run app -- stop
 | 5 | Locking and clearing rows | Lock, clear, next piece |
 | 6 | Rotation | Turn a piece |
 | 7 | Wall and floor kicks | Your own kick table |
-| 8 | The bag and the queue | Deal the pieces |
-| 9 | Hold | Hold a piece |
-| 10 | Where will it land? | The ghost and the hard drop |
-| 11 | Lock delay | Lock delay |
-| 12 | Holding a key down | Your own key repeat |
-| 13 | Scoring | Keep score |
-| 14 | Spins | Spins |
-| 15 | Levels and speed | Level up |
-| 16 | Game states, and the finished game | The finished game |
-| 17 | Handling: DAS, ARR and instant | Handling settings |
-| 18 | Fair turns, and a half turn | Mirrored kicks and a half turn |
-| 19 | A beat when rows clear | The beat and the flash |
-| 20 | Bigger rewards | Back-to-back and the perfect clear |
-| 21 | Between pieces | The entry delay, and keys that wait |
-| 22 | Remember the best | A best score that lasts |
+| 8 | Kick tables by piece and by turn | Kick tables by piece and by turn |
+| 9 | The bag and the queue | Deal the pieces |
+| 10 | Hold | Hold a piece |
+| 11 | Where will it land? | The ghost and the hard drop |
+| 12 | Lock delay | Lock delay |
+| 13 | Holding a key down | Your own key repeat |
+| 14 | Scoring | Keep score |
+| 15 | Spins | Spins |
+| 16 | Levels and speed | Level up |
+| 17 | Game states, and the finished game | The finished game |
+| 18 | Handling: DAS, ARR and instant | Handling settings |
+| 19 | A half turn | A half turn |
+| 20 | A beat when rows clear | The beat and the flash |
+| 21 | Bigger rewards | Back-to-back and the perfect clear |
+| 22 | Between pieces | The entry delay, and keys that wait |
+| 23 | Remember the best | A best score that lasts |
 
-After step 16 the preview is a complete game, run by a short file that calls only code you wrote. Steps 17 to 22 are optional polish on top of it.
+After step 17 the preview is a complete game, run by a short file that calls only code you wrote. Steps 18 to 23 are optional polish on top of it.
 
 Not in the course, and good next projects: rows above the visible well; sound; touch controls; and timed or 40-line modes.
 

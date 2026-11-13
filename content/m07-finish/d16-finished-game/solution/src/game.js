@@ -10,7 +10,7 @@ import {
   SPIN_POINTS,
 } from './config.js';
 import { clearRows, createGrid, lockPiece } from './grid.js';
-import { findKick, KICKS } from './kicks.js';
+import { findKick, kicksFor } from './kicks.js';
 import { dropIntervalFor, levelFor } from './levels.js';
 import { createPiece } from './pieces.js';
 import { rotateLeft, rotateRight } from './rotate.js';
@@ -98,10 +98,12 @@ export function tryMove(game, dRow, dCol) {
 // Try to turn the piece a quarter: 1 is clockwise, -1 is counter-clockwise. True if it turned.
 export function tryRotate(game, direction) {
   const shape = direction === 1 ? rotateRight(game.piece.shape) : rotateLeft(game.piece.shape);
-  // The same piece in the same place, holding the turned matrix.
-  const turned = { ...game.piece, shape };
-  // Look for somewhere it fits: in place first, then the nudges in the kick table.
-  const placed = findKick(game.grid, turned, KICKS);
+  // Which way it will face: one step round the circle 0, 1, 2, 3, in either direction.
+  const to = (game.piece.rotation + direction + 4) % 4;
+  // The same piece in the same place, holding the turned matrix and its new facing.
+  const turned = { ...game.piece, shape, rotation: to };
+  // Look for somewhere it fits, with the list for this piece and this turn.
+  const placed = findKick(game.grid, turned, kicksFor(game.piece, to));
   if (placed === null) return false;
   game.piece = placed;
   game.lastTurn = true; // the last thing that worked was a turn

@@ -12,7 +12,7 @@ const GREEN = '#7bd389';
 const BLOCK = '#f2a65a';
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, row, col });
+const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, rotation: 0, row, col });
 const count = (grid) => grid.flat().filter((cell) => cell !== null).length;
 
 /** A started game with an O high in an empty well, and gravity out of the way. */
@@ -130,7 +130,7 @@ test('an interval above 0 still repeats step by step', () => {
   expect(game.piece.col).toBe(4);
   gameFile.update(game, 100); // one long frame: two more
   expect(game.piece.col).toBe(6);
-}, { hint: 'The loop from step 12 stays, inside the branch for intervals above 0.' });
+}, { hint: 'The loop from step 13 stays, inside the branch for intervals above 0.' });
 
 // ---------- soft drop ----------
 

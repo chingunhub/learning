@@ -34,7 +34,7 @@ const B = ROWS - 1;
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
 const count = (grid) => grid.flat().filter((cell) => cell !== null).length;
-const oPiece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: '#7bd389', row, col });
+const oPiece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: '#7bd389', rotation: 0, row, col });
 
 /** A started game with an O resting on the floor, gravity out of the way, and known pieces to come. */
 function makeGame(queue = ['T', 'S', 'I', 'O', 'Z', 'L', 'J', 'T']) {
@@ -222,7 +222,7 @@ test('a buffered hold and turn: the piece that comes out is the one turned', () 
 test('keys pressed during the beat are remembered through to the entry', () => {
   const game = makeGame();
   for (let col = 2; col < COLS; col++) game.grid[B][col] = BLOCK;
-  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', row: B, col: 0 };
+  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', rotation: 0, row: B, col: 0 };
   land(game);
   expect(state(game)).toBe('clearing');
   input.handleKey(game, 'z');
@@ -282,7 +282,7 @@ test('the charge stops at the repeat delay, so the piece does not leap', () => {
 test('a held direction charges during the beat as well', () => {
   const game = makeGame();
   for (let col = 2; col < COLS; col++) game.grid[B][col] = BLOCK;
-  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', row: B, col: 0 };
+  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', rotation: 0, row: B, col: 0 };
   land(game);
   expect(state(game)).toBe('clearing');
   input.handleKey(game, 'ArrowRight');
@@ -332,7 +332,7 @@ test('the game can be paused during the entry delay', () => {
 test('the game can be paused during the beat', () => {
   const game = makeGame();
   for (let col = 2; col < COLS; col++) game.grid[B][col] = BLOCK;
-  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', row: B, col: 0 };
+  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', rotation: 0, row: B, col: 0 };
   land(game);
   gameFile.togglePause(game);
   expect(state(game)).toBe('paused');

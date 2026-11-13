@@ -5,7 +5,7 @@ minutes: 11
 
 There are places in a stack that no piece can fall into and no piece can slide into: a notch tucked under an overhang. The only way in is to bring a piece alongside and **turn** it at the last moment, so that it swings into the gap.
 
-That's a **spin**. It's the hardest thing to do in the game, so it's worth the most points. This lesson is about how a game can tell that one just happened.
+That's a **spin**. You've been able to do them since step 8, when your kick tables learned to send a piece down into a gap. It's the hardest thing to do in the game, so it's worth the most points. This lesson is about how a game can tell that one just happened.
 
 ## What a spin looks like
 

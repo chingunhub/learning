@@ -13,7 +13,7 @@ import {
   SPIN_POINTS,
 } from './config.js';
 import { clearRows, createGrid, fullRows, isEmptyGrid, lockPiece } from './grid.js';
-import { findKick, KICKS, mirrorKicks } from './kicks.js';
+import { findKick, HALF_KICKS, kicksFor } from './kicks.js';
 import { dropIntervalFor, levelFor } from './levels.js';
 import { createPiece } from './pieces.js';
 import { rotateLeft, rotateRight } from './rotate.js';
@@ -106,20 +106,19 @@ export function tryMove(game, dRow, dCol) {
 // Try to turn the piece: 1 is a quarter clockwise, -1 a quarter counter-clockwise, 2 a half turn.
 // True if it turned.
 export function tryRotate(game, direction) {
+  // Which way it will face: round the circle 0, 1, 2, 3. A half turn is two steps round.
+  const to = (game.piece.rotation + direction + 4) % 4;
   let shape;
-  let kicks = KICKS;
-  if (direction === 1) {
-    shape = rotateRight(game.piece.shape);
-  } else if (direction === -1) {
-    shape = rotateLeft(game.piece.shape);
-    // The mirror image of a clockwise turn, so it gets the mirror image of the table.
-    kicks = mirrorKicks(KICKS);
-  } else {
+  let kicks;
+  if (direction === 2) {
     shape = rotateRight(rotateRight(game.piece.shape)); // two quarters make a half
+    kicks = HALF_KICKS; // a half turn has a short list of its own
+  } else {
+    shape = direction === 1 ? rotateRight(game.piece.shape) : rotateLeft(game.piece.shape);
+    kicks = kicksFor(game.piece, to);
   }
-  // The same piece in the same place, holding the turned matrix.
-  const turned = { ...game.piece, shape };
-  // Look for somewhere it fits: in place first, then the nudges in the kick table.
+  // The same piece in the same place, holding the turned matrix and its new facing.
+  const turned = { ...game.piece, shape, rotation: to };
   const placed = findKick(game.grid, turned, kicks);
   if (placed === null) return false;
   game.piece = placed;

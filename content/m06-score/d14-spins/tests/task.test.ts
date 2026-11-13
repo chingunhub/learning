@@ -24,7 +24,8 @@ const BLOCK = '#f2a65a';
 const B = ROWS - 1; // the bottom row
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (shape, row, col) => ({ type: 'T', shape: shape.map((r) => [...r]), color: BLUE, row, col });
+/** A hand-made piece. `rotation` is the facing that goes with the shape: 0 for T_UP, 2 for T_DOWN. */
+const piece = (shape, row, col, rotation = 0, type = 'T') => ({ type, shape: shape.map((r) => [...r]), color: BLUE, rotation, row, col });
 
 /**
  * A T-shaped gap at the bottom of the well: three cells in the row above the bottom
@@ -45,7 +46,7 @@ function slotGrid({ overhang = true, fullRows = true } = {}) {
   return grid;
 }
 /** A T pointing down, sitting in the gap. */
-const inSlot = () => piece(T_DOWN, B - 2, 3);
+const inSlot = () => piece(T_DOWN, B - 2, 3, 2);
 
 function makeGame(p, grid = emptyGrid()) {
   const game = gameFile.createGame(createRandom(11));
@@ -129,13 +130,13 @@ test('a refused move or turn leaves lastTurn as it was', () => {
   for (let row = 3; row < 9; row++) for (let col = 2; col < 8; col++) if (row < 5 || row > 6 || col < 4 || col > 5) boxed.grid[row][col] = BLOCK;
   gameFile.tryMove(boxed, 0, 1);
   expect(boxed.lastTurn).toBe(false);
-  // A long piece standing at the bottom of a deep shaft one cell wide: no turn fits, with any sensible kicks.
+  // A long piece standing at the bottom of a deep shaft one cell wide: no turn fits anywhere its kicks reach.
   const shaft = emptyGrid();
   for (let row = 8; row < ROWS; row++) {
     shaft[row].fill(BLOCK);
     shaft[row][4] = null;
   }
-  const stuck = makeGame(piece([[0, 0, 1, 0], [0, 0, 1, 0], [0, 0, 1, 0], [0, 0, 1, 0]], ROWS - 4, 2), shaft);
+  const stuck = makeGame(piece([[0, 0, 1, 0], [0, 0, 1, 0], [0, 0, 1, 0], [0, 0, 1, 0]], ROWS - 4, 2, 1, 'I'), shaft);
   expect(gameFile.tryRotate(stuck, 1)).toBe(false);
   expect(stuck.lastTurn).toBe(false);
 }, { hint: 'Only change game.lastTurn on the path where the action worked. A refused one returns false before that line.' });
@@ -221,7 +222,7 @@ test('a real turn into the slot, left to lock, scores a spin', () => {
   const game = makeGame(piece(T_UP, 5, 3), slotGrid());
   gameFile.tryRotate(game, 1); // any turn that works: the game now remembers a turn
   // Put the piece in the slot as the turn would have left it, without leaning on a kick table.
-  game.piece = { ...game.piece, shape: T_DOWN.map((r) => [...r]), row: B - 2, col: 3 };
+  game.piece = { ...game.piece, shape: T_DOWN.map((r) => [...r]), rotation: 2, row: B - 2, col: 3 };
   run(game, LOCK_DELAY + 20);
   expect(game.spins).toBe(1);
   expect(game.score).toBe(LINE_POINTS[2] + SPIN_POINTS[2]);

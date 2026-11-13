@@ -58,12 +58,12 @@ function setUpClear(game, rows) {
   leftover(game);
   for (let i = 0; i < rows; i++) for (let col = 1; col < COLS; col++) game.grid[B - i][col] = BLOCK;
   // Below the rows being cleared, the long piece needs something to fill: block off the rest of column 0.
-  game.piece = { type: 'I', shape: I_UP.map((r) => [...r]), color: '#f2a65a', row: ROWS - 4, col: -2 };
+  game.piece = { type: 'I', shape: I_UP.map((r) => [...r]), color: '#f2a65a', rotation: 0, row: ROWS - 4, col: -2 };
   // Rows above the ones being cleared would get a block from the piece. That is fine: it is a leftover.
 }
 /** A landing that clears nothing. */
 function landNothing(game) {
-  game.piece = { type: 'O', shape: O.map((r) => [...r]), color: '#7bd389', row: 6, col: 4 };
+  game.piece = { type: 'O', shape: O.map((r) => [...r]), color: '#7bd389', rotation: 0, row: 6, col: 4 };
   return land(game);
 }
 /** A T wedged under an overhang, last moved by a turn, completing two rows. */
@@ -79,7 +79,7 @@ function setUpSpin(game, { rows = 2 } = {}) {
     game.grid[B - 1][9] = null;
   }
   game.grid[B - 2][5] = BLOCK; // the overhang
-  game.piece = { type: 'T', shape: T_DOWN.map((r) => [...r]), color: '#5aa9e6', row: B - 2, col: 3 };
+  game.piece = { type: 'T', shape: T_DOWN.map((r) => [...r]), color: '#5aa9e6', rotation: 2, row: B - 2, col: 3 };
   game.lastTurn = true;
 }
 
@@ -221,7 +221,7 @@ test('a clear that empties the well earns the perfect clear bonus', () => {
     game.grid[B][col] = BLOCK;
     game.grid[B - 1][col] = BLOCK;
   }
-  game.piece = { type: 'O', shape: O.map((r) => [...r]), color: '#7bd389', row: ROWS - 2, col: 0 };
+  game.piece = { type: 'O', shape: O.map((r) => [...r]), color: '#7bd389', rotation: 0, row: ROWS - 2, col: 0 };
   expect(land(game)).toBe(LINE_POINTS[2] + PERFECT_CLEAR_POINTS);
   expect(count(game.grid)).toBe(0);
 }, { hint: 'After the rows are removed, if isEmptyGrid(game.grid): points += PERFECT_CLEAR_POINTS.' });
@@ -241,7 +241,7 @@ test('the perfect clear bonus is added after back-to-back, not multiplied by it'
   const game = makeGame();
   game.backToBack = true;
   for (let i = 0; i < 4; i++) for (let col = 1; col < COLS; col++) game.grid[B - i][col] = BLOCK;
-  game.piece = { type: 'I', shape: I_UP.map((r) => [...r]), color: '#f2a65a', row: ROWS - 4, col: -2 };
+  game.piece = { type: 'I', shape: I_UP.map((r) => [...r]), color: '#f2a65a', rotation: 0, row: ROWS - 4, col: -2 };
   expect(land(game)).toBe(Math.round(LINE_POINTS[4] * BACK_TO_BACK_FACTOR) + PERFECT_CLEAR_POINTS);
 }, { hint: 'Apply the back-to-back factor first, then add PERFECT_CLEAR_POINTS. The other way round, the bonus gets multiplied too.' });
 
@@ -251,7 +251,7 @@ test('the perfect clear bonus is multiplied by the level', () => {
   game.lines = 10;
   for (let col = 2; col < COLS; col++) game.grid[B][col] = BLOCK;
   game.grid[B - 1][5] = null;
-  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', row: B, col: 0 };
+  game.piece = { type: 'O', shape: [[1, 1]], color: '#7bd389', rotation: 0, row: B, col: 0 };
   expect(land(game)).toBe((LINE_POINTS[1] + PERFECT_CLEAR_POINTS) * 2);
 }, { hint: 'All of a landing\'s points go into one variable, and that is multiplied by game.level when it is added to the score.' });
 

@@ -143,7 +143,7 @@ Q: Why should `landPiece`, which knows the game has just ended, not save the bes
 - [ ] Because saving is slow
 - [x] Because the rules would then depend on the browser's storage, and could no longer be run or checked without it
 - [ ] Because a best score can only be saved once per page load
-> Everything in `game.js` can be driven with plain values, which is how you've tested it for 21 steps. One call to `localStorage` in there and every one of those functions needs a browser.
+> Everything in `game.js` can be driven with plain values, which is how you've tested it for 22 steps. One call to `localStorage` in there and every one of those functions needs a browser.
 ```
 
 Next you'll write the loader, the saver and the small function that joins them. The preview shows your best score in the side panel, and keeps it when you reload.

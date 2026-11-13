@@ -228,7 +228,7 @@ test('a whole game deals in bags', () => {
 
 test('landPiece still locks, clears and counts', () => {
   const game = gameFile.createGame(createRandom(13));
-  game.piece = { type: 'O', shape: [[1, 1], [1, 1]], color: '#7bd389', row: ROWS - 2, col: 0 };
+  game.piece = { type: 'O', shape: [[1, 1], [1, 1]], color: '#7bd389', rotation: 0, row: ROWS - 2, col: 0 };
   for (let col = 2; col < COLS; col++) {
     game.grid[ROWS - 1][col] = '#f2a65a';
     game.grid[ROWS - 2][col] = '#f2a65a';

@@ -1,0 +1,64 @@
+import { collides } from './collision.js';
+import { DROP_INTERVAL } from './config.js';
+import { clearRows, createGrid, lockPiece } from './grid.js';
+import { findKick, kicksFor } from './kicks.js';
+import { createPiece } from './pieces.js';
+import { randomType } from './random.js';
+import { rotateLeft, rotateRight } from './rotate.js';
+
+// Everything the game knows, in one object.
+export function createGame() {
+  return {
+    grid: createGrid(),
+    piece: createPiece('T'),
+    dropTimer: 0, // milliseconds saved up towards the next drop
+    dropInterval: DROP_INTERVAL, // milliseconds one drop costs
+    lines: 0, // rows cleared so far
+    over: false, // true once a new piece has no room to start
+  };
+}
+
+// Try to move the piece by dRow rows and dCol columns. True if it moved.
+export function tryMove(game, dRow, dCol) {
+  // A copy of the piece where it wants to be. The real piece hasn't moved yet.
+  const moved = { ...game.piece, row: game.piece.row + dRow, col: game.piece.col + dCol };
+  if (collides(game.grid, moved)) return false;
+  game.piece = moved;
+  return true;
+}
+
+// Try to turn the piece a quarter: 1 is clockwise, -1 is counter-clockwise. True if it turned.
+export function tryRotate(game, direction) {
+  const shape = direction === 1 ? rotateRight(game.piece.shape) : rotateLeft(game.piece.shape);
+  // Which way it will face: one step round the circle 0, 1, 2, 3, in either direction.
+  const to = (game.piece.rotation + direction + 4) % 4;
+  // The same piece in the same place, holding the turned matrix and its new facing.
+  const turned = { ...game.piece, shape, rotation: to };
+  // Look for somewhere it fits, with the list for this piece and this turn.
+  const placed = findKick(game.grid, turned, kicksFor(game.piece, to));
+  if (placed === null) return false;
+  game.piece = placed;
+  return true;
+}
+
+// The piece in play has landed. Lock, clear, spawn, and check the new piece fits: in that order.
+export function landPiece(game) {
+  lockPiece(game.grid, game.piece);
+  game.lines += clearRows(game.grid);
+  game.piece = createPiece(randomType());
+  // No room for the new piece where it starts: the stack has reached the top.
+  if (collides(game.grid, game.piece)) game.over = true;
+}
+
+// Move the game forward by dt milliseconds.
+export function update(game, dt) {
+  if (game.over) return;
+  game.dropTimer += dt;
+  // `while`, because one long frame can be worth several drops. It stops the moment the game ends.
+  while (!game.over && game.dropTimer >= game.dropInterval) {
+    // Subtract instead of resetting: the leftover time counts towards the next drop.
+    game.dropTimer -= game.dropInterval;
+    // Gravity asks like every other move. When it's refused, the piece has landed.
+    if (!tryMove(game, 1, 0)) landPiece(game);
+  }
+}

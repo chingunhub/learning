@@ -13,7 +13,7 @@ const GREEN = '#7bd389';
 const BLOCK = '#f2a65a';
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, row, col });
+const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, rotation: 0, row, col });
 
 function makeGame() {
   const game = gameFile.createGame(createRandom(9));

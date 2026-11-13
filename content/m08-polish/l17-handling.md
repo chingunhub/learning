@@ -5,11 +5,11 @@ minutes: 9
 
 Your game is finished. This part is about the distance between finished and **polished**: six small things that players who love this kind of game would notice were missing.
 
-The first is about the settings from step 12. You built them. Now you'll give them their proper names, and make them work at the extreme that fast players actually use.
+The first is about the settings from step 13. You built them. Now you'll give them their proper names, and make them work at the extreme that fast players actually use.
 
 ## Three numbers with names
 
-In step 12 you gave the game a delay and an interval for held directions, and a faster gravity for the down key. Players call this group of settings **handling**, and each has a name:
+In step 13 you gave the game a delay and an interval for held directions, and a faster gravity for the down key. Players call this group of settings **handling**, and each has a name:
 
 | Name | Stands for | In your game | What it sets |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ Q: A game has `softDropInterval: 0`. The player holds down, and the piece is on 
 - [ ] Nothing: the piece locked when it landed
 - [x] The piece slides left, and the lock wait starts again
 - [ ] The piece jumps back up
-> An instant soft drop only moves the piece. It's resting now, so the lock timer is running, and a move that works restarts it, as in step 11.
+> An instant soft drop only moves the piece. It's resting now, so the lock timer is running, and a move that works restarts it, as in step 12.
 ```
 
 ## A held direction outlives the piece

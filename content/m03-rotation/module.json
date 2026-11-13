@@ -2,11 +2,13 @@
   "title": "Turning pieces",
   "part": "Part III — Rotation",
   "stage": 1,
-  "summary": "Turn a piece by building a new matrix, then make rotation forgiving with a kick table of your own.",
+  "summary": "Turn a piece by building a new matrix, make rotation forgiving with a kick list of your own, then build the full system: a kick list for every piece and every turn, and the spins that come with it.",
   "items": [
     "l6-rotation",
     "d6-turn-a-piece",
     "l7-kicks",
-    "d7-kick-table"
+    "d7-kick-table",
+    "l7b-kick-tables",
+    "d7b-tables-by-turn"
   ]
 }

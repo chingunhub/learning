@@ -47,7 +47,7 @@ And there are only a few ways to get from one to another:
 }
 ```
 
-This is a **state machine**, like falling and resting in step 11. Look at what the picture rules out: you can't pause a game that's over, and you can't go from the title straight to paused. If there's no arrow, it can't happen.
+This is a **state machine**, like falling and resting in step 12. Look at what the picture rules out: you can't pause a game that's over, and you can't go from the title straight to paused. If there's no arrow, it can't happen.
 
 ## Naming the state
 
@@ -140,19 +140,19 @@ Here is the file that runs your finished game. Read it slowly. Every name in it 
 const game = createGame();
 
 startLoop((dt) => {
-  update(game, dt);                         // steps 3, 11, 12
+  update(game, dt);                         // steps 3, 12, 13
 
   drawGrid(ctx, game.grid);                 // step 1
-  drawGhost(ctx, game.grid, game.piece);    // step 10
+  drawGhost(ctx, game.grid, game.piece);    // step 11
   drawPiece(ctx, game.piece);               // step 2
   drawOverlay(ctx, game);                   // this step
 });
 
-onKeyDown((key) => handleKey(game, key));   // steps 4, 6, 9, 10, 12
-onKeyUp((key) => releaseKey(game, key));    // step 12
+onKeyDown((key) => handleKey(game, key));   // steps 4, 6, 10, 11, 13
+onKeyUp((key) => releaseKey(game, key));    // step 13
 ```
 
-That's the game. One object holds everything it knows. Time and keys go in through two doors. Drawing reads the object and never changes it. Sixteen steps ago that sentence wouldn't have meant much; now you've built every part of it.
+That's the game. One object holds everything it knows. Time and keys go in through two doors. Drawing reads the object and never changes it. Seventeen steps ago that sentence wouldn't have meant much; now you've built every part of it.
 
 ## What you built
 

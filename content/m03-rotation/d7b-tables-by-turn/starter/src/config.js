@@ -20,6 +20,33 @@ export const COLORS = {
   L: '#4fd1c5',
 };
 
+// Kick lists, as [dRow, dCol] pairs. Each one is for a single kind of turn. The lists for
+// every other turn are worked out from these three, in src/kicks.js.
+// For T, S, Z, J and L, turning from lying flat (facing 0) to pointing right (facing 1):
+export const KICKS_MAIN = [
+  [0, 0], // in place
+  [0, -1], // one left
+  [-1, -1], // one left, and one up
+  [2, 0], // two down
+  [2, -1], // two down, and one left
+];
+// The long piece, turning from facing 0 to facing 1:
+export const KICKS_LONG_A = [
+  [0, 0],
+  [0, -2],
+  [0, 1],
+  [1, -2],
+  [-2, 1],
+];
+// The long piece, turning from facing 1 to facing 2:
+export const KICKS_LONG_B = [
+  [0, 0],
+  [0, -1],
+  [0, 2],
+  [-2, -1],
+  [1, 2],
+];
+
 // Time, in milliseconds.
 export const DROP_INTERVAL = 500; // the piece falls one row this often
 export const MAX_FRAME = 100; // a frame longer than this is counted as this long

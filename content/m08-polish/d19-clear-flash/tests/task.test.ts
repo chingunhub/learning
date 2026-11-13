@@ -22,7 +22,7 @@ const B = ROWS - 1;
 const WIDTH = COLS * CELL;
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, row, col });
+const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, rotation: 0, row, col });
 const count = (grid) => grid.flat().filter((cell) => cell !== null).length;
 const lower = (s) => String(s).trim().toLowerCase();
 const centre = (col, row) => [col * CELL + CELL / 2, row * CELL + CELL / 2];
@@ -186,7 +186,7 @@ test('a spin is remembered across the beat', () => {
     if (col < 3 || col > 5) game.grid[B - 1][col] = BLOCK;
   }
   game.grid[B - 2][5] = BLOCK; // the overhang
-  game.piece = { type: 'T', shape: T_DOWN.map((r) => [...r]), color: '#5aa9e6', row: B - 2, col: 3 };
+  game.piece = { type: 'T', shape: T_DOWN.map((r) => [...r]), color: '#5aa9e6', rotation: 2, row: B - 2, col: 3 };
   game.lastTurn = true;
   gameFile.landPiece(game);
   expect(game.clearing.spin).toBe(true);

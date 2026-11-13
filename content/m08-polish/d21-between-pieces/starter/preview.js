@@ -100,7 +100,7 @@ if (STEP === 17) {
 function notReadyYet() {
   const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
   if (STEP >= 17 && !isNumber(game.softDropInterval)) return 'createGame() needs a new field:\nsoftDropInterval.';
-  if (STEP >= 18 && typeof kicks.mirrorKicks !== 'function') return 'Add mirrorKicks(kicks) to src/kicks.js, and export it.';
+  if (STEP >= 18 && !Array.isArray(kicks.HALF_KICKS)) return 'Add HALF_KICKS to src/kicks.js, and export it.';
   if (STEP >= 19) {
     if (typeof gridFile.fullRows !== 'function') return 'Add fullRows(grid) to src/grid.js, and export it.';
     if (game.clearing === undefined || !isNumber(game.clearDelay)) return 'createGame() needs two new fields:\nclearing and clearDelay.';

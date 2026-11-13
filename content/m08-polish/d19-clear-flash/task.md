@@ -7,7 +7,7 @@ summary: Find full rows without removing them, hold a short beat before they go,
 focus: ['src/grid.js', 'src/game.js', 'src/render.js']
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
-needs: [m08/l19-a-beat, m08/l18-fair-turns]
+needs: [m08/l19-a-beat, m08/l18-half-turn]
 ---
 
 This is the biggest change in the polish part, because it reaches into `landPiece`, the busiest function you have. Take it in the order below: each step can be checked before you start the next.

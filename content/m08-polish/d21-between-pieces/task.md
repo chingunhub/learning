@@ -10,7 +10,7 @@ preview: preview.js
 needs: [m08/l21-between-pieces, m08/l20-bigger-rewards]
 ---
 
-Two things, and the second exists because of the first. Each new piece waits a moment before it's in play. And nothing the player presses during that wait, or during the beat from step 19, is thrown away.
+Two things, and the second exists because of the first. Each new piece waits a moment before it's in play. And nothing the player presses during that wait, or during the beat from step 20, is thrown away.
 
 ```viz-flow
 {

@@ -16,7 +16,7 @@ const WIDTH = COLS * CELL;
 const HEIGHT = ROWS * CELL;
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, row, col });
+const piece = (row, col) => ({ type: 'O', shape: O.map((r) => [...r]), color: GREEN, rotation: 0, row, col });
 const count = (grid) => grid.flat().filter((cell) => cell !== null).length;
 const lower = (s) => String(s).trim().toLowerCase();
 

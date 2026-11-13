@@ -14,7 +14,7 @@ const { ctx } = stage;
 const LETTERS = Object.keys(COLORS);
 const TURN_KEYS = { ArrowUp: '↻', x: '↻', z: '↺' };
 let game = gameFile.createGame();
-if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
+if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
 let last = ''; // what the last turn did, in words
 let note = '';
 
@@ -31,7 +31,7 @@ function fill(rows) {
 
 function newGame(rows) {
   game = gameFile.createGame();
-  if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
+  if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
   if (rows) fill(rows);
   last = '';
   note = '';

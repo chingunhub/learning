@@ -25,7 +25,7 @@ Q: A spin locks into a tight gap and clears **no** rows. Is it a difficult clear
 - [ ] Yes: every spin is difficult
 - [x] No: it isn't a clear at all
 - [ ] Only for the T piece
-> The word is "clear". A spin with no rows still earns its small spin bonus from step 14, and for the rule in this lesson it counts as nothing happening.
+> The word is "clear". A spin with no rows still earns its small spin bonus from step 15, and for the rule in this lesson it counts as nothing happening.
 ```
 
 ## Back-to-back

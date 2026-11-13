@@ -26,7 +26,7 @@ let stale = false; // did a piece arrive without the queue moving?
 function start() {
   try {
     game = gameFile.createGame(createRandom(seed));
-    if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 16: start the game
+    if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
   } catch (error) {
     note = `createGame() threw an error:\n${error.message}`;
     game = null;

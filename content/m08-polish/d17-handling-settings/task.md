@@ -67,7 +67,7 @@ In the instant branch, what has to be true of `game.moveTimer` before the slide 
 The key might be held for a minute. What would `game.moveTimer` be by then if nothing ever took time off it? Does it need to be any more than "the delay has passed"?
 
 ### How far is "straight down to where it would rest"?
-You wrote a function in step 10 that gives exactly that number. And you have one that moves the piece by a number of rows.
+You wrote a function in step 11 that gives exactly that number. And you have one that moves the piece by a number of rows.
 
 ### My instant soft drop locks the piece
 Which function locks a piece? Is your new branch calling it? All the branch should do is move, and let the next update notice that the piece is resting.

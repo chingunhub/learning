@@ -11,7 +11,7 @@ Polished games put a short pause there, and then do something clever so the paus
 
 The pause is called the **entry delay**. Players often call it **ARE**. It's a tenth of a second or so after a landing, during which the next piece hasn't **entered** yet: it doesn't fall, and it can't be moved.
 
-With the beat from step 19, a landing now has up to three parts:
+With the beat from step 20, a landing now has up to three parts:
 
 ```viz-flow
 {
@@ -30,7 +30,7 @@ With the beat from step 19, a landing now has up to three parts:
   ],
   steps: [
     { focus: ['lock'], caption: 'A piece locks.' },
-    { focus: ['lock>beat', 'beat'], caption: 'If it filled rows, the **beat** from step 19 plays first.' },
+    { focus: ['lock>beat', 'beat'], caption: 'If it filled rows, the **beat** from step 20 plays first.' },
     { focus: ['beat>enter', 'enter'], caption: 'Then the next piece is chosen and placed at the top, and the **entry delay** runs. The piece is there, and it isn\'t in play yet.' },
     { focus: ['enter>play', 'play'], caption: 'When the delay is over, the piece **enters**: gravity and the keys take hold.' },
   ],
@@ -113,7 +113,7 @@ Stopping the charge at the delay matters. Without the cap, a long gap would save
 
 ## Every state has neighbours
 
-Step 19 said that a new state means visiting everyone who asks what state the game is in. Here's the list for this one, and for the beat, which has the same problem with early keys:
+Step 20 said that a new state means visiting everyone who asks what state the game is in. Here's the list for this one, and for the beat, which has the same problem with early keys:
 
 | Who asks | Between pieces: `'clearing'` or `'entering'` |
 | --- | --- |
@@ -122,7 +122,7 @@ Step 19 said that a new state means visiting everyone who asks what state the ga
 | `togglePause` | Should pause. A player who presses P in the gap means it |
 | `drawOverlay` | Nothing to draw: neither state has a message |
 
-The third row fixes something that has been slightly wrong since step 19: P has been ignored during the beat.
+The third row fixes something that has been slightly wrong since step 20: P has been ignored during the beat.
 
 ```quiz
 Q: A player holds right through a lock, a 250 ms beat and a 100 ms entry delay. The repeat delay is 170 ms. With the charge capped at the delay, what does the timer hold when the piece enters, and what happens next?

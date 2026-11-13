@@ -29,7 +29,7 @@ const BLOCK = '#f2a65a';
 const B = ROWS - 1;
 
 const emptyGrid = () => Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
-const piece = (shape, row, col) => ({ type: 'O', shape: shape.map((r) => [...r]), color: GREEN, row, col });
+const piece = (shape, row, col) => ({ type: 'O', shape: shape.map((r) => [...r]), color: GREEN, rotation: 0, row, col });
 
 function makeGame() {
   const game = gameFile.createGame(createRandom(13));

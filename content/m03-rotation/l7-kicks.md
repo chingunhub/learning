@@ -85,7 +85,9 @@ There is no correct kick table. The order says what **you** think should happen 
 | One up | Turning while resting on the floor or the stack | Pieces can climb, a row at a time |
 | Two sideways, two up | The long piece, which sticks out further | Bigger jumps look odd if they come too early |
 
-Left before right, or right before left? Sideways before up, or up first? Try both and you'll feel the difference. Published games each have their own tables, some with different lists for each piece and each direction. Yours is one list, and it's yours to tune.
+Left before right, or right before left? Sideways before up, or up first? Try both and you'll feel the difference. Yours is one list, and it's yours to tune.
+
+Most published games go further: a different list for each piece and for each turn. That's the next step, and it's where the famous twists come from. It only makes sense once this one is working, because it reuses the search you're about to write without changing a line of it.
 
 ## The long piece needs more room
 
