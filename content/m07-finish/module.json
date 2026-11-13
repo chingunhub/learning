@@ -1,0 +1,12 @@
+{
+  "title": "A finished game",
+  "part": "Part VII — Finish",
+  "stage": 1,
+  "summary": "Make the game speed up as the player improves, then give it a beginning, a pause and an end, and read the short file that wires everything you wrote into one game.",
+  "items": [
+    "l15-levels",
+    "d15-level-up",
+    "l16-game-states",
+    "d16-finished-game"
+  ]
+}

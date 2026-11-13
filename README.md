@@ -22,7 +22,7 @@ The first launch builds the interface, which takes about 20 seconds. Then the co
 npm run app -- stop
 ```
 
-## What's in it so far
+## What's in it
 
 | Step | Lesson | Drill |
 | --- | --- | --- |
@@ -40,8 +40,10 @@ npm run app -- stop
 | 12 | Holding a key down | Your own key repeat |
 | 13 | Scoring | Keep score |
 | 14 | Spins | Spins |
+| 15 | Levels and speed | Level up |
+| 16 | Game states, and the finished game | The finished game |
 
-Still to write: game states and polish.
+That is the whole course: after step 16 the preview is a complete game, run by a short file that calls only code you wrote.
 
 ## How it's organized
 

@@ -1,0 +1,190 @@
+---
+title: 'Game states, and the finished game'
+minutes: 13
+---
+
+Open your game and it's already running. There's no way to stop for a moment, and when the stack reaches the top the only way on is a button that belongs to the preview, not to you.
+
+One thing is missing: the game doesn't know that it isn't always **being played**. This last lesson gives it a beginning, a pause and an end. Then you'll look at the whole game, wired together in one short file.
+
+## Four states
+
+At any moment, your game is in exactly one of these:
+
+| State | What the player sees | What's allowed |
+| --- | --- | --- |
+| **Title** | The well, waiting | Start |
+| **Playing** | The game | Everything |
+| **Paused** | The game, frozen | Resume |
+| **Over** | The final stack | Start again |
+
+And there are only a few ways to get from one to another:
+
+```viz-flow
+{
+  colWidth: 190,
+  rowHeight: 110,
+  nodes: [
+    { id: 'title', label: 'Title', sub: 'not started yet', col: 0, row: 0, color: 'neutral' },
+    { id: 'playing', label: 'Playing', sub: 'update runs', col: 1, row: 0, color: '#7bd389' },
+    { id: 'paused', label: 'Paused', sub: 'frozen', col: 1, row: 1, color: '#f2a65a' },
+    { id: 'over', label: 'Over', sub: 'the stack reached the top', col: 2, row: 0, color: '#f06c9b' },
+  ],
+  edges: [
+    { from: 'title', to: 'playing', label: 'Enter' },
+    { from: 'playing', to: 'paused', label: 'P' },
+    { from: 'paused', to: 'playing', label: 'P', dashed: true },
+    { from: 'playing', to: 'over', label: 'no room' },
+    { from: 'over', to: 'playing', label: 'Enter', dashed: true },
+  ],
+  steps: [
+    { focus: ['title'], caption: 'A new game starts on the **title**. Nothing moves.' },
+    { focus: ['title>playing', 'playing'], caption: '**Enter** starts it. This is the only state in which time passes and pieces move.' },
+    { focus: ['playing>paused', 'paused', 'paused>playing'], caption: '**P** pauses, and **P** again resumes. Nothing about the game changes in between.' },
+    { focus: ['playing>over', 'over'], caption: 'When a new piece has no room, the game is **over**. You wrote that in step 5.' },
+    { focus: ['over>playing', 'playing'], caption: '**Enter** on a finished game starts a fresh one.' },
+  ],
+}
+```
+
+This is a **state machine**, like falling and resting in step 11. Look at what the picture rules out: you can't pause a game that's over, and you can't go from the title straight to paused. If there's no arrow, it can't happen.
+
+## Naming the state
+
+How should the game remember which state it's in? If you were starting today, you might store one word: `'title'`, `'playing'`, `'paused'` or `'over'`.
+
+You're not starting today. Your game has had `game.over` since step 5, and a dozen places read it. Replacing it would mean touching all of them for no change in behaviour. So you'll do what people do in real projects: keep what works, add the least you can, and put **one function** in front of it.
+
+Two more flags are enough:
+
+| Flag | Starts as | Becomes `true` when |
+| --- | --- | --- |
+| `game.started` | `false` | The player starts the game |
+| `game.paused` | `false` | The player pauses |
+| `game.over` | `false` | A new piece has no room (you have this) |
+
+Three yes-or-no flags can be set in eight different ways, and only four of them mean anything. What's "paused and over"? To keep that question from ever reaching the rest of your code, one function turns the flags into a name, checking them in a fixed order:
+
+| Check, in this order | The state is |
+| --- | --- |
+| Is it over? | `'over'` |
+| If not: has it not started? | `'title'` |
+| If not: is it paused? | `'paused'` |
+| Otherwise | `'playing'` |
+
+Everything else asks `gameState(game)` and never looks at the three flags itself. The order is the rule for the odd combinations: a game that's somehow both over and paused is **over**.
+
+```quiz
+Q: A game has `started: true`, `paused: true` and `over: true`. What does `gameState` return?
+- [x] `'over'`: it's the first check
+- [ ] `'paused'`: it was set most recently
+- [ ] It's an error: that combination is impossible
+> The checks run in a fixed order and stop at the first that's true. Putting "over" first means nothing can hide the end of the game.
+```
+
+## One gate, at the door
+
+With a state to ask about, where do you enforce it? Not in every function. `tryMove`, `tryRotate`, `holdPiece` and the rest stay exactly as they are. You guard the **two ways in**:
+
+| Door | Rule |
+| --- | --- |
+| `update` | Does nothing unless the state is `'playing'`. No gravity, no lock timer, no key repeat |
+| `handleKey` | **Enter** and **P** always get through. Every other key is ignored unless the state is `'playing'` |
+
+That's all a pause is. The game object isn't copied or saved anywhere. Time simply stops being fed to it, and when it's fed again, it carries on from the same timers.
+
+```quiz
+Q: The game is paused with the drop timer at 380 of 500 ms. Ten minutes later the player resumes. When does the piece next drop?
+- [ ] Straight away: ten minutes have passed
+- [x] After another 120 ms of play
+- [ ] After a full 500 ms: pausing resets the timer
+> `update` did nothing while paused, so the timer still holds 380. This is the pay-off for step 3: the game only knows the time it's handed.
+```
+
+## Starting again, in place
+
+Starting a new game after one has ended sounds like `game = createGame()`. There's a catch: whoever is running the game, the loop and the key handlers, is holding on to the **old** object. Making a new one doesn't change what they're holding.
+
+So a restart refills the same object:
+
+```js
+Object.assign(game, createGame(game.random));
+```
+
+`Object.assign(target, source)` copies every field of `source` onto `target`. The grid, the piece, the score, the timers: all overwritten with fresh ones, and `game` is still the same object everyone already has.
+
+## Saying it on screen
+
+The player needs to see the state. An **overlay** does it: a dark veil over the well, and a line of text. It's drawn **last**, on top of everything, and only when the game isn't being played.
+
+The text for each state is a table again, like the points and the kicks:
+
+```js
+const MESSAGES = { title: 'Press Enter to start', paused: 'Paused', over: 'Game over' };
+
+MESSAGES[state]; // the line to show
+```
+
+Two canvas calls you haven't used yet do the writing:
+
+```js
+ctx.textAlign = 'center';         // x is the middle of the text, not its left edge
+ctx.fillText('Paused', 150, 300); // the text, and where to put it
+```
+
+## The whole game, in one short file
+
+Here is the file that runs your finished game. Read it slowly. Every name in it is something you wrote.
+
+```js
+const game = createGame();
+
+startLoop((dt) => {
+  update(game, dt);                         // steps 3, 11, 12
+
+  drawGrid(ctx, game.grid);                 // step 1
+  drawGhost(ctx, game.grid, game.piece);    // step 10
+  drawPiece(ctx, game.piece);               // step 2
+  drawOverlay(ctx, game);                   // this step
+});
+
+onKeyDown((key) => handleKey(game, key));   // steps 4, 6, 9, 10, 12
+onKeyUp((key) => releaseKey(game, key));    // step 12
+```
+
+That's the game. One object holds everything it knows. Time and keys go in through two doors. Drawing reads the object and never changes it. Sixteen steps ago that sentence wouldn't have meant much; now you've built every part of it.
+
+## What you built
+
+| You wrote | It taught you |
+| --- | --- |
+| A grid, and a picture of it | Keep the data and the drawing apart |
+| Pieces as matrices | Shapes are data, and position is separate from shape |
+| A loop with delta time | Measure time, never count frames |
+| `collides`, and everything through it | One question, asked in one place |
+| Lock, clear, spawn | The order of events is part of the rules |
+| Rotation and your own kicks | Rules as tables you can tune |
+| A bag, a queue, a hold | Fair randomness, passed in from outside |
+| Ghost, lock delay, key repeat | Feel is timing, and timing is yours to set |
+| Score, combos, spins | A score tells the player what you want from them |
+| Levels and states | Derive what you can, and gate at the door |
+
+## Where to go from here
+
+The course ends here, and the game doesn't have to. Everything below fits the code you have:
+
+- **A flash when rows clear.** A short timer, like the lock timer, during which the full rows are drawn white before they go.
+- **A best score that survives a reload.** The browser's `localStorage` keeps small values between visits.
+- **Sound.** One short sound for a lock and another for a clear changes the feel more than you'd expect.
+- **Touch controls**, so it plays on a phone.
+- **Your own rules.** A wider well. A different kick table for the long piece. A mode with a time limit. The tables are yours.
+
+```quiz
+Q: You want rows to flash for 200 ms before they vanish. Which pattern from this course would you reach for first?
+- [x] A timer on the game that `update` adds `dt` to, with the clear happening when it's full
+- [ ] `setTimeout`, to call `clearRows` 200 ms later
+- [ ] Counting 12 frames before clearing
+> It's the drop timer, the lock timer and the repeat timer again. `setTimeout` would keep running while the game is paused, and counting frames ties the flash to the monitor.
+```
+
+One drill left: the states, the overlay, and two keys.

@@ -20,7 +20,8 @@ const ROADMAP = [
   ['12', 'Holding a key down'],
   ['13', 'Scoring'],
   ['14', 'Spins'],
-  ['15', 'Game states, levels and polish'],
+  ['15', 'Levels and speed'],
+  ['16', 'Game states, and the finished game'],
 ];
 
 export function Home() {
