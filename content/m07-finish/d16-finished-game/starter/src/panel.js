@@ -30,7 +30,8 @@ function label(ctx, text, y) {
   ctx.fillText(text.toUpperCase(), LEFT + PANEL_WIDTH / 2, y);
 }
 
-export function drawPanel(ctx, game) {
+// `best` is optional: { score, lines } from src/best.js, once you have written it.
+export function drawPanel(ctx, game, best) {
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(LEFT, 0, PANEL_WIDTH, ROWS * CELL);
   ctx.fillStyle = EMPTY;
@@ -48,4 +49,5 @@ export function drawPanel(ctx, game) {
   ctx.fillText(String(game.score), LEFT + PANEL_WIDTH / 2, 496);
   label(ctx, `Lines ${game.lines}`, 530);
   label(ctx, `Level ${game.level}`, 552);
+  if (best && Number.isFinite(best.score)) label(ctx, `Best ${best.score}`, 578);
 }

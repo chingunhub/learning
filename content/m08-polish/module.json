@@ -2,7 +2,7 @@
   "title": "Extra polish",
   "part": "Part VIII — Polish",
   "stage": 1,
-  "summary": "Five optional steps that take the finished game further: handling settings a keen player would expect, turns that are fair in both directions, a flash when rows clear, rewards for the hardest play, and a pause between pieces that never drops a key.",
+  "summary": "Six optional steps that take the finished game further: handling settings a keen player would expect, turns that are fair in both directions, a flash when rows clear, rewards for the hardest play, a pause between pieces that never drops a key, and a best score that survives a reload.",
   "items": [
     "l17-handling",
     "d17-handling-settings",
@@ -13,6 +13,8 @@
     "l20-bigger-rewards",
     "d20-back-to-back",
     "l21-between-pieces",
-    "d21-between-pieces"
+    "d21-between-pieces",
+    "l22-remember-the-best",
+    "d22-best-score"
   ]
 }

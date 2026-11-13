@@ -171,9 +171,8 @@ That's the game. One object holds everything it knows. Time and keys go in throu
 
 ## Where to go from here
 
-The game is complete. One more part follows, with five optional steps of polish: handling settings, fairer turning, a flash when rows clear, bigger rewards, and a pause between pieces that never drops a key. Beyond those, everything below fits the code you have:
+The game is complete. One more part follows, with six optional steps of polish: handling settings, fairer turning, a flash when rows clear, bigger rewards, a pause between pieces that never drops a key, and a best score that survives a reload. Beyond those, everything below fits the code you have:
 
-- **A best score that survives a reload.** The browser's `localStorage` keeps small values between visits.
 - **Sound.** One short sound for a lock and another for a clear changes the feel more than you'd expect.
 - **Touch controls**, so it plays on a phone.
 - **Your own rules.** A wider well. A different kick table for the long piece. A mode with a time limit. The tables are yours.

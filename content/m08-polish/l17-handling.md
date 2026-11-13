@@ -3,7 +3,7 @@ title: 'Handling: DAS, ARR and instant'
 minutes: 9
 ---
 
-Your game is finished. This part is about the distance between finished and **polished**: five small things that players who love this kind of game would notice were missing.
+Your game is finished. This part is about the distance between finished and **polished**: six small things that players who love this kind of game would notice were missing.
 
 The first is about the settings from step 12. You built them. Now you'll give them their proper names, and make them work at the extreme that fast players actually use.
 

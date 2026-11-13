@@ -66,3 +66,6 @@ export const PERFECT_CLEAR_POINTS = 2000; // for a clear that leaves the well em
 
 // Between pieces.
 export const ENTRY_DELAY = 100; // milliseconds a new piece waits at the top before it is in play
+
+// Remembering the best game.
+export const BEST_KEY = 'blockfall.best'; // the name it is kept under in the browser's storage

@@ -27,6 +27,7 @@ const ROADMAP = [
   ['19', 'Extra: a flash when rows clear'],
   ['20', 'Extra: back-to-back and the perfect clear'],
   ['21', 'Extra: a pause between pieces, and keys that wait'],
+  ['22', 'Extra: a best score that survives a reload'],
 ];
 
 export function Home() {
