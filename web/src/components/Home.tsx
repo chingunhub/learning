@@ -26,6 +26,7 @@ const ROADMAP = [
   ['18', 'Extra: fair turns, and a half turn'],
   ['19', 'Extra: a flash when rows clear'],
   ['20', 'Extra: back-to-back and the perfect clear'],
+  ['21', 'Extra: a pause between pieces, and keys that wait'],
 ];
 
 export function Home() {

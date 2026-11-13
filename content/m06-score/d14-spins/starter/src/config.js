@@ -63,3 +63,6 @@ export const FLASH = '#ffffff'; // the colour they flash
 // Bigger rewards.
 export const BACK_TO_BACK_FACTOR = 1.5; // a hard clear straight after a hard clear is worth this much more
 export const PERFECT_CLEAR_POINTS = 2000; // for a clear that leaves the well empty
+
+// Between pieces.
+export const ENTRY_DELAY = 100; // milliseconds a new piece waits at the top before it is in play

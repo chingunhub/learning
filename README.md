@@ -46,10 +46,11 @@ npm run app -- stop
 | 18 | Fair turns, and a half turn | Mirrored kicks and a half turn |
 | 19 | A beat when rows clear | The beat and the flash |
 | 20 | Bigger rewards | Back-to-back and the perfect clear |
+| 21 | Between pieces | The entry delay, and keys that wait |
 
-After step 16 the preview is a complete game, run by a short file that calls only code you wrote. Steps 17 to 20 are optional polish on top of it.
+After step 16 the preview is a complete game, run by a short file that calls only code you wrote. Steps 17 to 21 are optional polish on top of it.
 
-Not in the course, and good next projects: a short delay before each new piece, with turns and holds buffered during it; rows above the visible well; sound; a best score kept between visits; touch controls; and timed or 40-line modes.
+Not in the course, and good next projects: rows above the visible well; sound; a best score kept between visits; touch controls; and timed or 40-line modes.
 
 ## How it's organized
 

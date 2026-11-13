@@ -119,6 +119,6 @@ All of it belongs in the second half of the landing, the function you split off 
 | 4 | If rows were cleared and the well is empty: add the perfect clear bonus |
 | 5 | Multiply by the level, and add to the score |
 
-That's the end of the polish part. Your game now handles like the games it was modelled on, turns fairly, shows its best moments, and pays the most for the hardest play.
+Your game now handles like the games it was modelled on, turns fairly, shows its best moments, and pays the most for the hardest play. One step of polish is left after this one: a short pause between pieces.
 
-Next: the last drill.
+Next: the drill for this step.
