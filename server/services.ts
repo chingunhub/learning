@@ -2,6 +2,8 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as esbuild from 'esbuild';
+import { readFile } from 'node:fs/promises';
+import { guardLoops, LOOP_GUARD_RUNTIME } from './loop-guard.js';
 import { ROOT } from './paths.js';
 import { writeTree, type Files } from './runner.js';
 
@@ -11,6 +13,23 @@ const stagePlugin: esbuild.Plugin = {
   name: 'blockfall-stage',
   setup(build) {
     build.onResolve({ filter: /^@blockfall\/stage$/ }, () => ({ path: STAGE }));
+  },
+};
+
+/**
+ * Every loop in the task's own files gets a check, so a loop that never ends is stopped with a
+ * message instead of freezing the tab the learner is typing in (see loop-guard.ts).
+ */
+const loopGuardPlugin: esbuild.Plugin = {
+  name: 'blockfall-loop-guard',
+  setup(build) {
+    const root = build.initialOptions.absWorkingDir!;
+    build.onLoad({ filter: /\.(js|mjs)$/ }, async (args) => {
+      if (!args.path.startsWith(root)) return null; // the stage, or a package
+      const source = await readFile(args.path, 'utf8');
+      const file = args.path.slice(root.length + 1).split('\\').join('/');
+      return { contents: guardLoops(source, file), loader: 'js' };
+    });
   },
 };
 
@@ -34,7 +53,7 @@ export async function buildBrowserBundle(key: string, files: Files, entry: strin
       sourcemap: 'inline',
       define: { 'process.env.NODE_ENV': '"development"' },
       logLevel: 'silent',
-      plugins: [stagePlugin],
+      plugins: [stagePlugin, loopGuardPlugin],
     });
     const js = result.outputFiles.find((f) => f.path.endsWith('.js'))?.text ?? '';
     const css = result.outputFiles.find((f) => f.path.endsWith('.css'))?.text ?? '';
@@ -80,7 +99,9 @@ export function previewHtml(_key: string, title: string) {
     if (!el) { el = document.createElement('pre'); el.className = 'preview-error'; (document.getElementById('root') || document.body).append(el); }
     el.textContent = text;
   }
-  window.addEventListener('error', (e) => showError('Your code threw an error: ' + (e.error?.message || e.message)));
+  const told = (message) => (String(message).startsWith('The loop at line') ? message : 'Your code threw an error: ' + message);
+  window.addEventListener('error', (e) => showError(told(e.error?.message || e.message)));
+${LOOP_GUARD_RUNTIME}
   window.addEventListener('unhandledrejection', (e) => showError('Your code threw an error: ' + (e.reason?.message || e.reason)));
 </script>
 <script type="module" src="./bundle.js"></script></body></html>`;
