@@ -29,6 +29,10 @@ const ROADMAP = [
   ['21', 'Extra: back-to-back and the perfect clear'],
   ['22', 'Extra: a pause between pieces, and keys that wait'],
   ['23', 'Extra: a best score that survives a reload'],
+  ['24', 'Juice: the game says what happened (and mini spins)'],
+  ['25', 'Juice: call-outs and pieces that float and fade'],
+  ['26', 'Juice: a combo counter, and a chain meter that shatters'],
+  ['27', 'Juice: a little sound'],
 ];
 
 export function Home() {

@@ -61,8 +61,12 @@ Double-click it and the course opens in its own window, with no console. Close t
 | 21 | Bigger rewards | Back-to-back and the perfect clear |
 | 22 | Between pieces | The entry delay, and keys that wait |
 | 23 | Remember the best | A best score that lasts |
+| 24 | The game says what happened | Landing notes, mini spins, and names for every landing |
+| 25 | Things that float and fade | Call-outs that float |
+| 26 | A meter that heats up, and breaks | The combo counter and the chain meter |
+| 27 | A little sound, and no more | A few quiet sounds |
 
-After step 17 the preview is a complete game, run by a short file that calls only code you wrote. Steps 18 to 23 are optional polish on top of it.
+After step 17 the preview is a complete game, run by a short file that calls only code you wrote. Steps 18 to 23 are optional polish on top of it, and steps 24 to 27 add the juice: call-outs, floating pieces, a combo counter, a chain meter that shatters, and a few quiet sounds.
 
 Not in the course, and good next projects: rows above the visible well; sound; touch controls; and timed or 40-line modes.
 
