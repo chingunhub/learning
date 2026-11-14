@@ -96,3 +96,31 @@ export const ENTRY_DELAY = 100; // milliseconds a new piece waits at the top bef
 
 // Remembering the best game.
 export const BEST_KEY = 'blockfall.best'; // the name it is kept under in the browser's storage
+
+// Naming what happened.
+export const MINI_SPIN_POINTS = [50, 200, 400, 600, 800]; // extra for a mini spin that cleared 0 to 4 rows
+export const CLEAR_NAMES = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'QUAD']; // what a clear of 0 to 4 rows is called
+
+// Effects. Times are in milliseconds, distances in pixels.
+export const FX_TEXT_LIFE = 1200; // how long a call-out stays on screen
+export const FX_PIECE_LIFE = 900; // how long a floating piece stays
+export const FX_RISE = 48; // how far an effect floats up over its life
+export const FX_LINE = 22; // the space between two lines of call-out
+export const FX_SHARD_LIFE = 700; // how long a shard of a broken chain lasts
+export const FX_GRAVITY = 0.0015; // how fast a shard's fall speeds up, in pixels per ms, per ms
+
+// The meters beside the well. Positions are measured from the well's top-left corner,
+// so a negative x is in the margin to its left.
+export const METER_X = -58;
+export const METER_Y = 300;
+export const CHAIN_COLORS = ['#f7d06b', '#f2a65a', '#f06c9b', '#ff5a4d']; // a chain heats up through these
+
+// Sounds: a short tone for each kind of moment. freq is the pitch in hertz, ms how long it lasts.
+export const SOUNDS = {
+  lock: { freq: 160, ms: 45, wave: 'triangle' },
+  clear: { freq: 520, ms: 90, wave: 'sine' },
+  quad: { freq: 660, ms: 180, wave: 'sine' },
+  spin: { freq: 780, ms: 160, wave: 'triangle' },
+  perfect: { freq: 990, ms: 320, wave: 'sine' },
+  break: { freq: 110, ms: 220, wave: 'sawtooth' },
+};

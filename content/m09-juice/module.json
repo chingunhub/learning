@@ -1,0 +1,10 @@
+{
+  "title": "Juice",
+  "part": "Part IX — Juice",
+  "stage": 1,
+  "summary": "Make the game say what just happened: name every landing, float call-outs and pieces up the screen, show a combo counter and a chain meter that heats up and shatters, and add a few restrained sounds.",
+  "items": [
+    "l24-what-happened",
+    "d24-what-happened"
+  ]
+}

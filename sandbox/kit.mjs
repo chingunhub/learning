@@ -55,7 +55,7 @@ function covers(op, x, y) {
  *   ctx.colorAt(x, y)   the colour last drawn at that point, or null if nothing was drawn there
  *   ctx.alphaAt(x, y)   the globalAlpha that last fill was drawn with (1 is solid), or null
  *   ctx.count(name)     how many times a method was called
- *   ctx.texts           fillText/strokeText calls: { text, x, y, color }
+ *   ctx.texts           fillText/strokeText calls: { text, x, y, color } (fillText also has alpha, font, align)
  *
  * translate, scale, save and restore are followed. rotate is recorded but not applied.
  */
@@ -182,7 +182,7 @@ export function fakeContext(width = 300, height = 600) {
       });
     },
     fillText(text, x, y) {
-      texts.push({ text: String(text), x: px(x), y: py(y), color: norm(state.fillStyle) });
+      texts.push({ text: String(text), x: px(x), y: py(y), color: norm(state.fillStyle), alpha: state.globalAlpha, font: state.font, align: state.textAlign });
     },
     strokeText(text, x, y) {
       texts.push({ text: String(text), x: px(x), y: py(y), color: norm(state.strokeStyle) });
