@@ -36,6 +36,7 @@
   },
   "scripts": {
     "app": "node scripts/app.mjs",
+    "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-shortcut.ps1",
     "dev": "node --import tsx server/main.ts --dev",
     "start": "node --import tsx server/main.ts",
     "build": "vite build --config web/vite.config.ts",

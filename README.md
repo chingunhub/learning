@@ -22,6 +22,18 @@ The first launch builds the interface, which takes about 20 seconds. Then the co
 npm run app -- stop
 ```
 
+### A desktop shortcut
+
+On Windows, this puts a Blockfall icon on your desktop:
+
+```bash
+npm run shortcut
+```
+
+Double-click it and the course opens in its own window, with no console. Close the window and the server stops by itself a few seconds later. Reloading the page doesn't stop it, and with two windows open it stops when the last one closes.
+
+`npm run app` is unchanged: a server started that way keeps running until you stop it.
+
 ## What's in it
 
 | Step | Lesson | Drill |

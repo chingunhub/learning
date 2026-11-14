@@ -1,5 +1,6 @@
 // Blockfall launcher: build the interface if it's stale, start the server, then open the app in its own window.
 // `npm run app`. `-- stop` stops the server, and `-- --no-open` skips the window.
+// `-- --stop-on-close` (what the desktop shortcut uses) makes the server stop itself once the window is closed.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,7 +48,7 @@ function startServer(paths) {
   const err = openSync(join(paths.DATA_DIR, 'server.err.log'), 'w');
   background(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
     cwd: ROOT,
-    env: process.env,
+    env: STOP_ON_CLOSE ? { ...process.env, BLOCKFALL_STOP_ON_CLOSE: '1' } : process.env,
     stdio: ['ignore', out, err],
   });
 }
@@ -59,6 +60,8 @@ function openWindow(url) {
   else if (process.platform === 'win32') background('cmd.exe', ['/c', 'start', '', url]);
   else background(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
 }
+
+const STOP_ON_CLOSE = process.argv.includes('--stop-on-close');
 
 if (!nodeIsNewEnough()) fail(`Blockfall needs Node ${MIN_NODE} or newer, and this is ${process.version}.`);
 const paths = await loadPaths();
