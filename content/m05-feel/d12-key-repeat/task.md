@@ -60,7 +60,7 @@ Each of these keys still does what it did. The second column is new.
 | --- | --- | --- |
 | `'ArrowLeft'` | One column left | `game.moveDir` becomes `-1`, and `game.moveTimer` becomes `0` |
 | `'ArrowRight'` | One column right | `game.moveDir` becomes `1`, and `game.moveTimer` becomes `0` |
-| `'ArrowDown'` | One row down | `game.softDrop` becomes `true` |
+| `'ArrowDown'` | One row down | If `game.softDrop` was `false`, `game.dropTimer` becomes `0`. Then `game.softDrop` becomes `true` |
 
 The direction and the timer are set whether or not the first move worked: a piece held against a wall should set off as soon as there's room.
 
@@ -124,6 +124,9 @@ When a direction key goes down, what should `game.moveTimer` be? If it kept an o
 
 ### Choosing the drop price
 `Math.min(a, b)` gives the smaller of two numbers. Work out the price once, before the drop loop, and use it in both places where the loop used `game.dropInterval`.
+
+### The piece jumps several rows when I press down
+How much time can `game.dropTimer` be holding at the moment down is pressed? At the soft drop price, how many rows does that buy on the next frame? And a held key sends `keydown` over and over: should every one of those empty the timer, or only the first?
 
 ### Soft drop makes a fast game slower
 If the game's own interval is already 20 ms, what should a drop cost while down is held? Which of the two numbers is that?

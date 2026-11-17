@@ -122,7 +122,9 @@ const interval = game.softDrop ? /* the fast one */ : game.dropInterval;
 
 `game.softDrop` is a flag: `true` on `keydown`, `false` on `keyup`. The rest of gravity doesn't change at all. It pays for drops out of the same timer, at a lower price.
 
-One thing to watch: if the game is already faster than the soft drop speed, holding down mustn't **slow it**. Take whichever interval is smaller. `Math.min(a, b)` does that.
+There's a trap in "the same timer". At a slow level the timer may be holding nearly half a second when down is pressed. At the soft drop price that buys nine or ten rows in one frame, and the piece jumps. So the moment soft drop starts, the timer starts again from `0`. Only the first `keydown` counts as the start: a held key keeps sending `keydown`, and those mustn't keep emptying the timer.
+
+Another thing to watch: if the game is already faster than the soft drop speed, holding down mustn't **slow it**. Take whichever interval is smaller. `Math.min(a, b)` does that.
 
 ## Why this belongs in `update`
 

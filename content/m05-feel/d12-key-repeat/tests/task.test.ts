@@ -215,6 +215,30 @@ test('holding down makes gravity quicker', () => {
   expect(game.piece.row).toBe(9);
 }, { hint: 'In update, while game.softDrop is true, a drop costs SOFT_DROP_INTERVAL in place of game.dropInterval. Work the price out once and use it in the loop\'s condition and in the subtraction.' });
 
+test('pressing down starts the drop timer afresh, so the piece does not jump', () => {
+  const game = makeGame(4, 2);
+  game.dropInterval = 500;
+  run(game, 480); // nearly a whole slow drop saved up
+  expect(game.piece.row).toBe(2);
+  input.handleKey(game, 'ArrowDown'); // row 3
+  expect(game.dropTimer).toBe(0);
+  run(game, 10);
+  expect(game.piece.row).toBe(3); // the saved time was not spent at the soft drop price
+  run(game, SOFT_DROP_INTERVAL - 10);
+  expect(game.piece.row).toBe(4);
+}, { hint: 'The timer may hold nearly a whole game.dropInterval when down is pressed. At the soft drop price that buys many rows at once. When soft drop starts, set game.dropTimer to 0.' });
+
+test('a down key that repeats while held does not keep restarting the timer', () => {
+  const game = makeGame(4, 2);
+  game.dropInterval = 500;
+  input.handleKey(game, 'ArrowDown'); // row 3
+  run(game, SOFT_DROP_INTERVAL - 10);
+  input.handleKey(game, 'ArrowDown'); // the keyboard repeating the held key: row 4
+  expect(game.dropTimer).toBe(SOFT_DROP_INTERVAL - 10);
+  run(game, 10);
+  expect(game.piece.row).toBe(5);
+}, { hint: 'A held key sends keydown again and again. Only set game.dropTimer to 0 when game.softDrop was not already true.' });
+
 test('letting go of down puts gravity back', () => {
   const game = makeGame(4, 2);
   game.dropInterval = 500;

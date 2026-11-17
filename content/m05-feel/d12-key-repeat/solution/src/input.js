@@ -13,6 +13,8 @@ export function handleKey(game, key) {
   if (key === 'ArrowRight') startMove(game, 1);
   if (key === 'ArrowDown') {
     tryMove(game, 1, 0);
+    // Soft drop is starting. Time saved up at the slow price would buy a burst of rows at the fast one.
+    if (!game.softDrop) game.dropTimer = 0;
     game.softDrop = true;
   }
   if (key === 'ArrowUp' || key === 'x') tryRotate(game, 1);
