@@ -135,4 +135,6 @@ export const api = {
   review: () => call<ReviewSession>('GET', '/api/review'),
   answerReview: (id: string, outcome: 'right' | 'wrong' | 'skip') => call('POST', '/api/review', { id, outcome }),
   restReview: () => call('POST', '/api/review/rest'),
+  update: () =>
+    call<{ current: string | null; latest: string | null; command: string | null }>('GET', '/api/update'),
 };

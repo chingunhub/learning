@@ -8,6 +8,7 @@ import { TaskView } from './components/TaskView';
 import { stageProgress } from './components/moduleProgress';
 import { t } from './i18n';
 import { Splitter, usePaneSize } from './components/Splitter';
+import { UpdateNotice } from './components/UpdateNotice';
 import { MentorPanel, type MentorItem } from './components/MentorPanel';
 
 interface Ctx {
@@ -175,6 +176,7 @@ export function App() {
             Blockfall
           </a>
           <div className="spacer" />
+          <UpdateNotice />
           <button
             className="icon-btn"
             title="Stop the Blockfall server"

@@ -18,6 +18,7 @@ import { runJob, cleanupRuns, type Files } from './runner.js';
 import { buildBrowserBundle, getBundle, previewHtml } from './services.js';
 import { PORT, ROOT } from './paths.js';
 import { mountMentor } from './mentor/routes.js';
+import { updateStatus } from './update.js';
 import { emitActivity } from './mentor/activity.js';
 
 const DEV = process.argv.includes('--dev');
@@ -183,6 +184,10 @@ function itemSummary(item: Item) {
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, app: 'blockfall' });
+});
+
+app.get('/api/update', async (_req, res) => {
+  res.json(await updateStatus());
 });
 
 app.get('/api/curriculum', (_req, res) => {
