@@ -14,6 +14,16 @@ export const nodeIsNewEnough = (version = process.versions.node) => Number(versi
 /** The server's own settings. Node runs this small file directly, so it needs a Node that can, and not tsx. */
 export const loadPaths = () => import('../server/paths.ts');
 
+export const isInstalled = (root = ROOT) => existsSync(join(root, 'installed.json'));
+
+/** An installed copy keeps progress beside the program folder, which an update replaces. */
+export function useInstallLayout({ root = ROOT, env = process.env } = {}) {
+  if (isInstalled(root)) env.BLOCKFALL_DATA ??= join(root, '..', 'data');
+}
+
+/** An installed copy has a finished build and no vite, so it never rebuilds. */
+export const canBuild = (root = ROOT) => existsSync(join(root, 'node_modules', 'vite', 'bin', 'vite.js'));
+
 /** Whether anything is listening on the port. */
 export function portInUse(port, host = '127.0.0.1') {
   return new Promise((resolve) => {

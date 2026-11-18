@@ -1,7 +1,8 @@
 # Run by the desktop shortcut (launch.vbs keeps this console hidden). The launcher itself is app.mjs.
 # --stop-on-close: the server stops by itself once the Blockfall window has been closed.
 $root = Split-Path -Parent $PSScriptRoot
-$node = (Get-Command node -ErrorAction SilentlyContinue).Source
+$node = Join-Path (Split-Path -Parent $root) 'runtime\node\node.exe' # an installed copy's own Node
+if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
 if (-not $node) {
   Add-Type -AssemblyName PresentationFramework
   [System.Windows.MessageBox]::Show('Node.js was not found. Install Node 24 or newer from nodejs.org and try again.', 'Blockfall') | Out-Null

@@ -9,11 +9,13 @@ import {
   ROOT,
   appBrowsers,
   background,
+  canBuild,
   isBlockfallUp,
   loadPaths,
   nodeIsNewEnough,
   portInUse,
   uiIsStale,
+  useInstallLayout,
 } from './app-lib.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -34,6 +36,7 @@ async function waitFor(ready, seconds) {
 
 function buildUi() {
   if (!uiIsStale()) return;
+  if (!canBuild() && existsSync(join(ROOT, 'dist', 'web', 'index.html'))) return;
   const vite = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
   if (!existsSync(vite)) fail('Packages are missing. Run "npm ci" in this folder first.');
   console.log('Building the interface (about 20 seconds)…');
@@ -64,6 +67,7 @@ function openWindow(url) {
 const STOP_ON_CLOSE = process.argv.includes('--stop-on-close');
 
 if (!nodeIsNewEnough()) fail(`Blockfall needs Node ${MIN_NODE} or newer, and this is ${process.version}.`);
+useInstallLayout();
 const paths = await loadPaths();
 const url = `http://127.0.0.1:${paths.PORT}/`;
 

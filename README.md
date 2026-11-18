@@ -4,9 +4,27 @@ Learn JavaScript game development by building a falling-block puzzle game, one s
 
 "Blockfall" is a working name. The game is the course's own: seven four-block pieces in a well ten cells wide, with its own palette and look.
 
-## Run it
+## Get started
 
-You need [Node 24 or newer](https://nodejs.org). Nothing else: no database, no account.
+One pasted line installs everything, including its own Node, and puts an icon on your desktop. It downloads about 60 MB. No database, no account, and no admin rights.
+
+On Windows, paste this into PowerShell:
+
+```powershell
+irm https://github.com/chingunhub/learning/releases/latest/download/install.ps1 | iex
+```
+
+On a Mac, paste this into Terminal:
+
+```bash
+curl -fsSL https://github.com/chingunhub/learning/releases/latest/download/install.sh | bash
+```
+
+Running the same line again later updates the course and keeps your progress. It installs into `%LOCALAPPDATA%\Blockfall` on Windows and `~/Library/Application Support/Blockfall` on a Mac; delete that folder and the desktop icon to remove it.
+
+## Run it from this repo
+
+You need [Node 24 or newer](https://nodejs.org).
 
 ```bash
 npm ci
@@ -106,4 +124,4 @@ The Mentor button opens an AI tutor that can read the open lesson, your code and
 
 ## Credit and licence
 
-Blockfall's platform (the editor, grader, previews, progress, lesson visuals and mentor) comes from [Forge Academy](https://github.com/chingunhub/mongo-graphql-react), with the database, project pages and installers taken out. Like Forge Academy, it is licensed under the GNU AGPL v3: see [LICENSE](LICENSE).
+Blockfall's platform (the editor, grader, previews, progress, lesson visuals and mentor) comes from [Forge Academy](https://github.com/chingunhub/mongo-graphql-react), with the database and project pages taken out. Like Forge Academy, it is licensed under the GNU AGPL v3: see [LICENSE](LICENSE).
