@@ -1,0 +1,15 @@
+{
+  "title": "Build a challenge",
+  "part": "Part III — Design",
+  "stage": 3,
+  "summary": "Paint a well, write a short share code and check a T-spin or a perfect clear against an actual replay.",
+  "items": [
+    "l7-paint-the-well",
+    "d7-paint-the-well",
+    "l8-share-a-board",
+    "d8-share-a-board",
+    "l9-judge-the-finish",
+    "d9-judge-the-finish"
+  ],
+  "hunt": "bug-mirror-code"
+}

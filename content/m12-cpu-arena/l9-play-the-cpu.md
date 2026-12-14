@@ -62,6 +62,8 @@ The order of an array is an implementation detail here. When you later send garb
 
 ## From a bad match back to the cause
 
+After a round, try **Save duel**. The replay lab can take the same seed and the paired inputs from this browser. In [Replay & Training Lab](/course/3), open **CPU duel** and find the earliest turn where your stacks differ. Each project and its demos have separate saves. To cross between them, choose **Copy saved duel**, then **Tape file** in the replay desk. Paste the text and choose **Load tape**. The viewer aligns each pair of drops. No clock was running in the duel.
+
 ```checkpoint
 Q: A bot refuses the eighth move after locking seven pieces. What should the benchmark record if the move list contains a blocked input?
 L: m12/l7-seeded-trials

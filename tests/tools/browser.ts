@@ -4,6 +4,7 @@
  */
 import { verifyStudy } from './study.js';
 import { verifyTours } from './play-samples.js';
+import { checkReplayLesson } from './replay-browser.js';
 import { withTestServer } from './test-server.js';
 import { chromium, firefox, webkit, type Page } from 'playwright';
 import { loadCurriculum } from '../../server/content.js';
@@ -88,6 +89,7 @@ async function checkLayouts(page: Page, root: string, failures: string[]) {
       });
       if (problems.length) failures.push([item.key, width, ...problems].join(' · '));
     }
+    if (count && /^m(39|40|41|42)\//.test(item.key)) await checkReplayLesson(lab.first(), item.key);
     if (count)
       await lab
         .first()

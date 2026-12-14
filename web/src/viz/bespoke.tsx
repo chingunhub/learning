@@ -1,3 +1,4 @@
+import { StartTape as ReplayStartTape, OrderOfPlay as ReplayOrderOfPlay, Playhead as ReplayPlayhead, SecondTake as ReplaySecondTake, Divergence as ReplayDivergence, CarryRun as ReplayCarryRun, PaintWell as ReplayPaintWell, ShareBoard as ReplayShareBoard, JudgeFinish as ReplayJudgeFinish, FindRoute as ReplayFindRoute, ProvePuzzle as ReplayProvePuzzle, RaceBest as ReplayRaceBest } from './ReplayLabs';
 import { ReplyLab } from './ReplyLab';
 import { Redraw } from './Redraw';
 import {
@@ -60,6 +61,18 @@ import { AccumulatorViz } from './AccumulatorViz';
 /** Hand-built visuals referenced from lessons as ```viz <name>```. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const BESPOKE: Record<string, ComponentType<{ spec: any }>> = {
+  'replay-start-the-tape': ReplayStartTape,
+  'replay-one-frame': ReplayOrderOfPlay,
+  'replay-playhead': ReplayPlayhead,
+  'replay-second-take': ReplaySecondTake,
+  'replay-first-change': ReplayDivergence,
+  'replay-carry-a-run': ReplayCarryRun,
+  'replay-paint-the-well': ReplayPaintWell,
+  'replay-share-a-board': ReplayShareBoard,
+  'replay-judge-the-finish': ReplayJudgeFinish,
+  'replay-find-a-route': ReplayFindRoute,
+  'replay-prove-the-puzzle': ReplayProvePuzzle,
+  'replay-race-your-best': ReplayRaceBest,
   'redraw': Redraw,
   'mode-list': ModeList,
   'event-path': EventPath,

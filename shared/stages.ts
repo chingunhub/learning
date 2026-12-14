@@ -1,6 +1,7 @@
 /** Each independently startable course is a stage in the module manifests. */
 export interface Stage {
-  number: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  number: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  bonus?: boolean;
   name: string;
   description: string;
   outline: string[];
@@ -42,11 +43,10 @@ export const stages: Stage[] = [
   },
   {
     number: 3,
-    name: 'Build Echo Vault',
+    name: 'Replay & Training Lab',
     description:
-      'Record a walk, rewind and let your past self hold a door open. Design a puzzle room and add it to the campaign.',
-    outline: ['#########', '#e..@A.E#', '#########'],
-    boardTheme: 'vault',
+      'Rewind a game and play a different ending. Build spin and perfect-clear puzzles, prove a solution and race your best run.',
+    outline: ['....T.....', '...TTT....', '..........', '...#......', '###...####', '####.#####'],
   },
   {
     number: 4,
@@ -76,7 +76,18 @@ export const stages: Stage[] = [
       'Bring two players into the same room. Handle late inputs, reconnect a dropped player and settle a match fairly.',
     outline: ['..O...O..', '...I.I...', '....T....'],
   },
+  {
+    number: 8,
+    bonus: true,
+    name: 'Build Echo Vault',
+    description:
+      'Record a walk, rewind and let your past self hold a door open. Design a puzzle room and add it to the campaign.',
+    outline: ['#########', '#e..@A.E#', '#########'],
+    boardTheme: 'vault',
+  },
 ];
+
+export const isBonus = (number: number) => stages.some((stage) => stage.number === number && stage.bonus);
 
 export interface Milestone {
   face: import('../web/src/art/avatars.js').Face;
@@ -100,15 +111,22 @@ const finishes: Milestone[] = [
     id: 'm12/d9-play-the-cpu',
     face: 'master',
     title: 'Your CPU is in the game.',
-    body: 'You can trace every move from the starting seed to the final board. Try building an opponent that plans a spin.',
-    link: { href: '/course/5', label: 'Explore bot strategies' },
+    body: 'You can trace a decision from a seed to its landing. Next, rewind the run and take over one frame before the drop.',
+    link: { href: '/course/3', label: 'Build the replay lab' },
+  },
+  {
+    id: 'm42/d12-race-your-best',
+    face: 'speed',
+    title: 'Your ghost is ready.',
+    body: 'You turned a recording into a training partner. Keep a favourite puzzle and give your next perfect clear some impact.',
+    link: { href: '/course/4', label: 'Try game feel' },
   },
   {
     id: 'm16/d12-open-the-vault',
     face: 'perfect',
     title: 'The vault is open.',
     body: 'Your own puzzle joins the campaign. Every escape can be replayed from inputs alone. Keep your project and try designing another room.',
-    link: { href: '/course/3', label: 'Visit my builds' },
+    link: { href: '/course/8', label: 'Visit my builds' },
   },
   {
     id: 'm19/d14-compose',

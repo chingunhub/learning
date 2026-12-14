@@ -1,0 +1,15 @@
+{
+  "title": "Prove it and race it",
+  "part": "Part IV — Training",
+  "stage": 3,
+  "summary": "Find legal inputs for a puzzle, check a solution and race your own best recording side by side.",
+  "items": [
+    "l10-find-a-route",
+    "d10-find-a-route",
+    "l11-prove-the-puzzle",
+    "d11-prove-the-puzzle",
+    "l12-race-your-best",
+    "d12-race-your-best"
+  ],
+  "hunt": "bug-false-verdict"
+}

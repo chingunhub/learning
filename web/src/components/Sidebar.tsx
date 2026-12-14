@@ -256,11 +256,11 @@ export function Sidebar({
       </div>
       {!searchTerm && !saved && (
         <div className="course-select">
-          <span className="eyebrow">Course</span>
+          <span className="eyebrow">{course.stage.bonus ? 'Optional bonus' : 'Course'}</span>
           <select aria-label="Select course" value={stage} onChange={(e) => setStage(Number(e.target.value))}>
             {courses.map(({ stage }) => (
               <option key={stage.number} value={stage.number}>
-                {stage.name}
+                {stage.bonus ? 'Bonus · ' : ''}{stage.name}
               </option>
             ))}
           </select>

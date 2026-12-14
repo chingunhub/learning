@@ -1,6 +1,6 @@
 {
   "name": "blockfall",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -49,7 +49,7 @@
     "dev": "node --import tsx server/main.ts --dev",
     "start": "node --import tsx server/main.ts",
     "build": "vite build --config web/vite.config.ts",
-    "test": "node --import tsx --test tests/tools/platform.test.ts tests/tools/court.test.ts tests/tools/trace.test.ts tests/tools/mentor.test.ts",
+    "test": "node --import tsx --test tests/tools/platform.test.ts tests/tools/court.test.ts tests/tools/trace.test.ts tests/tools/mentor.test.ts tests/tools/replay.test.ts",
     "verify": "node --import tsx tests/tools/verify-content.ts",
     "test:journey": "node --import tsx tests/tools/journey.ts",
     "test:rematches": "node --import tsx tests/tools/record-rematches.ts",
@@ -57,5 +57,5 @@
     "typecheck": "tsc -p tsconfig.json",
     "release": "node scripts/release.mjs"
   },
-  "description": "Seven hands-on JavaScript courses covering game development, replay puzzles, game feel, CPU strategy, battles and multiplayer."
+  "description": "Seven JavaScript courses on falling-block games, CPUs, replay and training, game feel, battles and multiplayer, plus the optional Echo Vault puzzle game."
 }

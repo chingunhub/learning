@@ -42,7 +42,7 @@ function Sample({ tour, close }: { tour: Tour; close: () => void }) {
     );
   return (
     <iframe
-      src={url}
+      src={tour.station ? url + '#' + tour.station : url}
       title={tour.title}
       onLoad={(e) => {
         const frame = e.currentTarget;
@@ -82,7 +82,7 @@ export function DemoPlayer({ stage, close }: { stage: Stage; close: () => void }
         <strong>{stage.name}</strong>
         <div className="demo-tabs" role="group" aria-label="Course demos">
           {options.map((entry, i) => (
-            <button key={entry.key} aria-pressed={pick === i} onClick={() => choose(i)}>
+            <button key={entry.title} aria-pressed={pick === i} onClick={() => choose(i)}>
               {entry.title}
             </button>
           ))}
@@ -119,7 +119,7 @@ export function DemoPlayer({ stage, close }: { stage: Stage; close: () => void }
           <Icon name="close" />
         </button>
       </header>
-      <Sample key={tour.key + version} tour={tour} close={close} />
+      <Sample key={tour.title + version} tour={tour} close={close} />
       <footer>
         <p>{tour.tip}</p>
         <CourseLink className="btn small" href={'/learn/' + tour.lesson}>

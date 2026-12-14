@@ -7,6 +7,8 @@ export interface Tour {
   title: string;
   tip: string;
   lesson: string;
+  /** Open a particular screen of a finished project. */
+  station?: 'replay' | 'workshop' | 'race';
 }
 
 export const tours: Record<Stage['number'], Tour[]> = {
@@ -51,6 +53,29 @@ export const tours: Record<Stage['number'], Tour[]> = {
     },
   ],
   3: [
+    {
+      key: 'm42/d12-race-your-best',
+      station: 'replay',
+      title: 'Replay desk',
+      tip: 'Select a Right mark, choose Compare and erase that key. Jump to First change, step back once and take over.',
+      lesson: 'm40/l5-first-change',
+    },
+    {
+      key: 'm42/d12-race-your-best',
+      station: 'workshop',
+      title: 'Puzzle workshop',
+      tip: 'Solve Split pair with a budget of 1, then 2. Play the proof. Can you design another two-piece perfect clear?',
+      lesson: 'm42/l11-prove-the-puzzle',
+    },
+    {
+      key: 'm42/d12-race-your-best',
+      station: 'race',
+      title: 'Ghost race',
+      tip: 'Press C, S, C, X for a T-spin double. The first tap starts the race. Finish once and race your best.',
+      lesson: 'm42/l12-race-your-best',
+    },
+  ],
+  8: [
     {
       key: 'm15/d8-seal-a-loop',
       title: 'Meet your echo',

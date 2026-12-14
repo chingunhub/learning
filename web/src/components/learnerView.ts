@@ -275,6 +275,46 @@ export function describePreview(doc: Document, quiet = false) {
     if (value && /^\d+(?:\.\d+)?(?:\s*ms)?$/.test(value)) return key + ' ' + value;
   };
   const match = (selector: string, pattern: RegExp) => text(selector)?.match(pattern)?.[0];
+  // A learner can paste a complete board or recording into the lab. Report the
+  // visible exercise and outcome without sending the contents of either field.
+  const station = find('#desk[data-mode]')?.dataset.mode;
+  if (station && ['workshop','replay','trial','race'].includes(station)) {
+    const goal = match('#goal-tag', /^(T-spin|Perfect) · [IJLOSTZ]{1,4}$/);
+    const verdict = match('#message', /^(Solved|Impossible|Limit reached) · \d+ boards?\b|^\d+ legal landings\b|^(Invalid tape|Invalid board code|Goal missed|Goal verified|Personal best|Proof failed|Search cancelled|Search stopped)\b/);
+    if (station === 'workshop') {
+      const budget = doc.querySelector<HTMLInputElement>('input#budget')?.value;
+      return combine(
+        'Replay lab · Workshop', goal, match('#filled', /^\d+ blocks?$/),
+        find('button#erase[aria-pressed=true]') ? 'Erase' : 'Paint',
+        find('#solve:not([hidden])') && budget && /^\d{1,3}$/.test(budget) && 'Budget ' + budget,
+        find('#solve[aria-busy=true]') && 'Searching', verdict,
+      );
+    }
+    if (find('#frame-log:not([hidden])')) {
+      return combine(
+        'Replay lab · Input recorder',
+        number('Frames', '#frame-count'),
+        number('Quiet', '#quiet-count'),
+        number('Events', '#input-count'),
+        match('#pressed', /^(Left|Right|Drop|Turn|CCW|180°|Slide|Down|Hold) · [LRXCZASDH]$/),
+      );
+    }
+    const live = match('#state', /^(Playing|REC)$/);
+    const stable = !quiet || !live;
+    const label = match('#run', /^(Stack study|Free play|Route proof|Saved duel|Imported duel|Demo duel|Input recorder|Imported run)$/);
+    const left = find('#primary-field')?.getAttribute('aria-label');
+    return combine(
+      'Replay lab', station === 'replay' ? label ?? 'Replay' : station === 'race' ? 'Race' : 'Practice',
+      station !== 'replay' && goal, live,
+      stable && match('#position', /^Frame \d+( \/ \d+)?$/),
+      stable && match('#pressed', /^(Left|Right|Drop|Turn|CCW|180°|Slide|Down|Hold) · [LRXCZASDH]$/),
+      stable && left?.match(/\b[IJLOSTZ] row -?\d+, column -?\d+\b/)?.[0],
+      stable && match('#primary-result', /^(Perfect clear|T-spin|Mini|[IJLOSTZ] locked)( · \d+ lines?)?$/),
+      find('#diff:not([hidden])') && match('#delta', /^Frame \d+ · [a-z]{1,12}$|^No difference found\.$/i),
+      station === 'race' && match('#race-vs', /^(You win|Dead heat|(Your best|Tape|Demo) wins)$/),
+      verdict,
+    );
+  }
   // The networking demos contain text entered by other players. Read only
   // the public clock, counters and known states. Never copy handles, keys,
   // room codes, JSON, messages, sign-in fields or arbitrary status text.

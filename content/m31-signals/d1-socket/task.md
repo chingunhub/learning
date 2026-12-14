@@ -3,7 +3,7 @@ title: "Drill: open a two-way connection"
 kind: forge
 workspace: multiplayer
 engine: blockfall
-libraries: { cpu: blockfall-cpu, rivals: rivals, studio: studio, modes: modes }
+libraries: { cpu: blockfall-cpu, rivals: rivals, studio: studio, modes: modes, replay: replay }
 env: node
 summary: "Open a real WebSocket from the preview. Keep track of when it's safe to send, listen for a reply and close it cleanly."
 focus: ["src/link.js"]

@@ -92,6 +92,8 @@ export function Home({ selected }: { selected?: number }) {
   if (!selection) return <div className="empty">No courses found.</div>;
   const { courses, course, target, action, extra } = selection;
   const { stage, done, total } = course;
+  const main = courses.filter(({ stage }) => !stage.bonus);
+  const coursePosition = stage.bonus ? 'Optional bonus' : 'Course ' + stage.number + ' of ' + main.length;
   const modules = data.modules.filter((m) => m.stage === stage.number);
   const all = modules.flatMap((m) => m.items);
   const earned = all.filter((item) => item.kind !== 'lesson' && item.status === 'passed');
@@ -133,7 +135,7 @@ export function Home({ selected }: { selected?: number }) {
         <button
           className="compact-course"
           title="Course map"
-          aria-label={'Course ' + stage.number + ' of ' + courses.length + ' ' + stage.name + ' · Course map'}
+          aria-label={coursePosition + ' ' + stage.name + ' · Course map'}
           aria-haspopup="dialog"
           onClick={() => showMap(true)}
         >
@@ -142,7 +144,7 @@ export function Home({ selected }: { selected?: number }) {
           </span>
           <span>
             <small>
-              Course {stage.number} of {courses.length}
+              {coursePosition}
             </small>
             <strong>{stage.name}</strong>
           </span>
@@ -153,7 +155,7 @@ export function Home({ selected }: { selected?: number }) {
           {courses.map((entry) => {
             const id = entry.stage.number;
             const current = stage.number === id;
-            return (
+            const link = (
               <CourseLink
                 href={'/course/' + id}
                 key={id}
@@ -176,6 +178,12 @@ export function Home({ selected }: { selected?: number }) {
                 {current && <Icon name="next" size={16} />}
               </CourseLink>
             );
+            return entry.stage.bonus ? (
+              <div className="bonus-course" key={id}>
+                <span>Optional bonus</span>
+                {link}
+              </div>
+            ) : link;
           })}
         </nav>
         <div className="library-main" key={stage.number}>
@@ -183,7 +191,7 @@ export function Home({ selected }: { selected?: number }) {
             <CourseArt stage={stage.number} />
             <div className="cover-content">
               <span className="eyebrow">
-                JavaScript <i /> {count} lessons <i /> {total - count} drills
+                {stage.bonus ? 'Bonus project' : 'JavaScript'} <i /> {count} lessons <i /> {total - count} drills
               </span>
               <h2>{stage.name}</h2>
               <p>{stage.description}</p>

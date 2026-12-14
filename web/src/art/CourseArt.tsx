@@ -74,7 +74,11 @@ function Orb({ colour }: { colour: Colour }) {
 export function CourseIcon({ number }: { number: number }) {
   if (faces[number]) return <Mascot face={faces[number]} size={47} still />;
   return <svg width="44" height="44" aria-hidden="true" viewBox="-106 -105 212 210">
-    {number === 3 ? <Gate /> : number === 4 ? <>
+    {number === 8 ? <Gate /> : number === 3 ? <>
+      <circle r="82" fill="#162e52" stroke="#2a7484" strokeWidth="8" />
+      <path d="M-51 -45 A69 69 0 1 1 -68 9 M-54 -78V-39H-17" fill="none" stroke="#65e7cf" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-19-32 36 0-19 32Z" fill="#ffcd74" stroke="#ffe1a0" strokeWidth="9" strokeLinejoin="round" />
+    </> : number === 4 ? <>
       <g transform="translate(-25 13)"><Orb colour="teal" /></g><g transform="translate(52 -39) scale(.6)"><Orb colour="pink" /></g>
     </> : <g transform="translate(-17 -40) scale(1.43)"><Blocks type="T" colour="violet" /></g>}
   </svg>;
@@ -83,11 +87,12 @@ export function CourseIcon({ number }: { number: number }) {
 const palettes = [
   ['#151632', '#42499c', '#cf8dc7', '#f6b38e', '#323b80', '#292c65'],
   ['#1a1136', '#642e94', '#c575b7', '#ffceaf', '#542779', '#341f54'],
-  ['#0b2333', '#1d6a79', '#7fc2bb', '#ffe19e', '#215569', '#193649'],
+  ['#0a1a33', '#264879', '#73c7cf', '#ffdc91', '#315082', '#1f3962'],
   ['#211340', '#61369e', '#cd79be', '#ffa978', '#572f80', '#342457'],
   ['#27142d', '#8d3149', '#fd9f7f', '#ffdf94', '#77324a', '#532947'],
   ['#121434', '#304f8f', '#74c6cc', '#fbdb9a', '#1d435b', '#1c2a4f'],
   ['#081e38', '#174486', '#619dcf', '#a9edd9', '#1b4a74', '#162f57'],
+  ['#0b2333', '#1d6a79', '#7fc2bb', '#ffe19e', '#215569', '#193649'],
 ];
 const river = Array.from({ length: 72 }, (_, i) => {
   const y = (i * 17.55) % 78;
@@ -172,7 +177,34 @@ export function CourseArt({ stage }: { stage: number }) {
             <g className="cover-drift slow"><Stack x={320} y={49} scale={.7} type="T" colour="gold" tilt={11}/></g>
             <g className="cover-drift"><Stack x={100} y={190} scale={.77} type="J" colour="violet" tilt={-10}/></g>
           </>}
-          {stage === 3 && <g transform="translate(230 148) scale(1.12)">
+          {stage === 3 && <g transform="translate(7 0) rotate(-9 235 160)">
+            <g transform="translate(227 141)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M-81-70A109 109 0 1 1-103 42M-82-110v43h44" stroke="#275995" strokeWidth="17"/>
+              <path d="M-81-75A109 109 0 1 1-103 37M-82-115v43h44" stroke="#96f6e7" strokeWidth="10"/>
+              <path d="M-81-77A109 109 0 0 1 57-94" stroke="#eefff8" strokeWidth="3"/>
+              <path d="M-71-47A86 86 0 0 0-82 27" stroke="#8ff8fc" strokeDasharray="2 9" strokeWidth="5"/>
+            </g>
+            <g opacity=".28"><Stack x={182} y={53} scale={1.23} type="T" colour="teal" /></g>
+            <g opacity=".6"><Stack x={182} y={83} scale={1.23} type="T" colour="teal" /></g>
+            <g className="cover-drift">
+              <Stack x={182} y={112} scale={1.23} type="T" colour="teal" />
+              <g transform="translate(295 161) rotate(9)">
+                <circle cy="6" r="42" fill="#bd5e39" stroke="#723f50" strokeWidth="3" />
+                <circle r="42" fill="#ffb951" stroke="#ffe4a9" strokeWidth="4" />
+                <path d="M-9-16 18 0-9 16Z" fill="#332444" stroke="#332444" strokeWidth="6" strokeLinejoin="round" />
+              </g>
+            </g>
+            <g transform="translate(90 230)">
+              <rect width="274" height="40" rx="12" y="5" fill="#141f46"/>
+              <rect width="274" height="40" rx="12" fill="#233e62" stroke="#92d5ea" strokeWidth="2"/>
+              <path d="M16 20H258" stroke="#819cb8" strokeWidth="3"/>
+              <path d="M16 20H159" stroke="#68dbc7" strokeWidth="3"/>
+              {[24,36,42,75,99,109,143,159,189,195,203,215,251].map((x,i)=>
+                <rect key={x} x={x} y={i%4===3?7:12} width={i%4===3?7:4} height={i%4===3?26:16} rx="2" fill={i%4===3?'#ffcd6c':'#8fe8ed'}/>)}
+              <path className="cover-playhead" d="M130-5h17l-6 10v39h-5V5Z" fill="white"/>
+            </g>
+          </g>}
+          {stage === 8 && <g transform="translate(230 148) scale(1.12)">
             <Stack x={-115} y={70} scale={.78} type="I" colour="teal"/>
             <Stack x={-18} y={70} scale={.78} type="I" colour="teal"/>
             <Gate/>

@@ -9,7 +9,7 @@ Let's make a replay you can edit without risking the original game.
 
 ## Keep the causes
 
-Remember the tapes in Echo Vault? A deterministic game needs a starting state and the decisions made along the way. In our match we need the rule, the piece seed, a count of ticks and the keys **supplied to each tick**.
+In [Replay & Training Lab](/learn/m39/l1-start-the-tape) a recording begins with one seed and one player. A deterministic game needs a starting state and the decisions made along the way. In our match we need the rule, the piece seed, a count of ticks and the keys **supplied to each tick**.
 
 Which time matters? The instant a player presses the space bar? The arrival of a packet in Node? Neither guarantees the drop will reach this step. The director has a better observation point. Its tick callback already knows the keys it supplied to the engine.
 
@@ -56,7 +56,7 @@ A display can seek often. Return the working world, but remember that it will ch
 
 ## Branch the past
 
-Give the second player a different history. Skip the keys at **one entry**, but still advance time, release controls and play all other entries. The viewer can show the same seat in both worlds. It looks for the first visible difference over the next two seconds.
+Give the second player a different history. Skip the keys at **one entry**, but still advance time, release controls and play all other entries. The viewer can show the same seat in both worlds. It uses [the first-change search](/learn/m40/l5-first-change) from the replay lab. Each reader now returns two fields, one string for each public picture. The first field that differs tells the viewer which seat to show. The search checks the edited tick and up to two more seconds.
 
 ```quiz
 Q: A 500-tick recording has only nine entries. How many times should a full replay step the game?

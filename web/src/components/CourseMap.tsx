@@ -15,7 +15,7 @@ const stops: Record<Id, Stop> = {
     from: [],
     why: 'Start here if you want to understand every move on the board.',
     first: 'Draw a square, keep twenty rows separate and pay for each drop with elapsed time.',
-    bring: 'The game starts with an empty grid. The engine you finish here can power five more courses.',
+    bring: 'The game starts with an empty grid. The engine you finish here can power six more courses.',
   },
   2: {
     short: 'CPU opponent',
@@ -26,12 +26,20 @@ const stops: Record<Id, Stop> = {
       'The supplied engine handles the pieces and the rules. You write the move finder and play it over twelve turns.',
   },
   3: {
+    short: 'Replay lab',
+    from: [2],
+    why: 'Take over a recording before a missed spin. Share the setup and race your fastest finish.',
+    first: 'Keep the quiet frames between commands. Then rewind, edit a key and find the first difference.',
+    bring:
+      'The game supplies its rules and the CPU supplies movement. Multiplayer reuses your comparison code for both seats.',
+  },
+  8: {
     short: 'Echo Vault',
     from: [],
     why: 'Try a different kind of game. Your last attempt becomes your next teammate.',
     first: 'Turn a few lines of text into a room. Give two characters one clock and record a walk.',
     bring:
-      'This is a separate puzzle project. Its ideas about recording inputs and replaying them are useful in the multiplayer lab.',
+      'This optional project has its own six rooms and its own progress. Try it to apply your replay skills to a different game.',
   },
   4: {
     short: 'Game feel',
@@ -61,7 +69,7 @@ const stops: Record<Id, Stop> = {
   },
   7: {
     short: 'Multiplayer',
-    from: [6],
+    from: [6, 3],
     why: 'Connect two real browser windows and keep a match fair even when one falls behind.',
     first: 'Send your first WebSocket message. Add a server clock, simulate lag and reconcile the two views.',
     bring:
@@ -72,6 +80,8 @@ const order: Id[] = [1, 2, 4, 5, 6, 3, 7];
 const connections: [Id, Id, string][] = [
   [1, 2, 'M50 13V24H23V37'],
   [1, 4, 'M50 13V24H77V37'],
+  [2, 3, 'M23 37V50H1.4V87H23'],
+  [3, 7, 'M23 87H77'],
   [2, 5, 'M23 37V63'],
   [5, 6, 'M23 63H77'],
   [4, 6, 'M77 37V63'],
@@ -123,51 +133,61 @@ export function CourseMap({ initial, close }: { initial: Id; close: () => void }
         </button>
       </header>
       <div className="route-body">
-        <div className="route-plot" role="group" aria-label="Explore a course">
-          <svg aria-hidden="true" className="route-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-            {connections.map(([a, b, d]) => (
-              <path
-                key={a + '-' + b}
-                vectorEffect="non-scaling-stroke"
-                d={d}
-                data-active={active.has(a) && active.has(b)}
-              />
-            ))}
-          </svg>
-          {order.map((id) => {
-            const course = courses.find((item) => item.stage.number === id)!;
-            const { size, passed, complete } = progress(id);
-            return (
-              <button
-                key={id}
-                title={course.stage.name}
-                aria-pressed={id === target}
-                data-related={active.has(id)}
-                onClick={() => set(id)}
-                className={'route-stop route-' + id}
-              >
-                <span className="route-art">
-                  <CourseIcon number={id} />
-                </span>
-                <span>
-                  <strong>{stops[id].short}</strong>
-                  <small>
-                    {complete
-                      ? 'Built'
-                      : passed
-                        ? passed + ' / ' + size + ' drills'
-                        : id === 3
-                          ? 'Separate game'
-                          : size + ' drills'}
-                  </small>
-                </span>
-                {complete && <Icon name="check" size={14} />}
-              </button>
-            );
-          })}
+        <div className="route-choices">
+          <div className="route-plot" role="group" aria-label="Explore a course">
+            <svg aria-hidden="true" className="route-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+              {connections.map(([a, b, d]) => (
+                <path
+                  key={a + '-' + b}
+                  vectorEffect="non-scaling-stroke"
+                  d={d}
+                  data-active={active.has(a) && active.has(b)}
+                />
+              ))}
+            </svg>
+            {order.map((id) => {
+              const course = courses.find((item) => item.stage.number === id)!;
+              const { size, passed, complete } = progress(id);
+              return (
+                <button
+                  key={id}
+                  title={course.stage.name}
+                  aria-pressed={id === target}
+                  data-related={active.has(id)}
+                  onClick={() => set(id)}
+                  className={'route-stop route-' + id}
+                >
+                  <span className="route-art">
+                    <CourseIcon number={id} />
+                  </span>
+                  <span>
+                    <strong>{stops[id].short}</strong>
+                    <small>
+                      {complete ? 'Built' : passed ? passed + ' / ' + size + ' drills' : size + ' drills'}
+                    </small>
+                  </span>
+                  {complete && <Icon name="check" size={14} />}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            className="route-bonus"
+            title={courses.find(({ stage }) => stage.bonus)!.stage.name}
+            aria-pressed={target === 8}
+            onClick={() => set(8)}
+          >
+            <span className="route-art">
+              <CourseIcon number={8} />
+            </span>
+            <strong>{stops[8].short}</strong>
+            <span>Optional bonus</span>
+          </button>
         </div>
         <section className="route-story" aria-live="polite" aria-atomic="true">
           <small>
+            {here.stage.bonus && 'Optional bonus · '}
             {drillCount.passed} of {drillCount.size} drills passed
           </small>
           <h3>{here.stage.name}</h3>

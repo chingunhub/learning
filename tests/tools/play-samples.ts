@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { FrameLocator, Page } from 'playwright';
 import { tours } from '../../shared/tours.js';
+import { editReplay, raceGhost, saveTurn, testWorkshop } from './replay-browser.js';
 
 async function workerCount(page: Page, expected: number) {
   const end = Date.now() + 5000;
@@ -156,11 +157,24 @@ export async function verifyTours(page: Page, root: string) {
         await game.getByRole('button', { name: 'T triple', exact: true }).click();
         await game.locator('.stage-status').filter({ hasText: 'T triple · 3 lines' }).waitFor();
       }
+      if (tour.key === 'm12/d9-play-the-cpu') await saveTurn(game);
+      if (tour.station === 'replay') await editReplay(page, game);
+      if (tour.station === 'workshop') {
+        await testWorkshop(page, game);
+        await workerCount(page, 0);
+      }
+      if (tour.station === 'race') await raceGhost(page, game);
       if (tour.key === 'm37/d20-resurface') await interruptShader(game);
       if (tour.key === 'm38/d29-the-arcade') await tryArcade(page, game);
       if (tour.key === 'm28/d22-scorecard') await playArena(page, game);
       if (tour.key === 'm36/d28-the-clubhouse') await playDuel(page, game);
       await page.setViewportSize({ width: 340, height: 720 });
+      if (tour.station) {
+        assert.ok(
+          await game.locator('html').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+          tour.title,
+        );
+      }
       const clipped = await player.evaluate((el) =>
         [el, ...el.querySelectorAll('header, footer')].some(
           (node) => node.scrollWidth > node.clientWidth + 1,
@@ -173,5 +187,8 @@ export async function verifyTours(page: Page, root: string) {
     await player.getByRole('button', { name: 'Close demo' }).click();
   }
   assert.deepEqual(await curriculum(), before, 'Playing demos should not update course progress');
-  console.log(count + ' demos launched. Played a triple, worker arena and two-window match with replay.');
+  console.log(
+    count +
+      ' demos launched. Checked CPU handoff, replay edits, puzzle proofs, ghost racing, a triple, worker arena and a two-window match.',
+  );
 }

@@ -1,0 +1,15 @@
+{
+  "title": "Play it differently",
+  "part": "Part II — Rewind",
+  "stage": 3,
+  "summary": "Take control of a recording, change an input and catch the first frame where the two games disagree.",
+  "items": [
+    "l4-second-take",
+    "d4-second-take",
+    "l5-first-change",
+    "d5-first-change",
+    "l6-carry-a-run",
+    "d6-carry-a-run"
+  ],
+  "hunt": "bug-borrowed-future"
+}

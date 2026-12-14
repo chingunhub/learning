@@ -1,7 +1,7 @@
 {
   "title": "The vault floor",
   "part": "Part I — The room",
-  "stage": 3,
+  "stage": 8,
   "summary": "Turn a blueprint into a playable room. Walk its boundaries and push your first crate.",
   "items": [
     "l1-read-the-room",

@@ -908,12 +908,15 @@ async function chooseCourse(page: Page, root: string) {
   const map = page.getByRole('dialog', { name: 'Course map' });
   for (const [width, height, destination] of [
     [1240, 720, 'Game feel studio'],
+    [1120, 770, 'Replay & Training Lab'],
+    [320, 612, 'Build Echo Vault'],
     [320, 612, 'Multiplayer lab'],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.getByRole('button', { name: /Course map/ }).click();
     const nodes = map.locator('.route-stop');
     assert.equal(await nodes.count(), 7);
+    assert.equal(await map.locator('.route-bonus').count(), 1);
     await map.getByTitle(destination, { exact: true }).click();
     await map.getByRole('heading', { name: destination }).waitFor();
     assert.ok(await nodes.evaluateAll((list) => list.every((n) => n.scrollWidth <= n.clientWidth + 1)));
@@ -922,7 +925,7 @@ async function chooseCourse(page: Page, root: string) {
     await page.locator('.course-cover h2').filter({ hasText: destination }).waitFor();
   }
   await page.setViewportSize({ width: 1240, height: 720 });
-  console.log('Explored the seven projects and changed courses at desktop and phone widths.');
+  console.log('Explored the seven main projects and the bonus and changed courses at desktop and phone widths.');
 }
 
 async function calls(page: Page, root: string) {

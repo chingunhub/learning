@@ -49,7 +49,7 @@ const BASE_TOOLS: ToolSpec[] = [
   {
     name: 'find_lessons',
     description:
-      'Find public lessons about a concept or function across the seven courses. Returns exact lesson keys and section links. Use a short search such as drawGrid, BFS or kick table.',
+      'Find public lessons about a concept or function across the main courses and optional Echo Vault. Returns exact lesson keys and section links. Use a short search such as drawGrid, BFS or kick table.',
     parameters: {
       type: 'object',
       properties: { query: { type: 'string', description: 'A short search term or function name.' } },

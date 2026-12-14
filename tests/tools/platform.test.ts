@@ -579,9 +579,9 @@ test('skipping ahead does not reveal the answer to the skipped exercise', () => 
   assert.equal(forgeFiles(course, p, second, ro)['src/room.js'], first.solution['src/room.js']);
 });
 
-test('finishing Echo Vault leaves a next item in the other courses in the progress export', () => {
+test('finishing the bonus preserves the main route and tracks Echo Vault separately', () => {
   const p = emptyProgress();
-  for (const mod of course.modules.filter((m) => m.stage === 3)) {
+  for (const mod of course.modules.filter((m) => m.stage === 8)) {
     for (const item of mod.items) {
       if (item.kind === 'lesson') p.lessons[item.key] = { doneAt: knownDate };
       else p.items[item.key] = { ...started(), status: 'passed' };
@@ -590,7 +590,28 @@ test('finishing Echo Vault leaves a next item in the other courses in the progre
   }
   const summary = exportProgress(course, p).summary;
   assert.equal(summary.next, course.modules[0].items[0].key);
-  assert.equal(summary.stages.find((s) => s.stage === 3)?.next, null);
+  assert.equal(summary.stages.find((s) => s.stage === 8)?.next, null);
+  assert.equal(summary.stages.find((s) => s.stage === 8)?.bonus, true);
+  assert.equal(summary.stages.find((s) => s.stage === 3)?.next, 'm39/l1-start-the-tape');
+  assert.equal(summary.done, 0);
+  assert.equal(summary.furthest, null);
+  assert.deepEqual(summary.bonus, { done: 24, total: 24 });
+});
+
+test('the seven-project path can finish before the optional game', () => {
+  const p = emptyProgress();
+  for (const mod of course.modules.filter((m) => m.stage !== 8)) {
+    for (const item of mod.items) {
+      if (item.kind === 'lesson') p.lessons[item.key] = { doneAt: knownDate };
+      else p.items[item.key] = { ...started(), status: 'passed' };
+      p.lastVisited = item.key;
+    }
+  }
+  const summary = exportProgress(course, p).summary;
+  assert.equal(summary.done, summary.total);
+  assert.equal(summary.next, null);
+  assert.equal(summary.bonus.done, 0);
+  assert.equal(summary.stages.find((s) => s.bonus)?.next, 'm13/l1-read-the-room');
 });
 
 test('two editors save only their own changes, including edits made during an in-flight save', async () => {
@@ -800,6 +821,13 @@ test('mentor observations cover lab numbers and skip player names, room codes an
     return summary;
   };
   try {
+    const reserved = '<input id="code" value="ABCD"><textarea id="file-text">secret</textarea>';
+    const log = '<main id="desk" data-mode="replay"><section id="frame-log"><b id="frame-count">12</b><b id="quiet-count">10</b><b id="input-count">2</b><code id="last-mark">secret</code></section></main>';
+    assert.equal(read(log), 'Replay lab · Input recorder · Frames 12 · Quiet 10 · Events 2');
+    const desk = '<main id="desk" data-mode="replay"><b id="run">Stack study</b><span id="state">Playing</span><span id="position">Frame 30 / 42</span><b id="pressed">Turn · C</b><div id="diff"><span id="delta">Frame 30 · column</span></div></main>';
+    assert.match(read(desk + reserved), /Stack study · Playing · Frame 30 \/ 42 · Turn · C · Frame 30 · column/);
+    assert.doesNotMatch(read(desk + reserved,true), /42|Turn · C/);
+    assert.match(read('<main id="desk" data-mode="workshop"><span id="goal-tag">T-spin · JT</span><button id="solve"></button><input id="budget" value="2"/><p id="message">Solved · 2 boards. secret</p></main>' + reserved), /Workshop · T-spin · JT · Paint · Budget 2 · Solved · 2 boards/);
     const common = `<span id="signal">Online</span><div id="connection" hidden></div>
       <input id="code" value="ABCD"/><div id="user0">Guest</div>
       <div id="messages">secret</div><p id="notice">Guest in room ABCD</p>`;

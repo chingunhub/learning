@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Curriculum, Item } from './content.js';
 import { ROOT } from './paths.js';
+import { isBonus } from '../shared/stages.js';
 import type { Progress } from './progress.js';
 
 function appVersion(root: string) {
@@ -19,11 +20,13 @@ export function exportProgress(course: Curriculum, p: Progress, root = ROOT, now
     item.kind === 'lesson' ? !!p.lessons[item.key] : p.items[item.key]?.status === 'passed';
 
   // An item skipped early on, or added to the course later, shouldn't read as the place they stopped.
-  const reached = items.findLastIndex(isDone);
+  const main = course.modules.filter((mod) => !isBonus(mod.stage)).flatMap((mod) => mod.items);
+  const extra = course.modules.filter((mod) => isBonus(mod.stage)).flatMap((mod) => mod.items);
   const stages = [...new Set(course.modules.map((mod) => mod.stage))].map((stage) => {
     const own = course.modules.filter((mod) => mod.stage === stage).flatMap((mod) => mod.items);
     return {
       stage,
+      bonus: isBonus(stage),
       done: own.filter(isDone).length,
       total: own.length,
       furthest: own.findLast(isDone)?.key ?? null,
@@ -67,11 +70,13 @@ export function exportProgress(course: Curriculum, p: Progress, root = ROOT, now
     app: appVersion(root),
     platform: process.platform,
     summary: {
-      done: items.filter(isDone).length,
-      total: items.length,
+      done: main.filter(isDone).length,
+      total: main.length,
+      bonus: { done: extra.filter(isDone).length, total: extra.length },
       stages,
-      furthest: items[reached]?.key ?? null,
-      next: stages.find((stage) => stage.stage === active)?.next ?? stages.find((stage) => stage.next)?.next ?? null,
+      furthest: main.findLast(isDone)?.key ?? null,
+      next: stages.find((stage) => stage.stage === active && !stage.bonus)?.next ??
+        stages.find((stage) => stage.next && !stage.bonus)?.next ?? null,
       lastActive: dates.sort().at(-1) ?? null,
       solutionsRevealed: [...rows,...cases].filter((row) => 'solutionRevealed' in row && row.solutionRevealed).length,
       reviewCards: Object.keys(p.review.entries).length,

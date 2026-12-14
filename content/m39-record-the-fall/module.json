@@ -1,0 +1,15 @@
+{
+  "title": "Record the fall",
+  "part": "Part I — Time",
+  "stage": 3,
+  "summary": "Keep every tick of a seeded game, replay its inputs and scrub back to the frame before a lock.",
+  "items": [
+    "l1-start-the-tape",
+    "d1-start-the-tape",
+    "l2-one-frame",
+    "d2-one-frame",
+    "l3-playhead",
+    "d3-playhead"
+  ],
+  "hunt": "bug-missing-silence"
+}

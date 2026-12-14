@@ -5,6 +5,7 @@ import { label } from './netScreen.js';
 import { time } from './modes/card.js';
 import { picture } from './src/snapshot.js';
 import { tickMs } from './src/round.js';
+import { firstChange } from './replay/difference.js';
 import './replay.css';
 
 const views = (world) => world.match.seats.map(picture);
@@ -130,12 +131,13 @@ export function replayDesk(api) {
       b = watch(tape, index);
     // A refused move can leave the same board immediately but affect a
     // later repeat. Compare both wells for up to two more seconds.
-    for (let n = entry.tick; n <= Math.min(entry.tick + 100, tape.ticks); n++) {
-      if (!same(views(a(n)), views(b(n)))) {
-        drift = n;
-        break;
-      }
-    }
+    const read = (seek) => (n) => {
+      const [left, right] = views(seek(n));
+      return { left: JSON.stringify(left), right: JSON.stringify(right) };
+    };
+    const change = firstChange(entry.tick, Math.min(entry.tick + 100, tape.ticks), read(a), read(b));
+    drift = change?.frame ?? -1;
+    if (change) player = change.field === 'left' ? 0 : 1;
     branch = watch(tape, index);
     if (drift >= 0) {
       note.textContent = 'First visible difference at tick ' + drift + '. Same seat on both sides.';

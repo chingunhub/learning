@@ -62,8 +62,27 @@
   align-self: start;
   position: sticky;
   top: 18px;
+  max-height: calc(100dvh - var(--bar) - 30px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.bonus-course {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.bonus-course > span {
+  display: block;
+  font-size: 11px;
+  font-weight: 690;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  padding: 0 12px 4px;
 }
 .course-link {
+  flex: none;
   gap: 11px;
   min-height: 78px;
   padding: 10px 12px;
@@ -179,6 +198,15 @@
   to {
     translate: 0 9px;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-playhead { animation: seek-strip 8s ease-in-out infinite; }
+}
+@keyframes seek-strip {
+  0%, 100% { transform: translateX(-62px); }
+  46%, 55% { transform: translateX(76px); }
+  72% { transform: translateX(-25px); }
+  83% { transform: translateX(21px); }
 }
 @keyframes pass-cloud {
   100% {
@@ -947,6 +975,22 @@
   padding: 4px 20px 20px;
   gap: 25px;
 }
+.route-choices { align-self: center; width: 100%; min-width: 0; }
+.route-bonus {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-top: 10px;
+  background: var(--bg-sunk);
+  color: var(--text);
+  font-size: 14px;
+}
+.route-bonus > span:last-child { color: var(--text-dim); margin-left:auto; font-size:12px; }
+.route-bonus:hover, .route-bonus[aria-pressed=true] { border-color:var(--forge); background:var(--forge-soft); }
 .route-plot {
   position: relative;
   height: 400px;
@@ -1132,7 +1176,7 @@
     color: var(--forge);
   }
 }
-@media (min-width: 941px) and (max-height: 745px) {
+@media (min-width: 941px) and (max-height: 850px) {
   .course-list {
     gap: 4px;
     max-height: calc(100dvh - var(--bar) - 30px);

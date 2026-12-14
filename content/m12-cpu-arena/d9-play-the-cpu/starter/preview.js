@@ -29,6 +29,7 @@ function draw() {
   watch.disabled = !ready || !!winner;
   for (const button of controls) button.disabled = !ready || !!winner || !!timer;
   undo.disabled = !history.length && !draft.length;
+  save.disabled = !history.length;
   if (!ready) {
     lab.status('Waiting for two games');
     lab.say('Start in createDuel. Both wells need their own copy of the same seeded bag.', 'prompt');
@@ -129,6 +130,51 @@ const undo = lab.button('Undo', () => {
   lastMove = history.at(-1)?.right?.join(' ') ?? '';
   draw();
 });
+// Share committed turns only. The lab can replay the two lanes without a copy of either planner.
+const symbols = { left: 'L', right: 'R', down: 'D', cw: 'C', ccw: 'Z', half: 'A', hold: 'H', drop: 'X' };
+const save = lab.button('Save duel', () => {
+  pause();
+  draw();
+  const keys = actions => actions.map(a => symbols[a]).join('');
+  const rounds = history.map(turn => [keys(turn.left) + 'X', keys(turn.right ?? [])]);
+  if (rounds.some(pair => pair.some(keys => keys.length > 240 || !keys.endsWith('X')))) {
+    lab.say('Each saved turn needs a drop and at most 240 inputs. Undo the last turn to retry.', 'prompt');
+    return;
+  }
+  const text = JSON.stringify({ duel: 1, seed, rounds });
+  try {
+    const profile = typeof __BLOCKFALL_PROFILE__ === 'string' ? __BLOCKFALL_PROFILE__ : 'main';
+    localStorage.setItem('blockfall:duel:v1:' + profile, text);
+    lab.say('Saved ' + rounds.length + ' of 12 rounds here. Choose CPU duel in the matching replay lab or copy the tape.', 'ready');
+    copyDuel.hidden = false;
+    copyDuel.dataset.tape = text;
+  } catch {
+    showTape(text);
+  }
+});
+function showTape(text) {
+  const area = document.createElement('textarea');
+  area.readOnly = true;
+  area.setAttribute('aria-label', 'Duel recording');
+  area.value = text;
+  area.addEventListener('blur', () => area.remove(), { once: true });
+  document.querySelector('.stage-status').after(area);
+  area.select();
+  lab.say('Copy this recording. Paste it into Tape file in Replay & Training Lab.', 'info');
+}
+const copyDuel = lab.button('Copy saved duel', async () => {
+  pause();
+  draw();
+  const text = copyDuel.dataset.tape;
+  try {
+    await navigator.clipboard.writeText(text);
+    lab.say('Copied. In Replay & Training Lab choose Tape file, paste and Load tape.', 'ready');
+  } catch {
+    showTape(text);
+  }
+});
+copyDuel.hidden = true;
+save.title = 'Save the committed turns in this browser for Replay & Training Lab';
 lab.button('Replay seed', reset);
 lab.button('New seed', () => { seed++; reset(); });
 const change = lab.button('CPU · forecast', () => {

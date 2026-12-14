@@ -2,7 +2,7 @@
 
 Learn JavaScript by building games on your computer. Start with an empty grid and draw a single cell. By the end you can watch seven bots fight for survival, take over a board, or run your own two-player club.
 
-**152 lessons · 152 coding drills · 38 optional bug hunts.** Each lesson has an interactive experiment. Write the working code yourself, try it in a live preview and check your understanding against a new input.
+**Seven core courses · 152 lessons · 152 coding drills · 38 optional bug hunts.** Each lesson has an interactive experiment. Write the working code yourself, try it in a live preview and check your understanding against a new input.
 
 ## Install or update
 
@@ -32,11 +32,13 @@ The links below open your local copy after you start the server. Each course sta
 | --- | ---: | --- |
 | [Build Blockfall](http://127.0.0.1:4800/course/1) | 27 | Click one cell. Why did a whole column change? |
 | [Code a CPU opponent](http://127.0.0.1:4800/course/2) | 9 | Predict a bot’s landing, then change the price of leaving a hole. |
-| [Build Echo Vault](http://127.0.0.1:4800/course/3) | 12 | Record a walk, rewind and let your past self hold a door. |
+| [Replay & Training Lab](http://127.0.0.1:4800/course/3) | 12 | Rewind a drop, change one input and race your best T-spin. |
 | [Game feel studio](http://127.0.0.1:4800/course/4) | 20 | Clear a row and move the next piece while the fragments are still falling. |
 | [Build a bot arena](http://127.0.0.1:4800/course/5) | 27 | Reach the same cells by two routes. Only one scores a spin. |
 | [Game modes and battles](http://127.0.0.1:4800/course/6) | 29 | Watch seven bots, change their speeds, then play an eighth seat. |
 | [Multiplayer lab](http://127.0.0.1:4800/course/7) | 28 | Open player two in a second window, add lag and reconnect mid-round. |
+
+**Optional bonus** · [Build Echo Vault](http://127.0.0.1:4800/course/8) adds 12 lessons, 12 coding drills and four bug hunts in a separate puzzle game. Its progress is tracked separately. Including the bonus, the library has 164 lessons, 164 drills and 42 bug hunts.
 
 **Course map** shows where projects share code. Choose **Try a demo** to play a finished example before starting a drill.
 
@@ -158,18 +160,32 @@ Choose **Code a CPU opponent** on the home screen to start directly. The finishe
 
 The duel is turn-based. Move, rotate, lower, or hold your piece, then hard-drop to commit both turns. Each player gets two visible upcoming pieces and an independent copy of the same seeded bag.
 
-## Build Echo Vault
+## Replay & Training Lab
 
-Choose **Build Echo Vault** on the home screen or [open the first lesson locally](http://127.0.0.1:4800/learn/m13/l1-read-the-room). The twelve drills share a new workspace. Your code takes a room from a few rows of text to a playable six-room campaign. An echo repeats the inputs from a previous walk while you move alongside it.
+In [Try a demo](http://127.0.0.1:4800/course/3), pick **Ghost race** and click **Restart** to focus the controls. Try `C S X` on the T pocket. You get a single. Now restart and try `C S C X`. That second turn changes the lock into a T-spin double. Choose **Replay attempt** and step back one frame to see why.
 
-| Steps | What you build | Try it in the preview |
+[Start the first lesson](http://127.0.0.1:4800/learn/m39/l1-start-the-tape) to build the lab yourself. The course supplies the engine and CPU movement helpers. Each drill adds to the same project.
+
+| Drills | What you build | Try it in the preview |
 | --- | --- | --- |
-| 1–3 | Blueprint parser, movement, and crate pushes | Park a crate, bump a wall, and inspect the resulting cells |
-| 4–6 | Pressure plates, simultaneous movement, and a shared clock | Predict what happens when two actors push the same crate or a door closes around a runner |
-| 7–9 | Input recordings, sealed echoes, and branching history | Leave an echo holding a plate, scrub a tape, and undo across a rewind |
-| 10–12 | Portable replays, a bounded solo solver, and a campaign cabinet | Design a room that needs an echo, prove an escape works, and replay your personal best |
+| 1–3 | A fixed-step recorder, game driver and seekable player | Wait ten frames between two inputs. Rewind to the last quiet frame. |
+| 4–6 | Alternate endings, first-difference detection and portable recordings | Erase the Right at frame 199 in **Stack study**. Choose **Compare → First change**. Rewind one step and **Take over**. |
+| 7–9 | A puzzle editor, short board codes and a goal checker | Pick **Train here** on a recording or edit one of eight examples. Share the board code with a friend. |
+| 10–12 | Reachable landings, a bounded solver and a personal ghost | Try **Split pair** with budgets of 1 and 2. The first search stops after one board. The second finds a perfect clear. Play its proof. |
 
-The first five vaults introduce crate switches, timed gates, and two-echo puzzles. You design the sixth. Use the directional buttons, arrows, or WASD to move. Space waits, Z seals the current walk, Backspace undoes, and R restarts the campaign room. Best recordings are stored in the preview browser.
+**Record a duel.** In the CPU course, play at least one round and choose **Save duel**. In the replay lab, choose **Replay → CPU duel** in the same browser and learning run. Demos share their own storage. To switch browsers, choose **Copy saved duel**, then **Tape file → Load tape**. With an unedited duel, **Tape file → Both seats → Save JSON** keeps both recordings in one file. On the other computer, choose **Open JSON** and **Load tape**. A turn-based duel preserves input order and lines up both drops. Free play records the gaps between inputs in 20 ms frames.
+
+**Make a challenge.** Rewind to an active piece over a stack at most eight rows high. **Train here** copies the settled blocks and starts the piece at spawn. Pick a queue of one to four pieces and a goal for the final lock. **Find landings** previews the first placement. **Solve** checks whole routes and replays the winning inputs. A search that reaches its budget leaves the answer open.
+
+**Race your best.** The first command starts the clock. The lab saves a verified best locally for each board, queue and goal. To challenge someone else's time, paste their winning recording into **Tape file** and choose **Race tape**. A board code carries the puzzle alone.
+
+| Control | Action |
+| --- | --- |
+| `←` `→` `↓` or `L` `R` `D` | Move one cell |
+| `↑` or `C`, `Z`, `A` | Turn clockwise, counterclockwise or halfway |
+| `S`, `Space` or `X` | Slide to the floor with `S`. Drop and lock with `Space` or `X`. |
+| `H` | Hold in free play and CPU duels |
+| `←` `→` while reviewing | Step one frame backward or forward |
 
 ## Game feel studio
 
@@ -222,6 +238,21 @@ Use two windows on the same computer. Your browser client and Node server exchan
 | 15–18 | Reconnection, timeouts and match recordings | Drop a seat. Replay a round and change one input. |
 | 19–23 | Signed profiles, ratings, challenges and a widening match search | Claim the same name from two windows. Settle a result twice. |
 | 24–28 | Room chat, rate limits, moderation, stickers and receipts | Lose a receipt and retry without posting twice. |
+
+<a id="build-echo-vault"></a>
+
+## Optional bonus · Build Echo Vault
+
+Choose **Build Echo Vault** under **Optional bonus** on the home screen or [open the first lesson locally](http://127.0.0.1:4800/learn/m13/l1-read-the-room). The twelve drills share a new workspace. Your code takes a room from a few rows of text to a playable six-room campaign. An echo repeats the inputs from a previous walk while you move alongside it.
+
+| Steps | What you build | Try it in the preview |
+| --- | --- | --- |
+| 1–3 | Blueprint parser, movement, and crate pushes | Park a crate, bump a wall, and inspect the resulting cells |
+| 4–6 | Pressure plates, simultaneous movement, and a shared clock | Predict what happens when two actors push the same crate or a door closes around a runner |
+| 7–9 | Input recordings, sealed echoes, and branching history | Leave an echo holding a plate, scrub a tape, and undo across a rewind |
+| 10–12 | Portable replays, a bounded solo solver, and a campaign cabinet | Design a room that needs an echo, prove an escape works, and replay your personal best |
+
+The first five vaults introduce crate switches, timed gates, and two-echo puzzles. You design the sixth. Use the directional buttons, arrows, or WASD to move. Space waits, Z seals the current walk, Backspace undoes, and R restarts the campaign room. Best recordings are stored in the preview browser.
 
 ## How it's organized
 
