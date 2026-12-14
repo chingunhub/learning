@@ -8,5 +8,6 @@
     "d13-keep-score",
     "l14-spins",
     "d14-spins"
-  ]
+  ],
+  "hunt": "bug-double-tip"
 }

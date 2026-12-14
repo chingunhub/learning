@@ -19,6 +19,7 @@ const { ctx } = stage;
 
 let seed = Math.floor(Math.random() * 9000) + 1000;
 let game;
+stage.observe(() => game);
 let note = '';
 let speed = null; // a drop interval picked with the buttons, kept from one game to the next
 let feel = null; // [repeatDelay, repeatInterval] picked with the buttons

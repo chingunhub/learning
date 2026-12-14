@@ -21,7 +21,7 @@ game.events.push({ kind: 'landing', type: 'T', rows: 2, spin: 'full', combo: 1, 
 
 `game.events` is a list of notes. Whoever is in charge of the screen and the speakers picks the notes up, once a frame, and decides what to do about them.
 
-| | Knows | Does |
+| Layer | Knows | Does |
 | --- | --- | --- |
 | The rules | That a T locked, spun, and cleared two rows | Push a note |
 | The edge | How to draw and how to make a sound | Take the notes, and react |
@@ -88,6 +88,12 @@ Q: After this change, a piece lands with `spin` equal to `'none'`. What does `if
 > Changing a value's type quietly changes the meaning of every `if` that tested it. Search for the old tests and rewrite each one as a comparison with `'none'`.
 ```
 
+Revisit the escape test from the spins lesson with one new bit of history. Keep the board fixed and compare an in-place turn with a kick.
+
+```viz mini
+{}
+```
+
 ## From yes-or-no to how-many
 
 The back-to-back memory has the same growing pain. It's been a yes-or-no: was the last clear a difficult one? To show a chain getting longer, the game needs to know **how long** it is.
@@ -123,8 +129,11 @@ It's pure text: no drawing, no state. That's deliberate. Given the same note it 
 
 Building a line out of parts that may be missing is a small job with a neat trick: put the parts in an array, drop the empty ones, and join what's left with spaces.
 
-```js
-['MINI', 'T-SPIN', ''].filter((word) => word !== '').join(' '); // 'MINI T-SPIN'
+```js trace
+const words = ['MINI', 'T-SPIN', ''];
+const kept = words.filter(word => word !== '');
+const title = kept.join(' ');
+console.log(title);
 ```
 
 ```quiz

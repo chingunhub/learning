@@ -68,7 +68,21 @@ async function dpapi(verb: 'Protect' | 'Unprotect', data: Buffer): Promise<Buffe
   return Buffer.from(r.out.trim(), 'base64');
 }
 
-const keyFile = (account: string) => join(DATA_DIR, 'mentor', `${account}.key.bin`);
+const keyFile = (account: string, directory = DATA_DIR) => join(directory, 'mentor', `${account}.key.bin`);
+
+/** A read-only credential source for an isolated local session. No saving or moving keys. */
+export function windowsKeyReader(directory: string): Keystore['load'] {
+  return async (account) => {
+    check(account);
+    let blob: Buffer;
+    try {
+      blob = readFileSync(keyFile(account, directory));
+    } catch {
+      return null;
+    }
+    return (await dpapi('Unprotect', blob)).toString('utf8');
+  };
+}
 
 const windowsStore: Keystore = {
   kind: 'dpapi',
@@ -79,16 +93,7 @@ const windowsStore: Keystore = {
     mkdirSync(join(DATA_DIR, 'mentor'), { recursive: true });
     writeFileSync(keyFile(account), blob, { mode: 0o600 });
   },
-  async load(account) {
-    check(account);
-    let blob: Buffer;
-    try {
-      blob = readFileSync(keyFile(account));
-    } catch {
-      return null;
-    }
-    return (await dpapi('Unprotect', blob)).toString('utf8');
-  },
+  load: windowsKeyReader(DATA_DIR),
   async remove(account) {
     check(account);
     rmSync(keyFile(account), { force: true });

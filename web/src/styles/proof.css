@@ -1,0 +1,196 @@
+.proof-layout {
+  display: grid;
+  align-items: center;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  padding: 0 6px;
+}
+.proof-left,
+.proof-right {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.proof-board {
+  width: 100%;
+  display: block;
+  max-width: 345px;
+  margin: auto;
+  font: 600 13px var(--mono);
+}
+.proof-heading,
+.proof-first,
+.proof-controls,
+.proof-route,
+.proof-visit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.proof-heading {
+  justify-content: space-between;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.proof-heading b {
+  font: 600 13px var(--mono);
+  color: var(--forge);
+}
+.proof-first {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.proof-first span {
+  margin-right: 4px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.proof-first button {
+  min-width: 32px;
+  font-variant-numeric: tabular-nums;
+}
+.proof-first button[aria-pressed='true'] {
+  background: var(--forge);
+  border-color: var(--forge);
+  color: var(--bg-elev);
+}
+.proof-controls input {
+  min-width: 44px;
+  flex: 1;
+}
+.proof-stack,
+.proof-same {
+  display: grid;
+  gap: 6px;
+}
+.proof-stack > * {
+  min-height: 59px;
+  padding: 6px 12px;
+  border-radius: 9px;
+}
+.proof-empty {
+  border: 1px dashed var(--line-strong);
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.proof-visit {
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  grid-template-columns: 1fr auto;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.proof-visit[data-active='true'] {
+  border-color: var(--forge);
+  color: var(--forge);
+  background: var(--forge-soft);
+}
+.proof-visit > span:nth-child(2) {
+  text-align: right;
+  font: 600 13px var(--mono);
+}
+.proof-route {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  color: var(--text-dim);
+}
+.proof-route > span {
+  display: flex;
+  gap: 2px;
+}
+.proof-route i {
+  display: block;
+  width: 10px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--line);
+  border: 1px solid var(--line-strong);
+}
+.proof-route i[data-cell='#'] {
+  background: #626e8b;
+  border-color: #626e8b;
+}
+.proof-route i[data-cell='O'] {
+  background: #ffcd58;
+  border-color: #d39520;
+}
+.proof-same > * {
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 12px;
+  background: var(--bg-sunk);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.proof-same .proof-route {
+  width: 100%;
+}
+.proof-same button,
+.proof-finish button {
+  color: var(--forge);
+}
+.proof-same button:hover,
+.proof-visit:hover,
+.proof-finish button:hover {
+  outline: 1px solid var(--forge);
+  outline-offset: 1px;
+}
+.proof-right .proof-finish {
+  margin: 0 0 0 24px;
+  padding: 0;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.proof-finish button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 6px 7px;
+}
+@container (max-width:570px) {
+  .proof-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+  }
+  .proof-first {
+    gap: 4px;
+  }
+  .proof-first .btn {
+    padding: 4px 7px;
+    min-width: 27px;
+  }
+  .proof-controls {
+    gap: 3px;
+  }
+  .proof-controls .btn {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .proof-stack > * {
+    min-height: 51px;
+    padding: 4px 8px;
+  }
+  .proof-route i {
+    width: 8px;
+    height: 12px;
+  }
+}
+
+.lab .proof-visit code,
+.lab .proof-same code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Your first bot",
+  "part": "Part I — The first bot",
+  "stage": 2,
+  "summary": "Read the skyline, try a landing on a copy, and watch a greedy player choose its first moves.",
+  "items": [
+    "l1-read-the-stack",
+    "d1-read-the-stack",
+    "l2-try-a-landing",
+    "d2-try-a-landing",
+    "l3-choose-a-move",
+    "d3-choose-a-move"
+  ],
+  "hunt": "bug-mirror"
+}

@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Write the collision check, send every move through it, and steer the piece with the arrow keys.
 focus: ['src/collision.js', 'src/game.js', 'src/input.js']
+parts:
+  - { title: "Check the destination", file: src/collision.js, symbol: collides }
+  - { title: "Try a shift", file: src/game.js, symbol: tryMove }
+  - { title: "Check before falling", file: src/game.js, symbol: update }
+  - { title: "Connect the arrow keys", file: src/input.js, symbol: handleKey }
 readonly: ['src/config.js', 'preview.js']
 preview: preview.js
 needs: [m02/l4-movement-and-collision, m01/l3-loop-and-gravity]
@@ -44,6 +49,8 @@ The preview has blocks in the well to bump into. Click the preview once so it ge
 
 ### 1. `collides(grid, piece)` in `src/collision.js`
 
+The standard well has 20 rows. Use `grid.length` for the floor so the same check works in a shorter practice well too.
+
 Returns `true` if the piece is somewhere it can't be, and `false` if it fits. It only looks. It changes nothing.
 
 Check each cell the piece covers. You have a function for that list already.
@@ -52,7 +59,7 @@ Check each cell the piece covers. You have a function for that list already.
 | --- | --- |
 | Left of the well: `col` below `0` | `true` |
 | Right of the well: `col` of `COLS` or more | `true` |
-| Below the floor: `row` of `ROWS` or more | `true` |
+| Below the floor: `row` of `grid.length` or more | `true` |
 | On a cell of the grid that isn't `null` | `true` |
 | Above the top (`row` below `0`), between the walls | Fine. Don't read the grid there |
 | None of the piece's cells is a problem | `false` |
@@ -106,6 +113,10 @@ tryMove(game, 1, 0);  // one row down
 | Anything else | Nothing |
 
 `handleKey` doesn't change `row` or `col` itself, and it doesn't check for walls. It asks `tryMove`, which you'll need to import.
+
+## Try it in play
+
+Use **Lab** to pin a build with **Pin A**. While paused, click to add one obstacle just below your piece and move down. Each press advances the simulation. Now fix your collision check and compare the builds at the same frame. Expand the preview to see both.
 
 ## Hints
 

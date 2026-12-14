@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Lock a landed piece into the well, clear full rows, start the next piece, and notice when the game is over.
 focus: ['src/grid.js', 'src/game.js']
+parts:
+  - { title: "Write the landing", file: src/grid.js, symbol: lockPiece }
+  - { title: "Remove full rows", file: src/grid.js, symbol: clearRows }
+  - { title: "Track lines and game over", file: src/game.js, symbol: createGame }
+  - { title: "Deal the next piece", file: src/game.js, symbol: landPiece }
+  - { title: "Stop or lock", file: src/game.js, symbol: update }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m02/l5-locking-and-clearing, m02/l4-movement-and-collision]
@@ -102,6 +108,10 @@ Add it and export it. It does what happens when the piece in play has landed, in
 | The game ends part-way through a long frame | The rest of that frame's drops don't happen |
 
 Only gravity locks a piece. `tryMove` and `handleKey` stay as they are: a refused down-key press must not lock anything.
+
+## Try it in play
+
+In **Lab**, pick **Four rows** and click the empty squares in two adjacent rows shut. Run until the next lock. If a full row survives, rewind and try two separated rows instead. That difference points straight at the direction of the loop. Use **Inspect** and select `grid`. The graph counts locked cells. The tiny well shows which ones stayed put.
 
 ## Hints
 

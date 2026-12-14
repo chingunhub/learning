@@ -5,12 +5,20 @@ workspace: blockfall
 env: node
 summary: Give the game a title, a pause and a restart, draw an overlay that says which state it's in, and finish.
 focus: ['src/game.js', 'src/render.js', 'src/input.js']
+parts:
+  - { title: "Start on the title", file: src/game.js, symbol: createGame }
+  - { title: "Name the state", file: src/game.js, symbol: gameState }
+  - { title: "Start a new game", file: src/game.js, symbol: startGame }
+  - { title: "Pause and resume", file: src/game.js, symbol: togglePause }
+  - { title: "Gate the clock", file: src/game.js, symbol: update }
+  - { title: "Gate the controls", file: src/input.js, symbol: handleKey }
+  - { title: "Draw the overlay", file: src/render.js, symbol: drawOverlay }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m07/l16-game-states, m07/l15-levels]
 ---
 
-The last drill of the main course. Your game gets a beginning, a pause and a way to start again, and it says on screen which of those it's in.
+Give your game a beginning, a pause and a way to start again. Draw an overlay that tells the player what they can do next.
 
 Before you start, open `preview.js`. It's different from the ones before: it's short, and it **is** the game. Everything it calls is yours, apart from the side panel, which now lives in `src/panel.js` for you to read.
 
@@ -107,6 +115,10 @@ Add it and export it.
 | Anything else | A rectangle over the whole well, filled with `VEIL`. Then the text `MESSAGES[state]`, in `TEXT_COLOR`, centred in the well |
 
 "Centred" means `ctx.textAlign = 'center'`, with the text at x = half the well's width and y = half its height. A good font to set first is `'600 22px system-ui, sans-serif'`.
+
+## Try it in play
+
+In **Lab**, start a game and hold right. Pause and release right while paused. Resume. The piece should stay put horizontally. This checks the one input your gate must still accept during a pause.
 
 ## Hints
 

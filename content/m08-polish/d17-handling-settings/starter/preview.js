@@ -18,6 +18,7 @@ const { ctx } = stage;
 
 // One object holds everything the game knows.
 const game = gameFile.createGame();
+stage.observe(() => game);
 
 // Time goes in through one door, and the picture is painted from the data.
 startLoop((dt) => {
@@ -47,7 +48,10 @@ window.addEventListener('blur', () => {
 // Under the well: the thing this drill adds, in numbers.
 function readOut() {
   const keys = 'Enter starts. P pauses. ← → ↓ move, ↑ X Z turn' + (STEP >= 18 ? ', A turns half-way' : '') + ', C holds, Space drops.';
-  const show = (ms) => (ms === 0 ? 'instant' : `${ms} ms`);
+  const show = (ms) => {
+    if (!Number.isFinite(ms)) return '—';
+    return ms === 0 ? 'instant' : `${ms} ms`;
+  };
   if (STEP === 17) return `DAS ${show(game.repeatDelay)}   ARR ${show(game.repeatInterval)}   soft drop ${show(game.softDropInterval)}\n${keys}`;
   if (STEP === 20) return `back-to-back ${game.backToBack === true ? 'ready' : 'no'}   combo ${game.combo}   spins ${game.spins}\n${keys}`;
   return keys;

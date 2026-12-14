@@ -54,8 +54,11 @@ Subtracting a fixed amount feels gentle at first and then falls off a cliff. Mul
 
 "Multiply by 0.8, once for each level above the first" is a power:
 
-```js
-500 * 0.8 ** (level - 1)
+```js trace
+for (const level of [1, 2, 3, 20]) {
+  const ms = 500 * 0.8 ** (level - 1);
+  console.log(level, ms);
+}
 ```
 
 `**` is "to the power of". At level 1 the power is 0, and anything to the power 0 is 1, so the interval is 500. At level 3 it's `500 × 0.8 × 0.8`.
@@ -92,7 +95,7 @@ and gravity, soft drop and everything else follow along with no other change. Lo
 
 A double cleared at level 8, with pieces falling six times as fast, is worth more than the same double at level 1. The usual rule is as simple as it gets: **multiply the points by the level**.
 
-| | Level 1 | Level 4 |
+| Clear | Level 1 | Level 4 |
 | --- | --- | --- |
 | Two rows | 250 | 1000 |
 | A spin that clears two rows | 950 | 3800 |
@@ -131,6 +134,12 @@ Q: A player on level 1 with 8 lines clears 2 rows. `LINE_POINTS[2]` is 250. How 
 - [ ] 500 points, and level 2
 - [ ] 250 points, and level 1
 > The clear is scored at the level it was played at, level 1, so it's `250 × 1`. Then the level is worked out from 10 lines, which gives 2.
+```
+
+Try crossing a level boundary with a double. Which level sets the price, and which one sets the next fall interval?
+
+```viz curve
+{}
 ```
 
 Next you'll write the two small functions, a level from lines and an interval from a level, and wire them into the landing. The preview has a button that hands you ten lines at a time, so you can feel the curve without playing for an hour.

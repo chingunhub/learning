@@ -1,6 +1,7 @@
 // The page behind the live preview: your finished game, with this part's effects wired in.
 // Supplied and read-only. The loop below shows where each new piece of this part plugs in.
-import { createStage } from '@blockfall/stage';
+import { createStage, createShowcases } from '@blockfall/stage';
+import { createScoreStorage, watchGameOver } from './score-storage.js';
 import * as bestFile from './src/best.js';
 import { BACKGROUND, CELL, COLORS, COLS, ROWS } from './src/config.js';
 import * as gameFile from './src/game.js';
@@ -16,57 +17,57 @@ const audioFile = {}; // sound arrives in the last drill of this part
 const soundFile = {};
 
 const STEP = 24; // which drill this preview belongs to: 24 words, 25 floating effects, 26 meters, 27 sound
-const GUTTER = 116; // a margin to the left of the well, where the meters live
+const GUTTER = 0; // a margin to the left of the well, where the meters live
 const WELL = COLS * CELL;
-const HEIGHT = ROWS * CELL;
+const CAPTION = 0; // reserved for a single line above the play field
+const HEIGHT = ROWS * CELL + CAPTION;
 const stage = createStage({ width: GUTTER + WELL + PANEL_WIDTH, height: HEIGHT });
 const { ctx } = stage;
 
 // One object holds everything the game knows. The effects are kept apart from it: they are not rules.
 const game = gameFile.createGame();
+stage.observe(() => game);
+const demos = createShowcases({
+  stage, step: STEP, game, rules: gameFile, createPiece, rotateRight, handleKey, colors: COLORS,
+});
 const fx = fxFile.createFx ? fxFile.createFx() : null;
 const beep = audioFile.createBeeper ? audioFile.createBeeper() : null;
-let muted = false;
+let muted = !!window.blockfallClock; // scrubbing should never retrigger a sound
 let time = 0; // milliseconds since the page opened, for anything that wobbles
 let said = ''; // the last landing, in your game's own words
-let lockDelay = null; // a set-up lengthens the lock delay for one piece; this is the value to put back
 
-let storage;
-try {
-  storage = window.localStorage;
-} catch {
-  storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-}
+const storage = createScoreStorage(() => window.localStorage);
 let best = bestFile.loadBest(storage);
-let wasOver = false;
+const checkGameOver = watchGameOver(game, () => {
+  if (demos.practice()) return; // a preset cannot set a personal record
+  const result = bestFile.recordResult(storage, game);
+  if (result?.best) best = result.best;
+});
 
 startLoop((dt) => {
   time += dt;
   gameFile.update(game, dt);
+  checkGameOver();
+  demos.update(dt);
 
   // The notes the rules left since the last frame. Each one is read once, and then it is gone.
   const events = gameFile.takeEvents ? gameFile.takeEvents(game) : [];
   for (const event of events) {
     if (event.kind !== 'landing') continue;
-    if (scoring.describeLanding) said = scoring.describeLanding(event).join('  ·  ') || said;
-    if (fx && fxFile.addLandingFx) fxFile.addLandingFx(fx, event);
-    if (lockDelay !== null) {
-      game.lockDelay = lockDelay;
-      lockDelay = null;
+    if (scoring.describeLanding) {
+      const words = scoring.describeLanding(event);
+      said = Array.isArray(words) ? words.join('  ·  ') || '(quiet landing)' : '(waiting for a list of words)';
     }
+    if (fx && fxFile.addLandingFx) fxFile.addLandingFx(fx, event);
   }
   if (beep && soundFile.playEvents) soundFile.playEvents(beep, events, muted);
   if (fx && fxFile.updateFx) fxFile.updateFx(fx, dt);
-
-  const over = game.over === true;
-  if (over && !wasOver) best = bestFile.recordResult(storage, game).best;
-  wasOver = over;
 
   // Paint. Everything is drawn from the well's own corner, so the margin is a shift to the right.
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, GUTTER + WELL + PANEL_WIDTH, HEIGHT);
   ctx.save();
-  ctx.translate(GUTTER, 0);
+  ctx.translate(GUTTER, CAPTION);
   render.drawGrid(ctx, game.grid);
   if (gameFile.gameState(game) !== 'entering') {
     render.drawGhost(ctx, game.grid, game.piece);
@@ -82,7 +83,7 @@ startLoop((dt) => {
   stage.say(notReadyYet());
   stage.status(
     (STEP === 24 ? `your game says: ${said || '(nothing yet)'}` : `combo ${game.combo}   chain ${game.backToBack}` + (STEP >= 27 ? `   sound ${muted ? 'off' : 'on'} (M)` : '')) +
-      '\nEnter starts. P pauses. ← → ↓ move, ↑ X Z A turn, C holds, Space drops.',
+      '\n' + demos.message(),
   );
 });
 
@@ -90,42 +91,12 @@ stage.onKey((event) => {
   if (event.repeat) return;
   if (STEP >= 27 && event.key === 'm') muted = !muted;
   handleKey(game, event.key);
+  checkGameOver();
 });
 window.addEventListener('keyup', (event) => releaseKey(game, event.key));
 window.addEventListener('blur', () => {
   for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowDown']) releaseKey(game, key);
 });
-
-// ---------------------------------------------------------------------------------------------
-// Set-ups: blocks at the bottom of the well and a piece to finish the job, so you can try one
-// thing again and again without playing for it. They keep your score, combo and chain.
-const B = ROWS - 1;
-function setUp(lines, type, turns, row, col) {
-  if (gameFile.gameState(game) === 'title' || game.over === true) gameFile.startGame(game);
-  if (gameFile.gameState(game) !== 'playing') return;
-  for (const cells of game.grid) cells.fill(null);
-  game.grid[2][COLS - 1] = COLORS.J; // one stray block, so a clear is not a perfect clear
-  lines.forEach((line, i) => {
-    [...line].forEach((ch, c) => {
-      if (ch === '#') game.grid[ROWS - lines.length + i][c] = COLORS['JLSZ'[(i + c) % 4]];
-    });
-  });
-  let piece = createPiece(type);
-  for (let i = 0; i < turns; i++) piece = { ...piece, shape: rotateRight(piece.shape), rotation: i + 1 };
-  game.piece = { ...piece, row, col };
-  game.lastTurn = false;
-  game.dropTimer = 0;
-  game.lockTimer = 0;
-  // Time to press the key before a resting piece locks. Put back after the landing.
-  if (lockDelay === null) lockDelay = game.lockDelay;
-  game.lockDelay = 4000;
-}
-// Spin: press X. The S is kicked down into a slot and hooks under the stack: a full spin.
-stage.button('Spin', () => setUp(['##..######', '#..#######'], 'S', 1, B - 3, 0));
-// Mini spin: press Z. The S is kicked sideways into a notch that is open above.
-stage.button('Mini spin', () => setUp(['###..#####', '####.#####'], 'S', 1, B - 2, 2));
-stage.button('Quad', () => setUp(['.#########', '.#########', '.#########', '.#########'], 'I', 1, 4, -2));
-stage.button('Easy clear', () => setUp(['..########', '..########'], 'O', 0, 6, 0));
 
 // Only for while you are writing this drill: say which part is still missing.
 function notReadyYet() {

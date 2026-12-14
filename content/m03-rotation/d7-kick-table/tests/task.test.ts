@@ -1,7 +1,9 @@
 import { expect } from 'expect';
+import { collides } from '../src/collision.js';
 import { COLS, ROWS } from '../src/config.js';
 import * as gameFile from '../src/game.js';
 import * as kicks from '../src/kicks.js';
+import { createPiece, SHAPES } from '../src/pieces.js';
 
 const T_UP = [
   [0, 1, 0],
@@ -185,23 +187,30 @@ test('the long piece lying on the floor stands up', () => {
   expect(cells(game.piece)).toBe(cells(piece(I_RIGHT, ROWS - 4, 3)));
 }, { hint: 'Standing up in place, two of its cells are below the floor, so one row up is not enough. Your table needs [-2, 0], after [-1, 0].' });
 
-test('a turn with nowhere to go is still refused', () => {
+test('a deep shaft uses the first fit from your own table, or refuses the turn', () => {
   const grid = emptyGrid();
-  // A solid block from row 8 down, with a shaft one cell wide in column 4.
   for (let row = 8; row < ROWS; row++) {
     grid[row].fill(BLOCK);
     grid[row][4] = null;
   }
-  const game = makeGame(piece(I_RIGHT, ROWS - 4, 2), grid); // standing at the bottom of the shaft
-  expect(gameFile.tryRotate(game, 1)).toBe(false);
-  expect(gameFile.tryRotate(game, -1)).toBe(false);
-  expect(game.piece.shape).toEqual(I_RIGHT);
-  expect(at(game.piece)).toEqual({ row: ROWS - 4, col: 2 });
-}, { hint: 'When findKick returns null, tryRotate returns false and leaves game.piece alone. If this piece did turn, your table has a kick big enough to jump eight rows out of the shaft, which is too generous.' });
+  for (const direction of [1, -1]) {
+    const initial = piece(I_RIGHT, ROWS - 4, 2);
+    const game = makeGame(initial, grid);
+    const flat = direction === 1 ? [...I_FLAT].reverse() : I_FLAT;
+    const expected = kicks.KICKS
+      .map(([dr, dc]) => piece(flat, initial.row + dr, initial.col + dc))
+      .find((candidate) => !collides(grid, candidate));
+    expect(gameFile.tryRotate(game, direction)).toBe(Boolean(expected));
+    expect(game.piece.shape).toEqual(expected?.shape ?? I_RIGHT);
+    expect(at(game.piece)).toEqual(expected ? at(expected) : { row: ROWS - 4, col: 2 });
+  }
+}, { hint: 'Try the offsets you chose in order. A small kick leaves this shaft blocked. A large enough upward kick can lift the long piece out.' });
 
 test('a kicked piece keeps its type and colour, and SHAPES is untouched', () => {
-  const game = makeGame(piece(T_UP, ROWS - 2, 3));
+  const originalShape = copy(SHAPES.T);
+  const game = makeGame({ ...createPiece('T'), row: ROWS - 2, col: 3, color: BLUE });
   gameFile.tryRotate(game, 1);
   expect({ type: game.piece.type, color: game.piece.color }).toEqual({ type: 'T', color: BLUE });
+  expect(SHAPES.T).toEqual(originalShape);
   expect(game.grid).toEqual(emptyGrid());
-}, { hint: 'The piece findKick returns is a copy of the turned piece with a new row and col. Nothing else about it changes, and nothing is written into the grid.' });
+}, { hint: 'Give the turned piece a fresh matrix. Its type and colour stay the same, and the next T still needs its original shape.' });

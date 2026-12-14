@@ -45,7 +45,7 @@ One difficult clear is good. Two **in a row**, with no easy clear between them, 
 
 Look closely at the third row. A piece that clears **nothing** doesn't break the chain. Only an easy clear does. That's different from the combo, which a single empty landing resets, and the difference is deliberate:
 
-| | Is about | Broken by |
+| Streak | Is about | Broken by |
 | --- | --- | --- |
 | Combo | Clearing with every piece | Any landing that clears nothing |
 | Back-to-back | Never settling for an easy clear | An easy clear |
@@ -106,6 +106,25 @@ Q: When, during a landing, should the game ask whether the well is empty?
 - [x] After the rows are removed
 > Before the lock the piece isn't in the grid yet. Before the removal, the full rows are still there, so the well is never empty. Only once they're gone does "empty" mean "this clear took everything".
 ```
+
+Try three landings below. Clear four rows, land a piece without clearing, then spin for a double. Predict the score of the double before pressing it. Now use **Undo** twice and leave out the empty landing. Look for the part of the sum that changes.
+
+```viz chains
+```
+
+Here the level stays at one. We want the difference to come just from how you played.
+
+If your perfect-clear bonus rarely appears, try a quick diagnostic on a tiny board. `flat()` makes a single list from the rows. The filter shows what survived.
+
+```js trace
+const grid = [
+  [null, null],
+  [null, 'T'],
+];
+console.log(grid.flat().filter(cell => cell !== null));
+```
+
+Change the last T to `null`. Now imagine asking both questions one frame too early, before the full rows have left.
 
 ## Where it all goes
 

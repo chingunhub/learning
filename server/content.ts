@@ -17,6 +17,8 @@ export interface LessonItem {
 }
 
 export interface TaskItem {
+  /** Set only on a mentor subject for a separate review copy. */
+  reviewOf?: string;
   kind: TaskKind;
   key: string;
   id: string;
@@ -30,17 +32,26 @@ export interface TaskItem {
   preview?: string;
   /** Capstone workspace this task writes into. */
   workspace?: string;
+  /** Supplied source trees on the first drill. Keys are destination folders. */
+  libraries?: Record<string, string>;
   /** Order of this step inside its workspace (0-based). */
   step?: number;
   /** A finished workspace this task runs on. It adds no step and saves nothing back into it. */
   base?: string;
+  /** Optional debugging case, built from a specific scene without touching its workspace. */
+  scene?: string;
+  unlockAfter?: string;
   /** Lessons to go back to when stuck, as item keys. */
   needs: string[];
   instructions: string;
+  parts?: import('../shared/drill-part.js').DrillPart[];
   hints: string[];
+  hintTitles?: string[];
   starter: Files;
   solution: Files;
   tests: Files;
+  /** Public, editable example used in Trace, separate from hidden checks. */
+  example?: string;
 }
 
 export type Item = LessonItem | TaskItem;
@@ -53,6 +64,7 @@ export interface ModuleInfo {
   stage: number;
   summary: string;
   items: Item[];
+  hunt?: TaskItem;
 }
 
 export interface Curriculum {
@@ -77,28 +89,33 @@ function readTree(dir: string): Files {
 }
 
 /** Split "## Hints" (with "### ..." sub-sections) out of the task body. */
-function splitHints(body: string): { instructions: string; hints: string[] } {
+function splitHints(body: string): { instructions: string; hints: string[]; hintTitles?: string[] } {
   const idx = body.search(/^## Hints\s*$/m);
   if (idx === -1) return { instructions: body.trim(), hints: [] };
   const instructions = body.slice(0, idx).trim();
-  const hintText = body.slice(idx).replace(/^## Hints\s*$/m, '');
-  const hints = hintText
+  const text = body.slice(idx).replace(/^## Hints\s*$/m, '');
+  const titles = Array.from(text.matchAll(/^### (.*)$/gm), (m) => m[1].replace(/\x60/g, '').trim());
+  const hints = text
     .split(/^### .*$/m)
     .map((h) => h.trim())
     .filter(Boolean);
-  return { instructions, hints };
+  const named =
+    titles.length === hints.length && titles.length > 0 && titles.every((t) => t && !/^\d+$/.test(t));
+  return { instructions, hints, hintTitles: named ? titles : undefined };
 }
 
 export function loadCurriculum(): Curriculum {
   const modules: ModuleInfo[] = [];
   const byKey = new Map<string, Item>();
   const workspaces = new Map<string, TaskItem[]>();
+  const libraries: { first: TaskItem; name: string; workspace: string }[] = [];
 
   const dirs = readdirSync(CONTENT_DIR)
     .filter((d) => /^m\d\d-/.test(d) && statSync(join(CONTENT_DIR, d)).isDirectory())
     .sort();
 
-  for (const dir of dirs) {
+  // Chapter IDs are permanent URLs. Later additions can extend an earlier course.
+  const manifests = dirs.map((dir) => {
     const mdir = join(CONTENT_DIR, dir);
     const meta = JSON.parse(readFileSync(join(mdir, 'module.json'), 'utf8')) as {
       title: string;
@@ -106,11 +123,16 @@ export function loadCurriculum(): Curriculum {
       stage: number;
       summary: string;
       items: string[];
+      hunt?: string;
     };
+    return { dir, mdir, meta };
+  });
+  manifests.sort((a, b) => a.meta.stage - b.meta.stage || a.dir.localeCompare(b.dir));
+  for (const { dir, mdir, meta } of manifests) {
     const moduleId = dir.slice(0, 3);
     const mod: ModuleInfo = {
       id: moduleId,
-      number: Number(dir.slice(1, 3)),
+      number: modules.filter((m) => m.stage === meta.stage).length + 1,
       title: meta.title,
       part: meta.part,
       stage: meta.stage,
@@ -118,7 +140,7 @@ export function loadCurriculum(): Curriculum {
       items: [],
     };
 
-    for (const itemId of meta.items) {
+    for (const itemId of meta.hunt ? [...meta.items, meta.hunt] : meta.items) {
       const key = `${moduleId}/${itemId}`;
       const lessonPath = join(mdir, itemId + '.md');
       const taskDir = join(mdir, itemId);
@@ -136,7 +158,7 @@ export function loadCurriculum(): Curriculum {
         };
       } else if (existsSync(join(taskDir, 'task.md'))) {
         const { data, content } = matter(readFileSync(join(taskDir, 'task.md'), 'utf8'));
-        const { instructions, hints } = splitHints(content);
+        const { instructions, hints, hintTitles } = splitHints(content);
         item = {
           kind: data.kind ?? 'drill',
           key,
@@ -150,15 +172,36 @@ export function loadCurriculum(): Curriculum {
           preview: data.preview,
           workspace: data.workspace,
           base: data.base,
+          scene: data.scene,
           needs: data.needs ?? [],
           instructions,
+          parts: data.parts,
           hints,
+          hintTitles,
           starter: readTree(join(taskDir, 'starter')),
           solution: readTree(join(taskDir, 'solution')),
           tests: readTree(join(taskDir, 'tests')),
+          example: existsSync(join(taskDir, 'example.js'))
+            ? readFileSync(join(taskDir, 'example.js'), 'utf8')
+            : undefined,
         };
         if (item.workspace) {
           const list = workspaces.get(item.workspace) ?? [];
+          // Cross-course dependencies are explicit so a fresh learner can start any
+          // course. The earlier project's editable files and progress stay separate.
+          const mounts = { ...(data.engine ? { engine: data.engine } : {}), ...data.libraries };
+          for (const [name, workspace] of Object.entries(mounts)) {
+            if (!/^[a-z][a-z0-9-]*$/.test(name) || name === 'src')
+              throw new Error(`[content] invalid library name ${name} in ${key}`);
+            if (
+              list.length ||
+              typeof workspace !== 'string' ||
+              !workspaces.has(workspace) ||
+              workspace === item.workspace
+            )
+              throw new Error(`[content] ${key} needs an earlier library at the start of its workspace`);
+            libraries.push({ first: item, name, workspace });
+          }
           item.step = list.length;
           list.push(item);
           workspaces.set(item.workspace, list);
@@ -166,13 +209,64 @@ export function loadCurriculum(): Curriculum {
       } else {
         throw new Error(`[content] missing item ${key}`);
       }
-      mod.items.push(item);
+      if (itemId === meta.hunt) {
+        if (item.kind !== 'bughunt' || item.workspace || item.base || !item.scene)
+          throw new Error('[content] Invalid optional case ' + key);
+        mod.hunt = item;
+      } else mod.items.push(item);
       if (byKey.has(key)) throw new Error(`[content] duplicate item ${key}`);
       byKey.set(key, item);
     }
     modules.push(mod);
   }
-  return { modules, byKey, workspaces };
+  const curriculum = { modules, byKey, workspaces };
+  // Wait for all manifests before taking the finished engine's reference state.
+  // Only sources are mounted. Later drills inherit them through normal forge composition.
+  for (const { first, name, workspace } of libraries) {
+    (first.libraries ??= {})[name] = workspace;
+    const files = cumulative(curriculum, workspace, workspaces.get(workspace)!.length);
+    for (const [path, code] of Object.entries(files)) {
+      if (!path.startsWith('src/')) continue;
+      const mounted = name + '/' + path.slice(4);
+      if (mounted in first.starter)
+        throw new Error(`[content] duplicate library file ${mounted} in ${first.key}`);
+      first.starter[mounted] = code;
+      first.readonly.push(mounted);
+    }
+  }
+  // A report starts with a specific chapter build. Freeze the rest of that
+  // build, give the student only the broken file(s), and keep the original
+  // checks alongside the report's reproduction. No dependency on user files.
+  for (const mod of modules) {
+    const hunt = mod.hunt;
+    if (!hunt) continue;
+    const source = mod.items.find((item) => item.key === hunt.scene);
+    const last = mod.items.at(-1);
+    if (!source || source.kind === 'lesson' || !source.workspace || !last || last.kind === 'lesson')
+      throw new Error('[content] Invalid source or unlock step for ' + hunt.key);
+    hunt.unlockAfter = last.key;
+    const clean = taskSolution(curriculum, source);
+    const editable = Object.keys(hunt.starter);
+    if (
+      !editable.length ||
+      editable.some((file) => !(file in source.solution) || clean[file] === hunt.starter[file])
+    )
+      throw new Error('[content] A report needs an altered copy of an editable file in ' + hunt.key);
+    hunt.focus = editable;
+    hunt.readonly = Object.keys(clean).filter((file) => !editable.includes(file));
+    hunt.solution = Object.fromEntries(editable.map((file) => [file, clean[file]]));
+    hunt.starter = { ...clean, ...hunt.starter };
+    hunt.preview = source.preview;
+    hunt.env = source.env;
+    hunt.needs = source.needs;
+    hunt.tests = { ...source.tests, ...hunt.tests };
+    if (hunt.tests['report.test.ts']) {
+      hunt.tests['task.test.ts'] = "import './report.test';\n" + source.tests['task.test.ts'];
+    }
+    if (!hunt.example || !hunt.preview || !hunt.tests['task.test.ts'])
+      throw new Error('[content] Missing reproduction for ' + hunt.key);
+  }
+  return curriculum;
 }
 
 const TASK_LOCAL = new Set(['playground.ts', 'playground.tsx']);

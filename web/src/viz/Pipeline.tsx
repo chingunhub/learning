@@ -1,79 +1,112 @@
-import { Stepper, useStepper, VizFrame, layerColor } from './Stepper';
-import { InlineMd } from './InlineMd';
+import { useState } from 'react';
+import { Stepper, useStepper, VizFrame } from './Stepper';
+import '../styles/branchTape.css';
 
 export interface PipelineSpec {
-  title?: string;
-  color?: string;
-  input: { label?: string; docs: unknown[]; note?: string };
-  stages: { label: string; code?: string; docs: unknown[]; note?: string }[];
+  title: string;
+  track: string;
+  cursor: number;
 }
+const commands = ['U', 'L', '.', 'R', 'D'];
+const action = ['Up', 'Left', 'Wait', 'Right', 'Down'];
 
-function compact(v: unknown): string {
-  if (v === null) return 'null';
-  if (typeof v === 'string') return v.startsWith('$$') ? v.slice(2) : JSON.stringify(v);
-  if (typeof v !== 'object') return String(v);
-  if (Array.isArray(v)) return '[' + v.map(compact).join(', ') + ']';
-  return '{ ' + Object.entries(v as object).map(([k, x]) => `${k}: ${compact(x)}`).join(', ') + ' }';
-}
-
+/** Seeking and committing deliberately produce the same picture up to the
+ * cursor. The retained suffix is the observable distinction. */
 export function Pipeline({ spec }: { spec: PipelineSpec }) {
-  const s = useStepper(spec.stages.length + 1);
-  const color = layerColor(spec.color ?? 'mongo');
-  const current = s.step === 0 ? spec.input : spec.stages[s.step - 1];
-  const note = s.step === 0 ? spec.input.note : spec.stages[s.step - 1].note;
+  const [cut, choose] = useState(spec.cursor);
+  const [change, write] = useState('D');
+  const s = useStepper(4);
+  const first = spec.track;
+  const prefix = first.slice(0, cut),
+    suffix = first.slice(cut);
+  const keep = s.step >= 2,
+    append = s.step === 3;
+  const track = append ? prefix + change : keep ? prefix : first;
+  const cursor = s.step === 0 ? first.length : append ? cut + 1 : cut;
+  const labels = ['Start', 'Inspect', 'Keep prefix', 'Press ' + action[commands.indexOf(change)]];
+  const caption = [
+    'The cursor sits just after the last input.',
+    suffix
+      ? 'Still recorded. Moving the cursor to the end replays “' + suffix + '”.'
+      : 'The cursor is at the end. No commands follow it.',
+    suffix
+      ? 'The live track lost “' + suffix + '”. The copy above keeps the original for comparison.'
+      : 'Keeping the entire track removes nothing.',
+    'The new command is at index ' + cut + '. It runs on beat ' + (cut + 1) + '.',
+  ][s.step];
+  function tape(str: string, original: boolean) {
+    const at = original ? first.length : cursor;
+    return (
+      <div className="tape-line" aria-label={(original ? 'Original ' : 'Live ') + str}>
+        {Array.from({ length: first.length + 1 }, (_, i) => (
+          <span
+            key={i}
+            data-after={i >= at}
+            data-before={i === at}
+            data-new={!original && append && i === cut}
+            data-gone={original && keep && i >= cut && i < first.length}
+            data-empty={i >= str.length}
+          >
+            {str[i]}
+          </span>
+        ))}
+        {at > first.length && <i />}
+      </div>
+    );
+  }
   return (
     <VizFrame title={spec.title} s={s}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-        {[{ label: spec.input.label ?? 'collection', code: undefined }, ...spec.stages].map((st, i) => {
-          const active = i === s.step;
-          const past = i < s.step;
-          return (
-            <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              {i > 0 && <span style={{ color: past || active ? color : 'var(--text-faint)' }}>→</span>}
-              <button
-                onClick={() => s.set(i)}
-                style={{
-                  border: `1px solid ${active ? color : 'var(--line)'}`,
-                  background: active ? `color-mix(in srgb, ${color} 16%, transparent)` : 'var(--bg)',
-                  borderRadius: 8,
-                  padding: '5px 10px',
-                  fontFamily: 'var(--mono)',
-                  fontSize: 12.5,
-                  opacity: i > s.step ? 0.5 : 1,
-                  textAlign: 'left',
-                }}
-              >
-                <div style={{ fontWeight: 600 }}>{st.label}</div>
-                {st.code && <div style={{ color: 'var(--text-dim)', fontSize: 11.5 }}>{st.code}</div>}
-              </button>
-            </span>
-          );
-        })}
+      <div className="cut-tape" data-probe={'track = ' + JSON.stringify(track) + ', cursor = ' + cursor}>
+        <div className="tape-controls">
+          {labels.map((label, i) => (
+            <button type="button" key={i} aria-pressed={s.step === i} onClick={() => s.set(i)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="tape-branches">
+          <span>Original</span>
+          {tape(first, true)}
+          <span>Live</span>
+          {tape(track, false)}
+        </div>
+        <code>
+          track = '{track}' · cursor = {cursor}
+        </code>
+        <div className="tape-controls">
+          <label>
+            Cut after beat
+            <select
+              value={cut}
+              onChange={(e) => {
+                choose(Number(e.currentTarget.value));
+                s.set(1);
+              }}
+            >
+              {Array.from({ length: first.length + 1 }, (_, i) => (
+                <option key={i}>{i}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Next input
+            <select
+              value={change}
+              onChange={(e) => {
+                write(e.currentTarget.value);
+                s.set(3);
+              }}
+            >
+              {commands.map((ch, i) => (
+                <option value={ch} key={i}>
+                  {action[i]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text-faint)', marginBottom: 6 }}>
-        {current.docs.length} document{current.docs.length === 1 ? '' : 's'} {s.step === 0 ? 'going in' : 'coming out'}
-      </div>
-      <div style={{ display: 'grid', gap: 6 }}>
-        {current.docs.map((d, i) => (
-          <div
-            key={s.step + '-' + i}
-            style={{
-              fontFamily: 'var(--mono)',
-              fontSize: 12.5,
-              padding: '6px 10px',
-              borderRadius: 7,
-              border: `1px solid color-mix(in srgb, ${color} 30%, var(--line))`,
-              background: `color-mix(in srgb, ${color} 6%, var(--bg))`,
-              animation: 'fadein .3s',
-              overflowX: 'auto',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {compact(d)}
-          </div>
-        ))}
-      </div>
-      <Stepper s={s} caption={note ? <InlineMd text={note} /> : null} />
+      <Stepper s={s} caption={caption} />
     </VizFrame>
   );
 }

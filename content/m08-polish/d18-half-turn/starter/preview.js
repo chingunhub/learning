@@ -18,6 +18,7 @@ const { ctx } = stage;
 
 // One object holds everything the game knows.
 const game = gameFile.createGame();
+stage.observe(() => game);
 
 // Time goes in through one door, and the picture is painted from the data.
 startLoop((dt) => {

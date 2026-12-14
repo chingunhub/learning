@@ -198,15 +198,12 @@ test('the two directions are mirror images of each other', () => {
   expect(ccw.kick).toEqual([cw.kick[0], -cw.kick[1]]);
 }, { hint: 'Clockwise from facing 0 uses the base list and counter-clockwise uses its mirror image, so in a symmetrical spot the piece is kicked the same distance to opposite sides.' });
 
-test('a turn and the turn back cancel out, kicks and all', () => {
-  const game = makeGame(make('T', 0, B - 1, 3)); // on the floor: the turn is kicked
-  const out = turn(game, 1);
-  expect(out.kick).not.toEqual([0, 0]);
-  // Turned and kicked, it now has room where it is. Box it in so the turn back needs its own kick.
-  const back = turn(game, -1);
-  expect(back.ok).toBe(true);
-  expect(back.facing).toBe(0);
-}, { hint: 'The turn back uses the negated list. Here it has room, so it turns in place; the facing must return to 0.' });
+test('turning back can restore the facing while leaving a floor kick in place', () => {
+  const game = makeGame(make('T', 0, B - 1, 3));
+  expect(turn(game, 1)).toEqual({ ok: true, facing: 1, kick: [-1, -1] });
+  expect(turn(game, -1)).toEqual({ ok: true, facing: 0, kick: [0, 0] });
+  expect([game.piece.row, game.piece.col]).toEqual([B - 2, 2]);
+}, { hint: 'Begin each turn with the in-place candidate. After the floor kick the flat T fits at its new position.' });
 
 test('a T against the left wall turns either way, kicked one column right', () => {
   expect(turn(makeGame(make('T', 1, 5, -1)), 1)).toEqual({ ok: true, facing: 2, kick: [0, 1] });

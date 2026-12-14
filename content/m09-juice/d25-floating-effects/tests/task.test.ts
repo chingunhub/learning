@@ -1,6 +1,6 @@
 import { expect } from 'expect';
 import { fakeContext } from '@blockfall/kit';
-import { CELL, COLS, FX_LINE, FX_PIECE_LIFE, FX_RISE, FX_TEXT_LIFE, TEXT_COLOR } from '../src/config.js';
+import { CELL, COLS, FX_CAPTION_Y, FX_PIECE_LIFE, FX_RISE, FX_TEXT_LIFE, TEXT_COLOR } from '../src/config.js';
 import * as fxFile from '../src/fx.js';
 
 const T_DOWN = [
@@ -64,19 +64,21 @@ test('an ordinary landing starts no effects', () => {
   expect(after(note()).items).toEqual([]);
 }, { hint: 'No spin, and describeLanding has no lines: nothing is pushed.' });
 
-test('a clear starts one floating line of text', () => {
+test('a clear starts one caption above the well', () => {
   const fx = after(note({ rows: 2, combo: 1 }));
-  expect(fx.items).toEqual([{ kind: 'text', text: 'DOUBLE', x: (COLS * CELL) / 2, y: 10 * CELL, age: 0, life: FX_TEXT_LIFE }]);
-}, { hint: 'For each line of describeLanding(landing), push { kind: \'text\', text, x, y, age: 0, life: FX_TEXT_LIFE }. x is the middle of the well, and y is landing.row * CELL.' });
+  expect(fx.items).toEqual([{ kind: 'text', text: 'DOUBLE', x: (COLS * CELL) / 2, y: FX_CAPTION_Y, age: 0, life: FX_TEXT_LIFE }]);
+}, { hint: 'Show just the first line, centred at FX_CAPTION_Y. The preview reserves the space above the well.' });
 
-test('several lines are stacked downwards, FX_LINE apart', () => {
+test('a quad in a chain still has one headline', () => {
   const fx = after(note({ rows: 4, combo: 3, chain: 2 }));
-  expect(fx.items.map((item) => [item.text, item.y])).toEqual([
-    ['QUAD', 10 * CELL],
-    ['BACK-TO-BACK x2', 10 * CELL + FX_LINE],
-    ['3 COMBO', 10 * CELL + 2 * FX_LINE],
-  ]);
-}, { hint: 'forEach gives you the line and its index i. The y of line i is landing.row * CELL + i * FX_LINE.' });
+  expect(fx.items.map(item => [item.text, item.y])).toEqual([['QUAD', FX_CAPTION_Y]]);
+}, { hint: 'The next drill gives the counters their own space. Use only the first line of describeLanding here.' });
+
+test('a perfect clear gets the headline even on a spin', () => {
+  const fx = after({ ...spinDouble(), perfect: true });
+  expect(kinds(fx)).toEqual(['piece', 'text']);
+  expect(fx.items[1].text).toBe('PERFECT CLEAR');
+}, { hint: 'Check landing.perfect before picking the first line.' });
 
 test('a spin starts a floating piece first, then its words', () => {
   const fx = after(spinDouble());
@@ -90,12 +92,22 @@ test('a mini spin floats a piece too, and a spin that clears nothing still does'
   expect(kinds(after(note({ spin: 'full' })))).toEqual(['piece', 'text']);
 }, { hint: 'Both \'mini\' and \'full\' count: test for spin !== \'none\'.' });
 
-test('effects add up: a second landing does not wipe the first', () => {
+test('a new headline replaces only the old text, leaving the piece in flight', () => {
   const fx = after(spinDouble());
+  const piece = fx.items[0];
   fxFile.addLandingFx(fx, note({ rows: 1, combo: 2 }));
-  expect(fx.items.length).toBe(4);
-  expect(fx.items.map((item) => item.text).filter(Boolean)).toEqual(['T-SPIN DOUBLE', 'SINGLE', '2 COMBO']);
-}, { hint: 'Push onto fx.items. Do not replace the list.' });
+  expect(kinds(fx)).toEqual(['piece', 'text']);
+  expect(fx.items[0]).toBe(piece);
+  expect(fx.items[1].text).toBe('SINGLE');
+}, { hint: 'When a new caption arrives, filter out just the older text. Keep every other kind of item.' });
+
+test('a quiet landing lets the current headline finish', () => {
+  const fx = after(spinDouble());
+  const text = fx.items[1];
+  fxFile.addLandingFx(fx, note());
+  expect(kinds(fx)).toEqual(['piece', 'text']);
+  expect(fx.items[1]).toBe(text);
+}, { hint: 'Only remove an old caption if there is another one to show.' });
 
 test('addLandingFx does not change the note', () => {
   const landing = spinDouble();
@@ -143,7 +155,7 @@ test('a new call-out is drawn solid, centred, where it started', () => {
   expect({ text: text.text, x: text.x, y: text.y, alpha: text.alpha, align: text.align }).toEqual({
     text: 'DOUBLE',
     x: (COLS * CELL) / 2,
-    y: 10 * CELL,
+    y: FX_CAPTION_Y,
     alpha: 1,
     align: 'center',
   });
@@ -158,19 +170,18 @@ test('a call-out fades and rises as it ages', () => {
     fxFile.drawFx(ctx, fx);
     const progress = age / FX_TEXT_LIFE;
     expect(ctx.texts[0].alpha).toBeCloseTo(1 - progress, 6);
-    expect(ctx.texts[0].y).toBeCloseTo(10 * CELL - FX_RISE * ease(progress), 6);
+    expect(ctx.texts[0].y).toBeCloseTo(FX_CAPTION_Y - FX_RISE * ease(progress), 6);
   }
 }, { hint: 'progress is item.age / item.life. The alpha is 1 - progress, and the rise is FX_RISE * easeOut(progress): the eased number for the movement, the plain one for the fade.' });
 
-test('every line is drawn, each at its own height', () => {
+test('two quick clears never paint over each other', () => {
   const ctx = fakeContext();
-  fxFile.drawFx(ctx, after(note({ rows: 4, combo: 3, chain: 2 })));
-  expect(ctx.texts.map((t) => [t.text, t.y])).toEqual([
-    ['QUAD', 10 * CELL],
-    ['BACK-TO-BACK x2', 10 * CELL + FX_LINE],
-    ['3 COMBO', 10 * CELL + 2 * FX_LINE],
-  ]);
-}, { hint: 'Loop over every item in fx.items, and use each one\'s own x, y, age and life.' });
+  const fx = after(note({ rows: 4, combo: 3, chain: 2 }));
+  fxFile.updateFx(fx, 30);
+  fxFile.addLandingFx(fx, note({ rows: 3 }));
+  fxFile.drawFx(ctx, fx);
+  expect(ctx.texts.map(t => [t.text, t.y])).toEqual([['TRIPLE', FX_CAPTION_Y]]);
+}, { hint: 'The newer caption starts at its own age zero. Only the old words go away.' });
 
 // ---------- drawFx: the floating piece ----------
 

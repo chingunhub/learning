@@ -12,6 +12,7 @@ import { drawGrid, drawPiece } from './src/render.js';
 const stage = createStage({ width: COLS * CELL, height: ROWS * CELL });
 const { ctx } = stage;
 const game = gameFile.createGame();
+stage.observe(() => game);
 if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
 const TYPES = ['T', 'I', 'S', 'O', 'Z', 'L', 'J'];
 const ARROWS = { ArrowLeft: [0, -1, '←'], ArrowRight: [0, 1, '→'], ArrowDown: [1, 0, '↓'] };

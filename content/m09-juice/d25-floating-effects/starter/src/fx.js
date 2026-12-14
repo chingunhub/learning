@@ -1,4 +1,4 @@
-import { CELL, COLS, FX_LINE, FX_PIECE_LIFE, FX_RISE, FX_TEXT_LIFE, TEXT_COLOR } from './config.js';
+import { CELL, COLS, FX_CAPTION_Y, FX_PIECE_LIFE, FX_RISE, FX_TEXT_LIFE, TEXT_COLOR } from './config.js';
 import { describeLanding } from './score.js';
 
 // Effects: things that appear, float and fade. They are not part of the game's rules, so they
@@ -14,7 +14,7 @@ export function easeOut(progress) {
   // TODO
 }
 
-// A piece has landed. Start the effects that go with it.
+// A piece has landed. Show at most one caption above the well. Let floating pieces finish.
 export function addLandingFx(fx, landing) {
   // TODO
 }

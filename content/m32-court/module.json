@@ -1,0 +1,19 @@
+{
+  "title": "Who gets a move?",
+  "stage": 7,
+  "part": "Part II · Authority",
+  "summary": "Match players, lock the roster and run a battle on the server. Let the browser see enough to draw it and send only intentions.",
+  "items": [
+    "l5-queue",
+    "d5-queue",
+    "l6-ready",
+    "d6-ready",
+    "l7-ticks",
+    "d7-ticks",
+    "l8-acks",
+    "d8-acks",
+    "l9-public",
+    "d9-public"
+  ],
+  "hunt": "bug-early-receipt"
+}

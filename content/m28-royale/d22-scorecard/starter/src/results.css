@@ -1,0 +1,142 @@
+#results {
+  color: #f1f5ff;
+  background: #101932;
+  border: 1px solid #7285b489;
+  border-radius: 16px;
+  width: min(100% - 16px, 640px);
+  max-width: 100%;
+  max-height: calc(100dvh - 20px);
+  padding: 14px 19px;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+}
+#results::backdrop {
+  background: #030718cb;
+  backdrop-filter: blur(6px);
+}
+#results header,
+#topics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#results header b {
+  font-size: 20px;
+}
+#results #done,
+#topics [aria-pressed='true'] {
+  background: #91f3d8;
+  color: #102443;
+}
+#topics {
+  margin-top: 12px;
+}
+#topics button {
+  flex: 1;
+}
+#results p {
+  font-size: 13px;
+  color: #bfceef;
+  margin: 9px 0;
+}
+#race-table {
+  display: grid;
+}
+#results .score-row {
+  display: grid;
+  grid-template-columns: 6% 40% repeat(3, 18%);
+  width: 100%;
+  align-items: center;
+  padding: 2px 6px;
+  min-height: 0;
+}
+#results .score-row span {
+  text-align: right;
+}
+#results .score-row > span:first-child {
+  text-align: left;
+}
+#results .score-row b {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+#results .score-row b span {
+  text-align: left;
+}
+#results .score-row canvas {
+  width: 33px;
+  height: auto;
+}
+#results div.score-row {
+  font-size: 12px;
+  color: #9aaeda;
+}
+#results button.score-row {
+  border-color: transparent;
+  border-radius: 7px;
+  background: transparent;
+}
+#results button.score-row[aria-pressed='true'] {
+  background: #1c3350;
+  border-color: #6adab3bf;
+}
+#results button.score-row:hover {
+  background: #1f3058;
+}
+#details {
+  margin-top: 11px;
+  border-top: 1px solid #91aeed4d;
+  padding-top: 8px;
+}
+#details > div {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  font-size: 12px;
+  row-gap: 8px;
+  margin-top: 9px;
+  color: #a9bde5;
+}
+#details > div b {
+  display: block;
+  color: white;
+  font-size: 14px;
+}
+@media (max-width: 620px) {
+  #details > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 445px) {
+  #results {
+    padding: 10px;
+    font-size: 12px;
+  }
+  #results p,
+  #results div.score-row {
+    font-size: 11px;
+  }
+  #results button {
+    padding-inline: 4px;
+  }
+  #results .score-row {
+    padding: 5px 3px;
+  }
+  #results .score-row canvas {
+    width: 22px;
+  }
+  #details > div b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  #results .score-row canvas {
+    display: none;
+  }
+}

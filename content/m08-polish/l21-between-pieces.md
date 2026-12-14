@@ -68,9 +68,16 @@ Players have names for these as well: a buffered turn is the **initial rotation 
 
 The memory is one small object on the game:
 
-```js
-game.buffer = { turn: 0, hold: false }; // nothing asked for
+```js trace
+const game = {};
+game.buffer = { turn: 0, hold: false };
+game.buffer.turn = 1;
+game.buffer.hold = true;
+game.buffer.turn = -1;
+console.log(game.buffer);
 ```
+
+Follow each property separately. One place to store a turn means two turns can overwrite one another. Holding a piece can coexist with either request.
 
 `0` for the turn means "none", so the same field can hold `1`, `-1` or `2`. If the player presses two different turn keys before the piece arrives, the **last** one wins: it's the most recent thing they asked for.
 
@@ -110,6 +117,12 @@ If the player presses left during the entry delay and keeps it down, the piece s
 And the timer for a held direction keeps **charging** through the gap, up to the delay and no further. A player who holds a direction through the lock gets a piece that sets off the moment it enters, with no second wait. With an instant repeat, it's at the wall in its first frame.
 
 Stopping the charge at the delay matters. Without the cap, a long gap would save up enough time for several repeats, and the piece would leap sideways when it entered.
+
+Here is a trace from lock to the exact moment of entry. Select a key on the timeline to pause there. Predict **which piece will turn** and **which turn will win**. Then run it with the buffer turned off.
+
+```viz entry
+{}
+```
 
 ## Every state has neighbours
 

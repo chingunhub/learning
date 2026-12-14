@@ -1,0 +1,60 @@
+#stage.two .card {
+  width: min(50cqw, 73.38cqh);
+}
+#clockbar,
+#clockbar label,
+#packet-list > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+#clockbar button {
+  font-size: 12px;
+  min-height: 28px;
+}
+#packet-list {
+  display: grid;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+#packet-list span {
+  border-radius: 5px;
+  color: #e0e6fd;
+  padding: 3px 7px;
+  background: #0a142de6;
+  font-size: 12px;
+}
+#packet-list .ready {
+  background: #572e23;
+  color: #ffcb91;
+}
+#packet-list .flying {
+  background: #103a51;
+  color: #94e6ff;
+}
+@container (max-width:565px) or (max-height:380px) {
+  #stage.two .card {
+    width: min(50cqw, 44.443cqh);
+    aspect-ratio: 344 / 774;
+  }
+}
+@media (max-width: 470px) {
+  #desk:has(#stage.two) {
+    min-height: 506px;
+  }
+  #desk:has(#stage.two) nav select {
+    max-width: 85px;
+  }
+  #desk:has(#stage.two) nav :is(button, select) {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #packet-list span {
+    font-size: 12px;
+  }
+  #desk:has(#stage.two) nav {
+    gap: 3px;
+  }
+}

@@ -45,7 +45,10 @@ for (const t of tasks) {
   ]);
   const solOk = a.ok;
   // The starter must load and fail tests, not merely fail to compile: a learner's first Submit should read as a to-do list.
-  const starterFails = !b.ok && b.results.some((result) => !result.passed);
+  // One passing submission and one failing starter are not enough for a
+  // debugging case. The *reported symptom* must actually be reproduced.
+  const starterFails = !b.ok && b.results.some((result) =>
+    !result.passed && (t.kind!=='bughunt'||result.name==='Report · '+t.title));
   const status = solOk && starterFails ? 'ok ' : 'BAD';
   if (status === 'BAD') bad++;
   console.log(`${status} ${t.key.padEnd(34)} solution ${summarize(a)}`);
@@ -57,7 +60,7 @@ for (const t of tasks) {
         .map((l) => l.text)
         .join('\n          '),
     );
-  if (!starterFails) console.log(`    starter unexpectedly passes: ${summarize(b)}`);
+  if (!starterFails) console.log(`    starter did not reproduce the expected failure: ${summarize(b)}`);
   if (process.argv.includes('--starter')) console.log(`    starter: ${summarize(b)}`);
 }
 console.log(`\n${tasks.length - bad}/${tasks.length} tasks verified`);

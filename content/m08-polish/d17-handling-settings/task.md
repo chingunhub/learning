@@ -5,6 +5,10 @@ workspace: blockfall
 env: node
 summary: Make an instant repeat and an instant soft drop work, and move the soft drop speed onto the game.
 focus: ['src/game.js']
+parts:
+  - { title: "Store the settings", file: src/game.js, symbol: createGame }
+  - { title: "Handle instant repeat", file: src/game.js, symbol: update }
+  - { title: "Handle instant soft drop", file: src/game.js, symbol: update }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m08/l17-handling, m07/l16-game-states]
@@ -18,7 +22,7 @@ One file, your `src/game.js`, and three small changes to `update` and `createGam
 | Time per column while it runs | ARR | `game.repeatInterval` | Slide to the wall at once |
 | Time per row while down is held | Soft drop speed | `game.softDropInterval` | Drop to the stack at once, without locking |
 
-The preview has three presets, **Calm**, **Quick** and **Instant**, and shows the three numbers under the well. Until this drill is done, don't press **Instant**: an interval of `0` sends your current repeat loop round for ever, and the preview will freeze. If that happens, press **Restart preview**.
+The preview has three presets, **Calm**, **Quick** and **Instant**, and shows the three numbers under the well. Try **Quick** first. Before trying **Instant**, take care of the zero case. Subtracting `0` never empties the timer. If the preview's loop guard stops your code, follow the line number it reports and check which branch runs with an interval of `0`.
 
 ## Your task
 
@@ -49,6 +53,10 @@ Before the delay has been reached, nothing repeats, whatever the interval.
 
 An instant soft drop does **not** lock the piece. From the next update it is resting, and the lock delay runs as usual.
 
+## Try it in play
+
+In **Lab** record a long right press on **Quick**. Pin the old build before changing your repeat loop. After adding the zero case, play that recording again. The positive interval should still behave exactly as before.
+
 ## Hints
 
 ### Where does the new branch go?
@@ -57,7 +65,7 @@ You have a `while` loop that pays for repeats out of the timer. It works for any
 ### "Until a move is refused"
 What does `tryMove` return? Could a loop use that as its condition, with nothing at all in its body?
 
-### The preview still freezes on Instant
+### The loop stops on Instant
 Is there any path through `update` where the old loop can still run with an interval of `0`?
 
 ### The piece slides before the delay is up

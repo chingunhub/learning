@@ -1,16 +1,82 @@
+import { ink } from './codeInk';
 import { javascript } from '@codemirror/lang-javascript';
-import { delimitedIndent, indentNodeProp, indentUnit, LanguageSupport, type LRLanguage } from '@codemirror/language';
+import {
+  delimitedIndent,
+  HighlightStyle,
+  syntaxHighlighting,
+  indentNodeProp,
+  indentUnit,
+  LanguageSupport,
+  type LRLanguage,
+} from '@codemirror/language';
 import { acceptCompletion, completionStatus } from '@codemirror/autocomplete';
 import { indentLess, indentMore } from '@codemirror/commands';
-import { EditorSelection, Prec, type Extension } from '@codemirror/state';
-import { keymap, type EditorView } from '@codemirror/view';
+import { EditorSelection, Prec, StateEffect, StateField, type Extension } from '@codemirror/state';
+import { Decoration, keymap, EditorView } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+
+export const markErrorLine = StateEffect.define<number | undefined>();
+export const previewMarker = StateField.define({
+  create: () => Decoration.none,
+  update(value, tr) {
+    if (tr.docChanged) return Decoration.none;
+    for (const effect of tr.effects) {
+      if (!effect.is(markErrorLine)) continue;
+      const line = effect.value;
+      if (!line || line < 1 || line > tr.state.doc.lines) return Decoration.none;
+      const place = tr.state.doc.line(line);
+      return Decoration.set([Decoration.line({ class: 'cm-preview-error' }).range(place.from)]);
+    }
+    return value;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+function palette(colors: typeof ink.day) {
+  return syntaxHighlighting(
+    HighlightStyle.define([
+      { tag: tags.comment, color: colors.comment },
+      { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: colors.keyword },
+      { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: colors.function },
+      { tag: [tags.variableName, tags.propertyName], color: colors.text },
+      { tag: [tags.typeName, tags.className, tags.constant(tags.variableName)], color: colors.constant },
+      { tag: [tags.string, tags.regexp], color: colors.string },
+      { tag: [tags.number, tags.bool, tags.null, tags.atom], color: colors.number },
+      { tag: [tags.operator, tags.punctuation], color: colors.operator },
+      { tag: tags.invalid, color: colors.error, textDecoration: 'underline wavy' },
+    ]),
+  );
+}
+const day = palette(ink.day),
+  night = palette(ink.night);
+
+export function sourceNavigation(visit: (text: string) => boolean) {
+  return Prec.highest(
+    EditorView.domEventHandlers({
+      mousedown(event, view) {
+        if (!(event.metaKey || event.ctrlKey) || event.button !== 0 || event.altKey || event.shiftKey)
+          return false;
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        if (pos === null) return false;
+        const line = view.state.doc.lineAt(pos);
+        const at = pos - line.from;
+        const path = [...line.text.matchAll(/['"](\.\.?\/[^'"]+)['"]/g)].find(
+          (m) => m.index! <= at && at < m.index! + m[0].length,
+        );
+        const name = view.state.wordAt(pos);
+        if (!visit(path?.[1] ?? (name ? view.state.sliceDoc(name.from, name.to) : ''))) return false;
+        event.preventDefault();
+        return true;
+      },
+    }),
+  );
+}
 
 const INDENT = '  ';
 
 /**
- * TS/JS with Prettier-style continuation indents. CodeMirror's default lines a new line up with
- * whatever follows an open bracket, so Enter after `new Schema({ ... },` jumped ~30 columns to
- * sit under the `{`. Prettier (and every real codebase) just indents one level instead.
+ * Keep a new argument aligned one level in from the function call, even
+ * when the first argument is far over to the right.
  */
 let tsSupport: LanguageSupport | null = null;
 function typescriptSupport() {
@@ -38,7 +104,10 @@ function insertSoftTab(view: EditorView) {
       const line = state.doc.lineAt(range.head);
       const col = range.head - line.from;
       const spaces = ' '.repeat(INDENT.length - (col % INDENT.length));
-      return { changes: { from: range.head, insert: spaces }, range: EditorSelection.cursor(range.head + spaces.length) };
+      return {
+        changes: { from: range.head, insert: spaces },
+        range: EditorSelection.cursor(range.head + spaces.length),
+      };
     }),
     { scrollIntoView: true, userEvent: 'input' },
   );
@@ -50,14 +119,16 @@ const tabKeys = Prec.highest(
     {
       key: 'Tab',
       // An open suggestion list wins; otherwise indent (selection) or insert spaces (cursor).
-      run: (view) => (completionStatus(view.state) === 'active' ? acceptCompletion(view) : insertSoftTab(view)),
+      run: (view) =>
+        completionStatus(view.state) === 'active' ? acceptCompletion(view) : insertSoftTab(view),
       shift: indentLess,
     },
   ]),
 );
 
-export function editorExtensions(path: string, onFormat?: () => void): Extension[] {
+export function editorExtensions(path: string, dark: boolean, onFormat?: () => void): Extension[] {
   const exts: Extension[] = [indentUnit.of(INDENT), tabKeys];
+  exts.push(dark ? night : day);
   if (/\.(tsx?|jsx?|mjs)$/.test(path)) exts.push(typescriptSupport());
   if (onFormat)
     exts.push(
@@ -84,6 +155,7 @@ const PARSERS: [RegExp, string][] = [
   [/\.(tsx?|mts|cts)$/, 'typescript'],
   [/\.(jsx?|mjs|cjs)$/, 'babel'],
   [/\.json$/, 'json'],
+  [/\.css$/, 'css'],
   [/\.(graphql|gql)$/, 'graphql'],
 ];
 
@@ -91,16 +163,21 @@ export function canFormat(path: string) {
   return PARSERS.some(([re]) => re.test(path));
 }
 
-let prettierLoad: Promise<{ format: typeof import('prettier/standalone').formatWithCursor; plugins: any[] }> | null =
-  null;
-function loadPrettier() {
-  prettierLoad ??= Promise.all([
+// Only load the parser for the current language. All the learner's .js
+// drills use Babel. The browser caches these modules between saves.
+async function loadPrettier(parser: string) {
+  const [prettier, syntax, printer] = await Promise.all([
     import('prettier/standalone'),
-    import('prettier/plugins/typescript'),
-    import('prettier/plugins/babel'),
-    import('prettier/plugins/estree'),
-  ]).then(([p, ...plugins]) => ({ format: p.formatWithCursor, plugins }));
-  return prettierLoad;
+    parser === 'typescript'
+      ? import('prettier/plugins/typescript')
+      : parser === 'graphql'
+        ? import('prettier/plugins/graphql')
+        : parser === 'css'
+          ? import('prettier/plugins/postcss')
+          : import('prettier/plugins/babel'),
+    parser === 'graphql' || parser === 'css' ? null : import('prettier/plugins/estree'),
+  ]);
+  return { format: prettier.formatWithCursor, plugins: printer ? [syntax, printer] : [syntax] };
 }
 
 export type FormatResult = { ok: true; changed: boolean } | { ok: false; error: string };
@@ -112,10 +189,10 @@ export type FormatResult = { ok: true; changed: boolean } | { ok: false; error: 
 export async function formatView(view: EditorView, path: string): Promise<FormatResult> {
   const parser = PARSERS.find(([re]) => re.test(path))?.[1];
   if (!parser) return { ok: false, error: 'No formatter for this file type' };
-  const { format, plugins } = await loadPrettier();
   const before = view.state.doc.toString();
   let out: { formatted: string; cursorOffset: number };
   try {
+    const { format, plugins } = await loadPrettier(parser);
     out = await format(before, {
       parser,
       plugins,
@@ -129,7 +206,7 @@ export async function formatView(view: EditorView, path: string): Promise<Format
     return { ok: false, error: String((e as Error).message).split('\n')[0] };
   }
   // The document may have changed while Prettier was loading/running; don't clobber new typing.
-  if (view.state.doc.toString() !== before) return { ok: true, changed: false };
+  if (!view.dom.isConnected || view.state.doc.toString() !== before) return { ok: true, changed: false };
   const after = out.formatted;
   if (after === before) return { ok: true, changed: false };
   let start = 0;

@@ -20,6 +20,10 @@ export const COLORS = {
   L: '#4fd1c5',
 };
 
+// Time, in milliseconds.
+export const DROP_INTERVAL = 500; // the piece falls one row this often
+export const MAX_FRAME = 100; // a frame longer than this is counted as this long
+
 // Kick lists, as [dRow, dCol] pairs. Each one is for a single kind of turn. The lists for
 // every other turn are worked out from these three, in src/kicks.js.
 // For T, S, Z, J and L, turning from lying flat (facing 0) to pointing right (facing 1):
@@ -47,10 +51,6 @@ export const KICKS_LONG_B = [
   [1, 2],
 ];
 
-// Time, in milliseconds.
-export const DROP_INTERVAL = 500; // the piece falls one row this often
-export const MAX_FRAME = 100; // a frame longer than this is counted as this long
-
 // Drawing.
 export const GHOST_ALPHA = 0.25; // how solid the ghost piece is drawn: 0 is invisible, 1 is solid
 
@@ -67,6 +67,7 @@ export const SOFT_DROP_INTERVAL = 50; // while down is held, one row this often
 export const LINE_POINTS = [0, 100, 250, 450, 700]; // for clearing 0, 1, 2, 3 or 4 rows with one piece
 export const COMBO_POINTS = 50; // extra, for each landing in a row that cleared something
 export const HARD_DROP_POINTS = 2; // per row of a hard drop
+
 export const SPIN_POINTS = [100, 400, 700, 1000, 1300]; // extra for a spin that cleared 0, 1, 2, 3 or 4 rows
 
 // Levels.
@@ -105,7 +106,9 @@ export const CLEAR_NAMES = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'QUAD']; // what a
 export const FX_TEXT_LIFE = 1200; // how long a call-out stays on screen
 export const FX_PIECE_LIFE = 900; // how long a floating piece stays
 export const FX_RISE = 48; // how far an effect floats up over its life
-export const FX_LINE = 22; // the space between two lines of call-out
+export const FX_CAPTION_Y = -10; // just above the top of the well, in the preview's caption strip
+export const FX_LINE = 22; // line spacing for projects saved before the caption strip
+
 export const FX_SHARD_LIFE = 700; // how long a shard of a broken chain lasts
 export const FX_GRAVITY = 0.0015; // how fast a shard's fall speeds up, in pixels per ms, per ms
 

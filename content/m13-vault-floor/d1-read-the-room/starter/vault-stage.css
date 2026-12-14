@@ -1,0 +1,50 @@
+.stage-bar {
+  width: min(100%, 440px);
+  align-items: center;
+}
+
+.stage-bar button:disabled {
+  color: #8795a6;
+  background: #151d2a;
+  border-color: #252f40;
+  cursor: default;
+}
+
+.stage-bar select {
+  max-width: 100%;
+  border: 1px solid #465a68;
+  border-radius: 5px;
+  background: #1b2934;
+  color: #e3eadb;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+.stage-bar :focus-visible,
+.stage-canvas:focus-visible,
+.replay-box:focus-visible {
+  outline: 2px solid #7bd6cf;
+  outline-offset: 2px;
+}
+
+.replay-box {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  flex: none;
+  background: #192732;
+  color: #d6e5da;
+  border: 1px solid #435a64;
+  border-radius: 7px;
+  padding: 5px;
+  font: 12px ui-monospace, Consolas, monospace;
+}
+
+.stage-canvas { cursor: crosshair; }
+.stage-canvas.stage-overlay { cursor:auto; }
+.replay-box { resize:vertical; min-height:52px; }
+
+.tape-controls { width:min(100%,336px); gap:10px; }
+.tape-controls[hidden] { display: none; }
+.tape-controls button { min-width:78px; }
+.tape-controls input { min-width:0; flex:1; accent-color:#74e2d3; cursor:pointer; }
+.stage-surface { min-height: min(185px,73vw); }

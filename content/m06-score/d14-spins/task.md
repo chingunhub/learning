@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Tell when a piece is wedged, remember whether the last action was a turn, and pay a bonus when both are true at the lock.
 focus: ['src/collision.js', 'src/game.js']
+parts:
+  - { title: "Check three blocked moves", file: src/collision.js, symbol: isWedged }
+  - { title: "Track the last action", file: src/game.js, symbol: createGame }
+  - { title: "Remember a turn", file: src/game.js, symbol: tryRotate }
+  - { title: "Handle zero distance", file: src/game.js, symbol: hardDrop }
+  - { title: "Reward the spin", file: src/game.js, symbol: landPiece }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m06/l14-spins, m06/l13-scoring]
@@ -74,6 +80,10 @@ A spin doesn't change the combo rules: the combo still depends only on whether r
 landPiece(game);
 // game.score went up by LINE_POINTS[2] + SPIN_POINTS[2], and game.spins by 1
 ```
+
+## Try it in play
+
+Record the T slot in **Lab**. Rewind to the turn just before lock. Finish once by waiting and once by pressing Space at distance zero. If the award changes, find the last write to `lastTurn`.
 
 ## Hints
 

@@ -1,0 +1,21 @@
+{
+  "title": "Light under water",
+  "stage": 4,
+  "part": "Part IV · Shaders",
+  "summary": "Move from one pixel to a field of light. Feed a wave into a WebGL shader, bring a school of jellyfish to life and keep playing if the graphics context disappears.",
+  "items": [
+    "l15-the-centre-of-a-pixel",
+    "d15-the-centre-of-a-pixel",
+    "l16-light-program",
+    "d16-light-program",
+    "l17-uniforms",
+    "d17-uniforms",
+    "l18-tide-table",
+    "d18-tide-table",
+    "l19-texture",
+    "d19-texture",
+    "l20-resurface",
+    "d20-resurface"
+  ],
+  "hunt": "bug-egg"
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Think on a budget",
+  "stage": 5,
+  "part": "Part IV · Adaptive",
+  "summary": "Switch plans as a match changes, spend a limited number of searches and compare seven rivals on equal terms.",
+  "items": [
+    "l15-blueprint",
+    "d15-blueprint",
+    "l16-adaptive",
+    "d16-adaptive",
+    "l17-skyline",
+    "d17-skyline",
+    "l18-roster",
+    "d18-roster",
+    "l19-contest",
+    "d19-contest"
+  ],
+  "hunt": "bug-late-warning"
+}

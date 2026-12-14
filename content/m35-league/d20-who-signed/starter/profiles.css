@@ -1,0 +1,189 @@
+#signin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 8px;
+}
+#signin label,
+#account > div,
+.person > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+#signin input {
+  min-width: 0;
+}
+#signin label {
+  color: #c5d8ec;
+  font-size: 13px;
+}
+#handle {
+  width: 100%;
+  font-size: 15px;
+}
+#identity-status {
+  color: #a1edda;
+  display: block;
+  font-size: 13px;
+  margin: 9px 0;
+  min-height: 20px;
+}
+#account,
+.person,
+#people > header,
+#rank-games > div,
+#pool {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+}
+#account:not(:empty) {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #80eed85e;
+  background: #25606030;
+}
+#account strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+#account span,
+.person span {
+  color: #b1c6e8;
+  font-size: 12px;
+}
+#people,
+#history {
+  margin-top: 16px;
+  border-top: 1px solid #9db2cf44;
+  padding-top: 12px;
+}
+#people > header {
+  margin-bottom: 7px;
+}
+#search {
+  font-size: 13px;
+  min-width: 0;
+  width: 42%;
+}
+#directory {
+  display: grid;
+  gap: 6px;
+  max-height: 36vh;
+  overflow: auto;
+  padding: 2px;
+}
+#directory > span {
+  color: #c3d2ea;
+  margin-block: 10px;
+  font-size: 13px;
+}
+.person {
+  padding: 6px 9px;
+  background: #1b2a4b;
+  border-radius: 8px;
+}
+.person > div {
+  flex: 1;
+  gap: 0;
+}
+.person strong {
+  overflow-wrap: anywhere;
+}
+.person > b,
+#rank-games b {
+  color: #ffdb99;
+  font-variant-numeric: tabular-nums;
+}
+.person button {
+  font-size: 12px;
+  min-height: 30px;
+  padding-inline: 7px;
+}
+#rank-games > div {
+  font-size: 13px;
+  color: #c8d7f0;
+  padding: 7px 0;
+}
+#rank-games span {
+  overflow-wrap: anywhere;
+}
+#pool {
+  font-size: 12px;
+  color: #9beedc;
+}
+#pool label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#pool input {
+  margin: 0;
+  min-height: 0;
+}
+.net input:disabled {
+  color: #d1e1f9;
+  opacity: 0.86;
+}
+#payout {
+  border-radius: 8px;
+  border: 1px solid #7de9d136;
+  color: #b0eadf;
+  font-size: 13px;
+  background: #0b162de8;
+  padding: 6px 10px;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  #account {
+    flex-wrap: wrap;
+  }
+  #signin {
+    gap: 6px;
+  }
+  #signin button {
+    padding-inline: 7px;
+  }
+  #badge {
+    max-width: 52%;
+    overflow-wrap: anywhere;
+  }
+  #payout {
+    font-size: 11px;
+  }
+}
+#invitations:empty,
+#invite-list:empty {
+  display: none;
+}
+#extras:not(:has(.request, #key-lab)) {
+  display: none;
+}
+.request {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  border-radius: 9px;
+  background: #2a405c;
+  font-size: 12px;
+  margin: 4px 0;
+}
+.request b {
+  color: #bbecff;
+  overflow-wrap: anywhere;
+}
+.request button {
+  font-size: 12px;
+  padding: 4px 7px;
+  min-height: 27px;
+}
+.request span {
+  color: #ffdb99;
+}

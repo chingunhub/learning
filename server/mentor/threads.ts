@@ -3,9 +3,9 @@
 // holds the messages and tool results only.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DATA_DIR } from '../paths.js';
+import { runDirectory } from '../progress.js';
 
-const DIR = join(DATA_DIR, 'mentor', 'threads');
+const directory = () => join(runDirectory(), 'mentor', 'threads');
 const VERSION = 1;
 
 export type StepKind = 'thinking' | 'note' | 'tool';
@@ -45,7 +45,7 @@ export interface SavedThread {
 }
 
 const fileOf = (provider: string, scope: string) =>
-  join(DIR, `${provider}--${scope.replace(/[^A-Za-z0-9_-]/g, '_')}.json`);
+  join(directory(), `${provider}--${scope.replace(/[^A-Za-z0-9_-]/g, '_')}.json`);
 
 export function loadThread(provider: string, scope: string): SavedThread | null {
   try {
@@ -57,7 +57,7 @@ export function loadThread(provider: string, scope: string): SavedThread | null 
 }
 
 export function writeThread(s: Omit<SavedThread, 'version'>) {
-  mkdirSync(DIR, { recursive: true });
+  mkdirSync(directory(), { recursive: true });
   const file = fileOf(s.provider, s.scope);
   writeFileSync(file + '.tmp', JSON.stringify({ version: VERSION, ...s }));
   renameSync(file + '.tmp', file);
@@ -69,5 +69,5 @@ export function removeThread(provider: string, scope: string) {
 
 /** Deletes every saved conversation. Keys are stored elsewhere and stay. */
 export function removeAllThreads() {
-  rmSync(DIR, { recursive: true, force: true });
+  rmSync(directory(), { recursive: true, force: true });
 }

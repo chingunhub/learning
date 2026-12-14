@@ -1,0 +1,133 @@
+.lab-bench {
+  min-height: 100%;
+  display: grid;
+  background: radial-gradient(ellipse at 50% 0, #22316b, #0b1429 70%);
+  align-items: safe center;
+  padding: 12px;
+}
+.lab-bench main {
+  width: min(100%, 580px);
+  margin: auto;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: #edf3ff;
+}
+.lab-bench header,
+.bench-tools,
+.lab-bench #seats > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.lab-bench header {
+  justify-content: space-between;
+  font-size: 19px;
+}
+.lab-bench header button {
+  font-size: 13px;
+}
+.lab-bench p {
+  color: #c4d1f9;
+}
+.lab-bench .bench-tools {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.lab-bench .primary {
+  color: #142846;
+  background: #92eccf;
+}
+.lab-bench #seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 4px;
+}
+.lab-bench #seats > div {
+  background: #0c1532c9;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+.lab-bench #seats canvas {
+  width: 46px;
+}
+.lab-bench #seats span {
+  margin-left: auto;
+  font-size: 13px;
+  color: #bdd0fa;
+  text-align: right;
+}
+.lab-bench #seats > div:only-child canvas {
+  width: min(24vw, 94px);
+}
+.lab-bench output {
+  display: block;
+  color: #8ef1da;
+  margin: 10px 0;
+  font-weight: 600;
+}
+.lab-bench #history {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lab-bench li {
+  padding: 6px 0;
+  border-bottom: 1px solid #ffffff21;
+}
+.lab-bench #note {
+  display: block;
+  color: #b0c6ea;
+  margin: 10px 0;
+}
+@media (max-width: 440px), (max-height: 530px) {
+  .lab-bench main {
+    font-size: 13px;
+  }
+  .lab-bench #seats canvas {
+    width: 31px;
+  }
+  .lab-bench p {
+    margin: 7px 0;
+  }
+}
+
+.lab-bench #gaps {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border-radius: 8px;
+}
+
+#network {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
+  gap: 5px;
+}
+#network button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  padding: 4px;
+}
+#network canvas {
+  width: 44px;
+}
+#network span {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #c3d4f5;
+}
+#network [aria-pressed='true'] {
+  background: #193e4d;
+  color: #97f8e2;
+  border-color: #81f1cb;
+}
+@media (max-width: 490px) {
+  #network canvas {
+    width: 34px;
+  }
+}

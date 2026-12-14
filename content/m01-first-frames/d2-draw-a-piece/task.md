@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Write the seven shapes as matrices, place a piece, and draw it.
 focus: ['src/pieces.js', 'src/render.js']
+parts:
+  - { title: "Describe the seven shapes", file: src/pieces.js, symbol: SHAPES }
+  - { title: "Start a piece", file: src/pieces.js, symbol: createPiece }
+  - { title: "List the occupied cells", file: src/pieces.js, symbol: pieceCells }
+  - { title: "Draw a piece", file: src/render.js, symbol: drawPiece }
 readonly: ['src/config.js', 'preview.js']
 preview: preview.js
 needs: [m01/l2-pieces-as-data, m01/l1-the-grid]
@@ -13,6 +18,8 @@ needs: [m01/l2-pieces-as-data, m01/l1-the-grid]
 Your well is on screen. Now you'll put a piece in it. There's a new file, `src/pieces.js`, and you'll add one function to the `src/render.js` you wrote in the last drill.
 
 The preview draws your well and then your piece on top. Use its buttons to **switch between the seven pieces** and to **nudge the piece around**. The dashed square is the piece's box, so you can see your matrix and your position maths at work.
+
+When you’ve written `drawPiece`, open **Trace** and jump through the four drawing calls. Click a block to find the line that painted it. Change the T to an L in **Edit example**. Which block will land on the canvas first?
 
 ## Your task
 
@@ -70,6 +77,10 @@ Open `src/render.js`, the file you already wrote, and add this function. Remembe
 | What | Paint each of the piece's cells in `piece.color` |
 | How | Reuse `pieceCells` and your own `drawCell`. You'll need to import `pieceCells` at the top of the file |
 | Nothing else | Don't paint the `0`s of the matrix, and don't repaint the well |
+
+## Try it in play
+
+Move the T one column left. Each occupied cell’s column should shrink by one. Its row and the pattern inside the box should stay the same. Turn that observation into a check for `pieceCells`.
 
 ## Hints
 

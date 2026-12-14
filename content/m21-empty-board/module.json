@@ -1,0 +1,19 @@
+{
+  "title": "Leave nothing behind",
+  "stage": 5,
+  "part": "Part II · Perfect",
+  "summary": "Rule out impossible finishes, find an exact sequence and reuse openers without trusting them blindly.",
+  "items": [
+    "l6-count-before-search",
+    "d6-count-before-search",
+    "l7-proof",
+    "d7-proof",
+    "l8-memory",
+    "d8-memory",
+    "l9-opening-book",
+    "d9-opening-book",
+    "l10-perfect",
+    "d10-perfect"
+  ],
+  "hunt": "bug-false-memory"
+}

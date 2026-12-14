@@ -1,0 +1,31 @@
+// A viewer for the decisions you build in src/.
+import { openArena } from './styleLab.js';
+import * as evidence from './src/evidence.js';
+import * as arrivals from './src/arrivals.js';
+import * as offers from './src/offers.js';
+import * as master from './src/master.js';
+import * as setups from './src/setups.js';
+import * as area from './src/area.js';
+import * as finish from './src/finish.js';
+import * as memo from './src/memo.js';
+import * as book from './src/book.js';
+import * as perfect from './src/perfect.js';
+import * as lanes from './src/lanes.js';
+import * as wide from './src/wide.js';
+import * as speed from './src/speed.js';
+
+openArena(13, {
+  evidence,
+  arrivals,
+  offers,
+  master,
+  setups,
+  area,
+  finish,
+  memo,
+  book,
+  perfect,
+  lanes,
+  wide,
+  speed,
+});

@@ -1,0 +1,15 @@
+{
+  "title": "The CPU arena",
+  "part": "Part III — The arena",
+  "stage": 2,
+  "summary": "Replay seeded trials, compare strategies on matched bags, and take on your CPU in a twelve-piece duel.",
+  "items": [
+    "l7-seeded-trials",
+    "d7-seeded-trials",
+    "l8-paired-seeds",
+    "d8-paired-seeds",
+    "l9-play-the-cpu",
+    "d9-play-the-cpu"
+  ],
+  "hunt": "bug-empty-lane"
+}

@@ -42,7 +42,7 @@ export function reviewPool(cur: Curriculum, p: Progress): ReviewCard[] {
           lesson: { key: item.key, title: item.title },
         });
       });
-    } else if (item.kind === 'drill') {
+    } else {
       const passedAt = p.items[item.key]?.passedAt;
       const id = `drill:${item.key}`;
       if (!passedAt || retired(id)) continue;

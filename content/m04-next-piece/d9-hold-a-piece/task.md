@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Add a pocket for one piece, the once-per-piece rule, and a key to use it.
 focus: ['src/game.js', 'src/input.js']
+parts:
+  - { title: "Set up hold", file: src/game.js, symbol: createGame }
+  - { title: "Store or swap", file: src/game.js, symbol: holdPiece }
+  - { title: "Allow the next hold", file: src/game.js, symbol: landPiece }
+  - { title: "Bind the hold keys", file: src/input.js, symbol: handleKey }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m04/l9-hold, m04/l8-bag-and-queue]
@@ -68,6 +73,10 @@ After a piece has landed and the next one is in play, `game.canHold` is `true` a
 | --- | --- |
 | `'c'` | A hold |
 | `'Shift'` | A hold |
+
+## Try it in play
+
+Try **C**, **C** without landing. A second request must keep the same queue. Play one piece and hold again. This time the letters should swap without taking another from the queue.
 
 ## Hints
 

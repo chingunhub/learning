@@ -61,7 +61,7 @@ function newest(path) {
 export function uiIsStale(root = ROOT) {
   const built = join(root, 'dist', 'web', 'index.html');
   if (!existsSync(built)) return true;
-  return Math.max(newest(join(root, 'web')), newest(join(root, 'package-lock.json'))) > statSync(built).mtimeMs;
+  return ['web', 'shared', 'package-lock.json'].some((path) => newest(join(root, path)) > statSync(built).mtimeMs);
 }
 
 /** Starts something that outlives this process, with no console window on Windows. */

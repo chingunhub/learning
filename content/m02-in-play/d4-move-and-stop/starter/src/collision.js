@@ -1,4 +1,4 @@
-import { COLS, ROWS } from './config.js';
+import { COLS } from './config.js';
 import { pieceCells } from './pieces.js';
 
 // Is this piece somewhere it can't be? True when any one of its cells is past a

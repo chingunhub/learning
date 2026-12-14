@@ -1,0 +1,135 @@
+#root.race {
+  width: min(100%, 610px);
+  display: grid;
+  height: auto;
+  min-height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(198px, 1fr) auto auto auto;
+  align-content: center;
+  gap: 8px;
+}
+.race section,
+.race nav,
+.race label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#seed {
+  max-width: 72px;
+  padding: 6px;
+  font-weight: 600;
+  border-radius: 6px;
+  background: #111c33;
+  border: 1px solid #425377;
+}
+#inspect {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  min-height: 190px;
+  gap: 10px;
+  max-height: 72vh;
+}
+#field {
+  width: min(50cqh, 43%);
+  min-width: 88px;
+  aspect-ratio: 1 / 2;
+  outline: 1px solid #485d87;
+  border-radius: 6px;
+}
+#inspect article {
+  text-align: center;
+  max-width: 55%;
+  font-size: clamp(12px, 3cqw, 16px);
+  font-variant-numeric: tabular-nums;
+}
+#inspect article > * {
+  display: block;
+  margin: 5px auto;
+}
+#inspect #who {
+  font-size: clamp(14px, 5cqw, 20px);
+}
+#track {
+  color: #8ae9d6;
+}
+#metrics {
+  white-space: pre-line;
+  color: #c4d3f1;
+}
+#face {
+  width: clamp(54px, calc(85cqh - 115px), 37cqw);
+  aspect-ratio: 1;
+}
+#judge {
+  justify-content: flex-end;
+  color: #b8c9e5;
+}
+#standings {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#standings > * {
+  display: grid;
+  align-items: center;
+  gap: 3px;
+  grid-template-columns: 18px minmax(76px, 1.5fr) 1fr 0.8fr 1fr;
+  border: 1px solid transparent;
+  font: 500 12px system-ui;
+  text-align: right;
+  padding: 4px 6px;
+  font-variant-numeric: tabular-nums;
+}
+#standings > div {
+  font-size: 11px;
+  color: #b2c2de;
+}
+#standings > * > span:nth-child(-n + 2) {
+  text-align: left;
+}
+#standings button[aria-pressed='true'] {
+  color: #96f6e1;
+  border-color: #50c5b1;
+  background: #173338;
+}
+@media (max-width: 709px) and (max-height: 610px) {
+  #root.race {
+    gap: 6px;
+    padding: 6px;
+  }
+  #standings {
+    gap: 2px;
+  }
+  #standings button {
+    min-height: 24px;
+    padding-block: 2px;
+  }
+}
+@media (min-width: 710px) {
+  #root.race {
+    width: min(100%, 990px);
+    grid-template-columns: minmax(0, 1.18fr) minmax(315px, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    gap: 12px 22px;
+  }
+  #inspect {
+    grid-column: 1;
+    grid-row: 1 / 6;
+    height: min(660px, 94vh);
+    min-height: 345px;
+    max-height: none;
+  }
+  .race #standings button {
+    min-height: clamp(30px, 6vh, 52px);
+  }
+  .race #standings > * {
+    font-size: clamp(12px, 1.45vw, 16px);
+  }
+}

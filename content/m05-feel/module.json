@@ -10,5 +10,6 @@
     "d11-lock-delay",
     "l12-held-keys",
     "d12-key-repeat"
-  ]
+  ],
+  "hunt": "bug-sixteenth-slide"
 }

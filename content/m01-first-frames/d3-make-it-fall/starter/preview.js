@@ -11,6 +11,7 @@ import { drawGrid, drawPiece } from './src/render.js';
 const stage = createStage({ width: COLS * CELL, height: ROWS * CELL });
 const { ctx } = stage;
 const game = createGame();
+stage.observe(() => game);
 if (laterGame.startGame) laterGame.startGame(game); // only matters if you come back to this drill after step 17: start the game
 const TYPES = ['T', 'I', 'S', 'O', 'Z', 'L', 'J'];
 let spawned = 0;
@@ -61,11 +62,11 @@ const buttons = speeds.map(([label, interval]) =>
 buttons[1].classList.add('on');
 
 // Friendly notes while the two functions are still being written.
-setTimeout(() => {
+if (!window.blockfallClock) setTimeout(() => {
   if (frames === 0) stage.say('startLoop() has not called the frame function yet.\nWrite it in src/loop.js.');
   else if (frames === 1) stage.say('The loop ran one frame and stopped.\nDoes each frame ask for the next one?');
 }, 600);
-setTimeout(() => {
+if (!window.blockfallClock) setTimeout(() => {
   if (frames > 1 && game.piece.row === 0 && spawned === 0 && game.dropInterval <= 1000)
     stage.say('The loop is running, and the piece has not moved.\nupdate() in src/game.js is next.');
 }, 2600);

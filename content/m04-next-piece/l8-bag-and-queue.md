@@ -84,12 +84,24 @@ const j = Math.floor(random() * (i + 1)); // a whole number from 0 to i
 
 And swapping two items of an array takes one line:
 
-```js
+```js trace
+const list = ['S', 'L', 'I'];
+const i = 2;
+const j = 0;
 [list[i], list[j]] = [list[j], list[i]];
+console.log(list);
 ```
+
+Why does this keep the S? JavaScript reads both entries on the right before writing either entry on the left. Try doing it with two assignments, `list[i] = list[j]` followed by `list[j] = list[i]`. Find the instant the I disappears.
 
 > [!WARNING] The shuffle that looks right and isn't
 > A tempting shortcut is to swap every position with a random position from the **whole** list. It mixes the list, and it looks random. It is unfair: some orders come up more often than others. With three items there are 27 equally likely ways that shuffle can run, and 6 possible orders. 27 doesn't divide by 6, so they can't come out evenly. Always pick from "at or before `i`", never from everywhere.
+
+Here you can count every route. Select one order to see which random picks lead to it. This works even if the sample you just shuffled looked perfectly fair.
+
+```viz shuffle
+{}
+```
 
 ## Don't reach for the dice: be handed them
 

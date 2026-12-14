@@ -30,9 +30,12 @@ rotateRight(rotateRight(shape));
 
 And the facing moves **two** steps round the circle. The line you already have for the new facing copes with that as it stands, if `direction` is allowed to be `2`:
 
-```js
-const to = (rotation + direction + 4) % 4;
-// from 3, direction 2:  (3 + 2 + 4) % 4  is  1
+```js trace
+const rotation = 3;
+for (const direction of [2, 1, -1]) {
+  const to = (rotation + direction + 4) % 4;
+  console.log(direction, to);
+}
 ```
 
 ```quiz
@@ -53,7 +56,7 @@ A real half turn skips the middle altogether. The matrix is turned twice, and th
 
 ```viz-grid
 {
-  title: 'A long piece in a tunnel one row high',
+  title: 'A long piece in a tunnel two rows high',
   size: 24,
   boards: [
     { title: 'Before', rows: ['########', '.IIII...', '........', '########'], note: 'lying in the upper row' },
@@ -69,6 +72,12 @@ Q: A piece is turned half-way round by pressing the clockwise key twice. Another
 - [x] When the quarter-turned position doesn't fit, or only fits with a kick
 - [ ] Only for the long piece
 > The matrices end up the same. But two separate turns each have to find a place, so the first may be refused or kicked sideways. One half turn never visits the middle position.
+```
+
+Now make a little more room and look for an even stranger result. A taller gap can let both turns succeed and put the piece in different places. In this tunnel the floor moves down, so the I always starts one row below the same roof.
+
+```viz tunnel
+{}
 ```
 
 ## Which kicks?
@@ -90,7 +99,7 @@ That's four entries. Because the list is short and has nothing that reaches down
 
 `tryRotate` already has everything else. For a half turn only two things differ, and both are choices it makes near the top:
 
-| | A quarter turn | A half turn |
+| Part | A quarter turn | A half turn |
 | --- | --- | --- |
 | The matrix | Turned once | Turned twice |
 | The list of kicks | `kicksFor(piece, to)` | Your half-turn list |

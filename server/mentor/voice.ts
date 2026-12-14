@@ -1,3 +1,4 @@
+import { findSubject, subjectProgress, subjectFiles, markSupport } from './subject.js';
 // Voice mode (GPT-Live), phase V0. The browser talks to OpenAI over WebRTC. This server creates the
 // session with the learner's key, attaches to it over the sideband to run the mentor's tools, and
 // keeps the transcript and the cost. The key never reaches the browser. See docs/mentor/PLAN.md,
@@ -7,10 +8,11 @@ import type { LiveCreateParams } from 'openai/resources/live/live';
 import type { SidebandWS } from 'openai/resources/live/sideband/ws';
 import type { Response as OpenAIResponse } from 'openai/resources/responses/responses';
 import type { Item } from '../content.js';
-import { peekItem } from '../progress.js';
+import { activeRun, withRun, type LearningRun } from '../progress.js';
+import { readSketch } from '../../shared/sketch.js';
 import { addDelta, cleanSpeech, finalTurns, type SpokenTurn } from '../../shared/transcript.js';
 import { onActivity, type Activity } from './activity.js';
-import { itemContext, progressNote } from './context.js';
+import { itemContext, progressNote, viewNote } from './context.js';
 import { MENTOR_INSTRUCTIONS, REACT_INSTRUCTIONS, VOICE_BACKEND_NOTE, VOICE_INSTRUCTIONS } from './prompt.js';
 import { costOf, openaiProvider } from './providers/openai.js';
 import { mentorError, scrub, type Connection, type MentorError, type VoiceLink } from './providers/types.js';
@@ -83,6 +85,10 @@ export interface VoiceHost {
 }
 
 interface Call {
+  desk?: string;
+  focusSequence: number;
+  askedHere: boolean;
+  run: LearningRun;
   id: string;
   item: Item;
   backend: string;
@@ -153,6 +159,7 @@ interface Call {
   hintsInCall: number;
   passedAtFirstHint: number;
   section: string;
+  lastView: string;
   /** Messages the learner typed during the call that the backend hasn't been asked yet. */
   typed: string[];
   /** A nudge waiting for a quiet moment. */
@@ -163,6 +170,10 @@ interface Call {
 }
 
 const calls = new Map<string, Call>();
+function ownCall(id: string) {
+  const c = calls.get(id);
+  return c?.run.id === activeRun().id ? c : undefined;
+}
 
 const voiceCost = (c: Call) => (c.seconds / 60) * VOICE_USD_PER_MINUTE;
 const totalCost = (c: Call) => (c.backendCost === null ? null : voiceCost(c) + c.backendCost);
@@ -176,7 +187,11 @@ const SHOW_CODE: ToolSpec = {
     type: 'object',
     properties: {
       code: { type: 'string', description: 'The code, at most about 30 lines.' },
-      path: { type: ['string', 'null'], description: 'The file it belongs in, like models/Recipe.ts, or null.' },
+      path: {
+        type: ['string', 'null'],
+        description:
+          'The project file it belongs in, like src/render.js, or null. For an independent JavaScript example the learner can trace, use example.js. For an interactive grid use board.txt, or vault.txt for Echo Vault.',
+      },
       caption: { type: ['string', 'null'], description: 'One short line above the code, or null.' },
     },
     required: ['code', 'path', 'caption'],
@@ -184,7 +199,18 @@ const SHOW_CODE: ToolSpec = {
   },
 };
 const MAX_SNIPPET = 4000;
-const LANGS: Record<string, string> = { ts: 'ts', tsx: 'tsx', js: 'js', jsx: 'jsx', mjs: 'js', graphql: 'graphql', gql: 'graphql', json: 'json', css: 'css', html: 'html' };
+const LANGS: Record<string, string> = {
+  ts: 'ts',
+  tsx: 'tsx',
+  js: 'js',
+  jsx: 'jsx',
+  mjs: 'js',
+  graphql: 'graphql',
+  gql: 'graphql',
+  json: 'json',
+  css: 'css',
+  html: 'html',
+};
 
 function delegationTools(item: Item) {
   return [...toolSpecs(item), SHOW_CODE].map((s: ToolSpec) => ({
@@ -209,7 +235,8 @@ function startContext(host: VoiceHost, item: Item, talk = false): string {
     recent.length ? `# The text chat so far (most recent last)\n${recent.join('\n\n')}` : '',
   ];
   let text = parts.filter(Boolean).join('\n\n');
-  if (text.length > INPUT_CHARS) text = text.slice(0, INPUT_CHARS) + '\n… (cut; read files and lessons with tools)';
+  if (text.length > INPUT_CHARS)
+    text = text.slice(0, INPUT_CHARS) + '\n… (cut; read files and lessons with tools)';
   return text;
 }
 
@@ -230,9 +257,16 @@ function addSpeech(c: Call, role: 'user' | 'assistant', delta: string, start?: n
   c.lastSpeech = now;
   if (role === 'user') {
     c.lastUser = now;
+    c.askedHere = true;
     c.lastActive = now;
     c.stuckNudged = false;
-  } else c.lastMentor = now;
+  } else {
+    c.lastMentor = now;
+    if (c.askedHere) {
+      markSupport(c.item);
+      c.askedHere = false;
+    }
+  }
   if (c.turns.length > before) dbg(c, `${role === 'user' ? 'learner' : 'mentor'} speaking`);
 }
 
@@ -246,20 +280,60 @@ function showCode(c: Call, raw: string): { output: string; label: string } {
   }
   const code = typeof args.code === 'string' ? args.code.replace(/\s+$/, '') : '';
   if (!code.trim()) return { output: 'Error: no code given.', label: '' };
-  if (code.length > MAX_SNIPPET) return { output: `Error: too long (${code.length} characters). Show only the lines that matter.`, label: '' };
+  if (code.length > MAX_SNIPPET)
+    return {
+      output: `Error: too long (${code.length} characters). Show only the lines that matter.`,
+      label: '',
+    };
   const path = typeof args.path === 'string' ? args.path.trim() : '';
   const caption = typeof args.caption === 'string' ? args.caption.trim() : '';
-  const lang = LANGS[path.split('.').pop() ?? ''] ?? 'ts';
-  const head = [caption, path ? `\`${path}\`` : ''].filter(Boolean).join(' · ');
+  const board = path === 'board.txt' || path === 'vault.txt';
+  const kind = path === 'vault.txt' ? 'vault' : '';
+  if (board && !readSketch(code, kind))
+    return {
+      output:
+        'Invalid grid. Check the tile alphabet, use 1 to 6 equal rectangles up to 12 columns and 26 rows, each separated by a line of three hyphens. No labels or fences.',
+      label: '',
+    };
+  const lang = board
+    ? kind
+      ? 'board vault'
+      : 'board'
+    : path === 'example.js'
+      ? 'js trace'
+      : (LANGS[path.split('.').pop() ?? ''] ?? 'js');
+  const head = [caption, path && !board ? `\`${path}\`` : ''].filter(Boolean).join(' · ');
   const fence = '```';
-  c.turns.push({ role: 'assistant', kind: 'code', text: `${head ? head + '\n\n' : ''}${fence}${lang}\n${code}\n${fence}` });
-  return { output: 'Shown in the panel. Now tell the learner briefly where it goes; do not read it aloud.', label: path ? `Showed code for ${path}` : 'Showed code' };
+  if (c.askedHere) markSupport(c.item);
+  c.turns.push({
+    role: 'assistant',
+    kind: 'code',
+    text: `${head ? head + '\n\n' : ''}${fence}${lang}\n${code}\n${fence}`,
+  });
+  if (board)
+    return {
+      output: 'The drawing is in the panel. Point out the cell to inspect and ask for a prediction.',
+      label: kind ? 'Drew a vault map' : 'Drew a board',
+    };
+  return {
+    output: 'Shown in the panel. Now tell the learner briefly where it goes; do not read it aloud.',
+    label: path ? `Showed code for ${path}` : 'Showed code',
+  };
 }
 
-async function runCall(host: VoiceHost, c: Call, item: { call_id: string; name: string; arguments: string }, context: { item: Item; epoch: number }) {
+async function runCall(
+  host: VoiceHost,
+  c: Call,
+  item: { call_id: string; name: string; arguments: string },
+  context: { item: Item; epoch: number },
+) {
   const t0 = Date.now();
   dbg(c, `tool ${item.name} called`);
-  const stale = () => ({ call_id: item.call_id, output: 'The learner changed items. This tool request belongs to the previous item; use the new item context before calling tools again.' });
+  const stale = () => ({
+    call_id: item.call_id,
+    output:
+      'The learner changed items. This tool request belongs to the previous item; use the new item context before calling tools again.',
+  });
   if (context.epoch !== c.contextEpoch) return stale();
   try {
     const outcome =
@@ -286,10 +360,14 @@ async function answerCalls(c: Call, delegation: string) {
   for (const text of c.backendQueue.splice(0)) tellBackend(c, text);
   updateTools(c);
   for (const r of results) {
-    c.sideband.send({ type: 'response.item.create', item: { type: 'function_call_output', call_id: r.call_id, output: r.output } });
+    c.sideband.send({
+      type: 'response.item.create',
+      item: { type: 'function_call_output', call_id: r.call_id, output: r.output },
+    });
   }
   c.sideband.send({ type: 'response.create' });
-  c.backendBusy = true; c.busySince = Date.now();
+  c.backendBusy = true;
+  c.busySince = Date.now();
 }
 
 function trace(c: Call, ev: { type: string; [k: string]: unknown }) {
@@ -304,7 +382,9 @@ function trace(c: Call, ev: { type: string; [k: string]: unknown }) {
       : '';
   if (ev.type === 'response.event' && innerEv?.type?.includes('.delta')) return;
   const ack = typeof ev.client_event_id === 'string' ? ` (ack ${ev.client_event_id})` : '';
-  console.log(`[trace ${c.id.slice(-6)} +${((Date.now() - c.started) / 1000).toFixed(1)}s] ${ev.type}${inner}${err}${said}${ack}`);
+  console.log(
+    `[trace ${c.id.slice(-6)} +${((Date.now() - c.started) / 1000).toFixed(1)}s] ${ev.type}${inner}${err}${said}${ack}`,
+  );
 }
 
 function onEvent(host: VoiceHost, c: Call, ev: { type: string; [k: string]: unknown }) {
@@ -331,7 +411,14 @@ function onEvent(host: VoiceHost, c: Call, ev: { type: string; [k: string]: unkn
       if (inner?.type === 'response.output_item.done' && inner.item?.type === 'function_call') {
         const call = inner.item as { call_id: string; name: string; arguments: string };
         const runs = c.pending.get(delegation) ?? [];
-        runs.push(runCall(host, c, call, c.responseContexts.get(delegation) ?? { item: c.item, epoch: c.contextEpoch }));
+        runs.push(
+          runCall(
+            host,
+            c,
+            call,
+            c.responseContexts.get(delegation) ?? { item: c.item, epoch: c.contextEpoch },
+          ),
+        );
         c.pending.set(delegation, runs);
       } else if (
         inner?.type === 'response.completed' ||
@@ -341,14 +428,20 @@ function onEvent(host: VoiceHost, c: Call, ev: { type: string; [k: string]: unkn
       ) {
         const usage = inner.response?.usage;
         const since = c.delegations.get(delegation);
-        dbg(c, `backend ${inner.type.slice(9)}${since ? ` ${Date.now() - since} ms into the delegation` : ''}, ${usage?.input_tokens ?? '?'} in (${usage?.input_tokens_details?.cached_tokens ?? 0} cached) / ${usage?.output_tokens ?? '?'} out`);
+        dbg(
+          c,
+          `backend ${inner.type.slice(9)}${since ? ` ${Date.now() - since} ms into the delegation` : ''}, ${usage?.input_tokens ?? '?'} in (${usage?.input_tokens_details?.cached_tokens ?? 0} cached) / ${usage?.output_tokens ?? '?'} out`,
+        );
         if (usage) {
           const cost = costOf(c.backend, usage);
           c.backendCost = cost === null || c.backendCost === null ? null : c.backendCost + cost;
           checkCap(c);
         }
         if (inner.type === 'response.failed') {
-          c.error = mentorError('other', scrub(inner.response?.error?.message ?? 'The backend model failed.'));
+          c.error = mentorError(
+            'other',
+            scrub(inner.response?.error?.message ?? 'The backend model failed.'),
+          );
           console.warn('[mentor voice] backend failed:', c.error.text);
         }
         // Done unless tool calls are waiting: their answers start the next response.
@@ -387,11 +480,21 @@ function callError(err: { code?: string; message?: string } | undefined): Mentor
   const provider = 'OpenAI';
   const code = err?.code ?? '';
   if (/insufficient_quota|billing/.test(code))
-    return mentorError('noCredit', 'The OpenAI account is out of credit. Add some under Billing on platform.openai.com, then send again.', { provider, page: 'platform.openai.com' });
-  if (/invalid_api_key|unauthorized|authentication/.test(code)) return mentorError('badKey', 'OpenAI rejected the key.', { provider });
-  if (/rate_limit/.test(code)) return mentorError('rateLimit', 'OpenAI said slow down (429). Wait a minute and send again.', { provider });
+    return mentorError(
+      'noCredit',
+      'The OpenAI account is out of credit. Add some under Billing on platform.openai.com, then send again.',
+      { provider, page: 'platform.openai.com' },
+    );
+  if (/invalid_api_key|unauthorized|authentication/.test(code))
+    return mentorError('badKey', 'OpenAI rejected the key.', { provider });
+  if (/rate_limit/.test(code))
+    return mentorError('rateLimit', 'OpenAI said slow down (429). Wait a minute and send again.', {
+      provider,
+    });
   if (/server_error|overloaded|unavailable/.test(code))
-    return mentorError('busy', 'OpenAI is busy or having trouble right now. Try again in a minute.', { provider });
+    return mentorError('busy', 'OpenAI is busy or having trouble right now. Try again in a minute.', {
+      provider,
+    });
   return mentorError('other', scrub(`${code || 'error'}: ${err?.message ?? ''}`));
 }
 
@@ -409,7 +512,20 @@ function updateTools(c: Call, contextChanged = false) {
   const names = now.map((t) => t.name);
   if (!contextChanged && names.join() === c.sentTools.join()) return;
   c.sentTools = names;
-  c.sideband.send({ type: 'session.update', session: { delegation: { type: 'responses', responses: { tools: now, ...(contextChanged ? { instructions: `${MENTOR_INSTRUCTIONS}${VOICE_BACKEND_NOTE}\n\n${c.lookContext}` } : {}) } } } });
+  c.sideband.send({
+    type: 'session.update',
+    session: {
+      delegation: {
+        type: 'responses',
+        responses: {
+          tools: now,
+          ...(contextChanged
+            ? { instructions: `${MENTOR_INSTRUCTIONS}${VOICE_BACKEND_NOTE}\n\n${c.lookContext}` }
+            : {}),
+        },
+      },
+    },
+  });
 }
 
 /** The longest typed message a call takes. */
@@ -417,7 +533,8 @@ const MAX_TYPED = 4000;
 
 /** One line of the debug timeline: what happened when, never what was said. */
 function dbg(c: Call, what: string) {
-  if (DEBUG) console.log(`[voice ${c.id.slice(-6)} +${((Date.now() - c.started) / 1000).toFixed(1)}s] ${what}`);
+  if (DEBUG)
+    console.log(`[voice ${c.id.slice(-6)} +${((Date.now() - c.started) / 1000).toFixed(1)}s] ${what}`);
 }
 
 /** Private context for the call: never spoken, it tells the mentor what the learner just did. */
@@ -431,7 +548,7 @@ function note(c: Call, why: string, text: string) {
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '…' : s);
 
-/** "models/Recipe.ts: lines 6-7 changed (+1 line). Now line 7: `tags: …`" */
+/** "src/grid.js, lines 6-7 changed (+1 line). Now line 7 reads `grid.push(row)`" */
 function describeSave(path: string, before: string, after: string): string {
   const a = before.split('\n');
   const b = after.split('\n');
@@ -439,7 +556,9 @@ function describeSave(path: string, before: string, after: string): string {
   const delta = b.length - a.length;
   const size = delta ? ` (${delta > 0 ? '+' : ''}${delta} line${Math.abs(delta) === 1 ? '' : 's'})` : '';
   if (!added.length) {
-    return removed ? `${path}: ${removed} line${removed === 1 ? '' : 's'} removed.` : `${path}: saved, no line changed.`;
+    return removed
+      ? `${path}: ${removed} line${removed === 1 ? '' : 's'} removed.`
+      : `${path}: saved, no line changed.`;
   }
   // 1-based line numbers, as ranges: "5", "5-7, 28".
   const ranges: string[] = [];
@@ -467,7 +586,8 @@ function changedLines(a: string[], b: string[]): { added: number[]; removed: num
   let top = 0;
   while (top < a.length && top < b.length && a[top] === b[top]) top++;
   let end = 0;
-  while (end < a.length - top && end < b.length - top && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  while (end < a.length - top && end < b.length - top && a[a.length - 1 - end] === b[b.length - 1 - end])
+    end++;
   const A = a.slice(top, a.length - end);
   const B = b.slice(top, b.length - end);
   const n = A.length;
@@ -476,7 +596,8 @@ function changedLines(a: string[], b: string[]): { added: number[]; removed: num
   if (n * m > 4_000_000) return { added: B.map((_, j) => top + j), removed: n };
   const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
   for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    for (let j = m - 1; j >= 0; j--)
+      L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   }
   const added: number[] = [];
   let removed = 0;
@@ -508,7 +629,9 @@ function marked(e: Edit, whole: boolean, max = 2500): string {
   const added = new Set(changedLines(e.before.split('\n'), b).added);
   const keep = new Set<number>();
   if (whole) b.forEach((_, i) => keep.add(i));
-  else for (const i of added) for (let k = Math.max(0, i - 2); k <= Math.min(b.length - 1, i + 2); k++) keep.add(k);
+  else
+    for (const i of added)
+      for (let k = Math.max(0, i - 2); k <= Math.min(b.length - 1, i + 2); k++) keep.add(k);
   const lines: string[] = [];
   let prev = -2;
   for (const i of [...keep].sort((x, y) => x - y)) {
@@ -522,9 +645,16 @@ function marked(e: Edit, whole: boolean, max = 2500): string {
 
 function flushSaves(c: Call) {
   if (!c.saveBase.size) return;
-  const edits: Edit[] = [...c.saveBase].map(([path, before]) => ({ path, before, after: c.files[path] ?? '' }));
+  const edits: Edit[] = [...c.saveBase].map(([path, before]) => ({
+    path,
+    before,
+    after: c.files[path] ?? '',
+  }));
   const summary = edits.map((e) => describeSave(e.path, e.before, e.after)).join(' ');
-  dbg(c, `saves summed up ${Date.now() - c.saveSince} ms after the first, ${Date.now() - c.lastSave} ms after the last`);
+  dbg(
+    c,
+    `saves summed up ${Date.now() - c.saveSince} ms after the first, ${Date.now() - c.lastSave} ms after the last`,
+  );
   c.saveBase.clear();
   note(c, 'save', `(background only, don't comment) The learner saved. ${summary}`);
   // The backend gets the changed lines too, so a question about them needs no read_file round.
@@ -539,7 +669,11 @@ function tellBackend(c: Call, text: string, eventId?: string) {
   if (backendBusy(c)) return void c.backendQueue.push(text);
   // Notes that waited behind a response that never reported its end go first.
   for (const waiting of [...c.backendQueue.splice(0), text]) {
-    c.sideband.send({ type: 'response.item.create', event_id: eventId, item: { type: 'message', role: 'developer', content: waiting } });
+    c.sideband.send({
+      type: 'response.item.create',
+      event_id: eventId,
+      item: { type: 'message', role: 'developer', content: waiting },
+    });
   }
 }
 
@@ -549,13 +683,18 @@ function tellBackend(c: Call, text: string, eventId?: string) {
  */
 function typedMessage(c: Call, text: string) {
   const now = Date.now();
+  c.askedHere = true;
   c.turns.push({ role: 'user', kind: 'typed', text });
   c.lastSpeech = c.lastUser = c.lastActive = now;
   c.stuckNudged = false;
   c.nudge = null;
   c.sayLater = null;
   c.typed.push(text);
-  note(c, 'typed', `The learner typed this in the chat instead of saying it: "${text}". Treat it as said to you. The answer is being worked out and will arrive for you to say; don't answer it yourself.`);
+  note(
+    c,
+    'typed',
+    `The learner typed this in the chat instead of saying it: "${text}". Treat it as said to you. The answer is being worked out and will arrive for you to say; don't answer it yourself.`,
+  );
   askTyped(c);
 }
 
@@ -563,12 +702,19 @@ function typedMessage(c: Call, text: string) {
 function askTyped(c: Call) {
   if (c.ended || !c.typed.length || backendBusy(c)) return;
   for (const waiting of c.backendQueue.splice(0)) {
-    c.sideband.send({ type: 'response.item.create', item: { type: 'message', role: 'developer', content: waiting } });
+    c.sideband.send({
+      type: 'response.item.create',
+      item: { type: 'message', role: 'developer', content: waiting },
+    });
   }
   for (const text of c.typed.splice(0)) {
     c.sideband.send({
       type: 'response.item.create',
-      item: { type: 'message', role: 'user', content: `(Typed in the chat during the call, not spoken.)\n${text}` },
+      item: {
+        type: 'message',
+        role: 'user',
+        content: `(Typed in the chat during the call, not spoken.)\n${text}`,
+      },
     });
   }
   c.sideband.send({ type: 'response.create' });
@@ -609,7 +755,12 @@ async function react(c: Call, force = false) {
   const now = Date.now();
   if (!REACTIONS || !c.nudges || c.ended || c.asking) return;
   if (c.looking) return void (c.lookAgain = true);
-  if (!force && (now - c.lastGlance < GLANCE_GAP_MS || now - c.lastReaction < REACT_GAP_MS || now - c.lastNudge < NUDGE_AFTER_REACT_MS)) {
+  if (
+    !force &&
+    (now - c.lastGlance < GLANCE_GAP_MS ||
+      now - c.lastReaction < REACT_GAP_MS ||
+      now - c.lastNudge < NUDGE_AFTER_REACT_MS)
+  ) {
     // Not now: the tick looks at everything changed since, once the gaps allow.
     return void (c.lookAgain = true);
   }
@@ -638,7 +789,8 @@ async function react(c: Call, force = false) {
       : 'Tests: none failing, or not submitted yet.';
     const summary = real.map((e) => describeSave(e.path, e.before, e.after)).join(' ');
     const files = real.map(
-      (e) => `${e.path} now (lines changed since your last look marked *):\n${marked(e, e.after.length <= LOOK_FILE_CHARS, LOOK_FILE_CHARS)}`,
+      (e) =>
+        `${e.path} now (lines changed since your last look marked *):\n${marked(e, e.after.length <= LOOK_FILE_CHARS, LOOK_FILE_CHARS)}`,
     );
     const resp = await c.link.look({
       model: c.backend,
@@ -647,7 +799,12 @@ async function react(c: Call, force = false) {
         { role: 'developer', content: c.lookContext },
         {
           role: 'developer',
-          content: [tests, spoken ? `What was said lately:\n${spoken}` : '', `Changed since your last look: ${summary}`, ...files]
+          content: [
+            tests,
+            spoken ? `What was said lately:\n${spoken}` : '',
+            `Changed since your last look: ${summary}`,
+            ...files,
+          ]
             .filter(Boolean)
             .join('\n\n'),
         },
@@ -699,11 +856,12 @@ function follow(host: VoiceHost, c: Call, a: Activity) {
   if (a.type === 'open') {
     if (a.item.key === c.item.key) return;
     c.item = a.item;
+    c.askedHere = false;
     c.contextEpoch++;
     c.saveSeq++; // Invalidate a glance still running against the previous exercise.
     c.parts.push({ item: a.item, from: c.turns.length });
     c.lookContext = `${itemContext(host.deps, a.item)}\n\n${progressNote(a.item)}`;
-    c.files = a.item.kind === 'lesson' ? {} : { ...host.deps.taskFiles(a.item) };
+    c.files = a.item.kind === 'lesson' ? {} : { ...subjectFiles(host.deps, a.item) };
     c.lookBase = { ...c.files };
     c.sayLater = null;
     c.saveBase.clear();
@@ -713,6 +871,7 @@ function follow(host: VoiceHost, c: Call, a: Activity) {
     c.stuckNudged = false;
     c.nudge = null;
     c.section = '';
+    c.lastView = '';
     c.lastActive = now;
     const what =
       a.item.kind === 'lesson'
@@ -721,7 +880,11 @@ function follow(host: VoiceHost, c: Call, a: Activity) {
     note(c, 'open', `The learner moved on to ${what} Earlier notes were about the previous item.`);
     // Refresh future delegations AND the existing backend conversation, even when tools are unchanged.
     updateTools(c, true);
-    tellBackend(c, 'The learner moved to another item. Replace the earlier item context with this one:\n\n' + c.lookContext);
+    tellBackend(
+      c,
+      'The learner moved to another item. Replace the earlier item context with this one:\n\n' +
+        c.lookContext,
+    );
     return;
   }
   if (a.item.key !== c.item.key) return;
@@ -758,7 +921,11 @@ function follow(host: VoiceHost, c: Call, a: Activity) {
       const passed = out.results.filter((r) => r.passed).length;
       const fail = out.results.find((r) => !r.passed);
       if (out.ok) {
-        note(c, 'submit', `The learner submitted (attempt ${a.attempts}) and all ${out.results.length} tests passed. The exercise is done.`);
+        note(
+          c,
+          'submit',
+          `The learner submitted (attempt ${a.attempts}) and all ${out.results.length} tests passed. The exercise is done.`,
+        );
         c.failing = null;
         c.nudge = null;
       } else {
@@ -769,7 +936,11 @@ function follow(host: VoiceHost, c: Call, a: Activity) {
             : out.crashed
               ? `It crashed: ${clip(out.crashed.message, 300)}`
               : 'The run failed.';
-        note(c, 'submit', `The learner submitted (attempt ${a.attempts}): ${passed} of ${out.results.length} tests passed. ${why}`);
+        note(
+          c,
+          'submit',
+          `The learner submitted (attempt ${a.attempts}): ${passed} of ${out.results.length} tests passed. ${why}`,
+        );
         const name = fail?.name ?? why;
         if (c.failing?.name === name) {
           queueNudge(
@@ -785,7 +956,15 @@ function follow(host: VoiceHost, c: Call, a: Activity) {
       return;
     }
     case 'hint': {
-      note(c, 'hint', `The learner opened hint ${a.shown} of ${a.total}, so they can now see it: ${clip(a.text, 500)}`);
+      tellBackend(
+        c,
+        `The learner has opened hint ${a.shown} of ${a.total}. Other hints may still be hidden.`,
+      );
+      note(
+        c,
+        'hint',
+        `The learner opened hint ${a.shown} of ${a.total}, so they can now see it: ${clip(a.text, 500)}`,
+      );
       c.hintsInCall++;
       if (c.hintsInCall === 1) c.passedAtFirstHint = c.passed;
       else if (c.passed <= c.passedAtFirstHint) {
@@ -809,7 +988,8 @@ function tick(host: VoiceHost, c: Call) {
   }
   // Idle means nobody spoke and the learner did nothing in the app: quiet coding keeps the call.
   if (now - Math.max(c.lastSpeech, c.lastActive) > IDLE_MS) return void end(host, c, 'idle');
-  if (c.saveBase.size && (now - c.lastSave >= SAVE_PAUSE_MS || now - c.saveSince >= SAVE_MAX_WAIT_MS)) flushSaves(c);
+  if (c.saveBase.size && (now - c.lastSave >= SAVE_PAUSE_MS || now - c.saveSince >= SAVE_MAX_WAIT_MS))
+    flushSaves(c);
   // A glance put off by a gap, or overtaken by an edit: once the gaps allow and typing has paused.
   if (
     c.lookAgain &&
@@ -834,11 +1014,23 @@ function tick(host: VoiceHost, c: Call) {
   // Stuck is the vaguest reason, so it never replaces a nudge that is already waiting.
   if (c.failing && !c.stuckNudged && !c.nudge && now - c.lastActive >= STUCK_MS) {
     c.stuckNudged = true;
-    queueNudge(c, 'stuck', "You've been on this one a few minutes and the tests still fail. Want a pointer on where to look?");
+    queueNudge(
+      c,
+      'stuck',
+      "You've been on this one a few minutes and the tests still fail. Want a pointer on where to look?",
+    );
   }
   const quiet =
-    now - c.lastUser >= SPEECH_QUIET_MS && now - c.lastMentor >= SPEECH_QUIET_MS && now - c.lastSave >= SAVE_QUIET_MS;
-  if (c.nudge && c.nudges && quiet && now - c.lastNudge >= NUDGE_GAP_MS && now - c.lastReaction >= NUDGE_AFTER_REACT_MS) {
+    now - c.lastUser >= SPEECH_QUIET_MS &&
+    now - c.lastMentor >= SPEECH_QUIET_MS &&
+    now - c.lastSave >= SAVE_QUIET_MS;
+  if (
+    c.nudge &&
+    c.nudges &&
+    quiet &&
+    now - c.lastNudge >= NUDGE_GAP_MS &&
+    now - c.lastReaction >= NUDGE_AFTER_REACT_MS
+  ) {
     c.sideband.send({ type: 'session.commentary.append', delegation_id: null, content: c.nudge.text });
     c.notes.push({ kind: 'nudge', why: c.nudge.why, at: now });
     dbg(c, `nudge ${c.nudge.why}`);
@@ -867,9 +1059,11 @@ function finish(host: VoiceHost, c: Call, reason: string) {
   const saved = c.parts
     .map((p, i) => ({
       item: p.item,
-      turns: finalTurns(c.turns.slice(p.from, c.parts[i + 1]?.from)).map(
-        (t): DisplayMessage => ({ role: t.role, text: t.text.trim(), voice: true }),
-      ),
+      turns: finalTurns(c.turns.slice(p.from, c.parts[i + 1]?.from)).map((t): DisplayMessage => ({
+        role: t.role,
+        text: t.text.trim(),
+        voice: true,
+      })),
     }))
     .filter((p) => p.turns.length);
   const last = saved
@@ -925,31 +1119,41 @@ function view(c: Call) {
 }
 
 export function mountVoice(app: Express, host: VoiceHost) {
-  onActivity((a) => {
-    for (const c of calls.values()) follow(host, c, a);
+  onActivity((a, desk) => {
+    for (const c of calls.values()) {
+      if (c.run.id !== activeRun().id) continue;
+      // Tabs can share one learning run. Only the document carrying the
+      // microphone navigates this call, including its detached panels.
+      if (c.desk && (a.type === 'open' || c.desk !== desk)) continue;
+      follow(host, c, a);
+    }
   });
 
   const fail = (res: import('express').Response, status: number, err: MentorError) =>
-    void res.status(status).json({ error: err.text, code: err.code, ...(err.vars ? { vars: err.vars } : {}) });
+    void res
+      .status(status)
+      .json({ error: err.text, code: err.code, ...(err.vars ? { vars: err.vars } : {}) });
 
   app.post('/api/mentor/voice/session', async (req, res) => {
-    const item = host.deps.curriculum().byKey.get(String(req.body?.itemKey ?? ''));
+    const item = findSubject(host.deps.curriculum(), String(req.body?.itemKey ?? ''));
     if (!item) return fail(res, 404, mentorError('openItem', 'Open a lesson or exercise first.'));
     const sdp = typeof req.body?.sdp === 'string' ? req.body.sdp : '';
-    if (!sdp.startsWith('v=0') || sdp.length > 50_000) return fail(res, 400, mentorError('badSdp', 'The browser sent a bad call offer.'));
+    if (!sdp.startsWith('v=0') || sdp.length > 50_000)
+      return fail(res, 400, mentorError('badSdp', 'The browser sent a bad call offer.'));
     const link = host.openai()?.voice;
     if (!link) return fail(res, 400, mentorError('noVoiceKey', 'Voice needs an OpenAI key.'));
     // One learner, one call: a call left behind by a reloaded or closed page is ended, not in the way.
-    for (const old of calls.values()) if (!old.ended) void end(host, old, 'replaced');
+    for (const old of calls.values()) if (!old.ended) void withRun(old.run, () => end(host, old, 'replaced'));
 
     const nudges = req.body?.nudges !== false;
     const backend = host.backendModel();
     const wanted = req.body?.effort === 'max' ? 'xhigh' : req.body?.effort;
     const effort: Effort = (EFFORTS as readonly string[]).includes(wanted) ? wanted : 'medium';
     const tools = delegationTools(item);
-    const context = startContext(host, item);
+    const lastView = viewNote(item, req.body?.activity);
+    const context = [startContext(host, item), lastView].filter(Boolean).join('\n\n');
     // The voice model gets no hints and no code: anything about the code goes through the backend.
-    const talkContext = startContext(host, item, true);
+    const talkContext = [startContext(host, item, true), lastView].filter(Boolean).join('\n\n');
     const session: LiveCreateParams['session'] = {
       model: VOICE_MODEL,
       instructions: VOICE_INSTRUCTIONS,
@@ -983,6 +1187,10 @@ export function mountVoice(app: Express, host: VoiceHost) {
       return fail(res, 502, openaiProvider.friendly(e, VOICE_MODEL));
     }
     const c: Call = {
+      run: activeRun(),
+      desk: typeof req.body?.desk === 'string' ? req.body.desk.slice(0, 80) : undefined,
+      focusSequence: 0,
+      askedHere: false,
       id,
       item,
       backend,
@@ -1004,7 +1212,7 @@ export function mountVoice(app: Express, host: VoiceHost) {
       capAt: SOFT_CAP_USD,
       asking: null,
       nudges,
-      files: item.kind === 'lesson' ? {} : { ...host.deps.taskFiles(item) },
+      files: item.kind === 'lesson' ? {} : { ...subjectFiles(host.deps, item) },
       saveBase: new Map(),
       saveSince: 0,
       started: Date.now(),
@@ -1033,19 +1241,20 @@ export function mountVoice(app: Express, host: VoiceHost) {
       hintsInCall: 0,
       passedAtFirstHint: 0,
       section: '',
+      lastView,
       nudge: null,
       lastNudge: 0,
       notes: [],
     };
     // Tests that already failed before the call count, so a stuck learner gets a nudge too.
-    const last = peekItem(item.key)?.lastResult;
+    const last = subjectProgress(item)?.lastResult;
     if (item.kind !== 'lesson' && last && last.passed < last.total) {
       c.failing = { name: 'an earlier submit' };
       c.passed = last.passed;
     }
     c.lookBase = { ...c.files };
     calls.set(id, c);
-    sideband.on('event', (ev) => onEvent(host, c, ev as { type: string }));
+    sideband.on('event', (ev) => withRun(c.run, () => onEvent(host, c, ev as { type: string })));
     sideband.on('error', (e) => {
       // Errors from OpenAI arrive here too; a socket failure is logged without its details.
       const text = scrub(e.error?.error?.message ?? e.message ?? 'sideband error');
@@ -1053,21 +1262,42 @@ export function mountVoice(app: Express, host: VoiceHost) {
       if (!c.error) c.error = mentorError('other', text);
     });
     sideband.on('close', () => {
-      if (!c.saved) finish(host, c, c.ended ?? 'connection_lost');
+      if (!c.saved) withRun(c.run, () => finish(host, c, c.ended ?? 'connection_lost'));
     });
     res.json({ id, sdp: created.transport.sdp, maxSeconds: MAX_SECONDS, backend, voiceModel: VOICE_MODEL });
   });
 
   app.get('/api/mentor/voice/session', (req, res) => {
-    const c = calls.get(String(req.query.id ?? ''));
+    const c = ownCall(String(req.query.id ?? ''));
     if (!c) return fail(res, 404, mentorError('noCall', 'No such call.'));
     res.json(view(c));
   });
 
-  /** What only the browser knows: the lesson section in view, and what the learner types. */
+  /** Browser activity describes visible controls. A view change never asks for a spoken turn. */
   app.post('/api/mentor/voice/event', (req, res) => {
-    const c = calls.get(String(req.body?.id ?? ''));
+    const c = ownCall(String(req.body?.id ?? ''));
     if (!c || c.ended) return fail(res, 404, mentorError('noCall', 'No such call.'));
+    if (req.body?.type === 'focus') {
+      const { itemKey, order } = req.body;
+      if (!Number.isSafeInteger(order) || order <= c.focusSequence) return void res.json({ ok: false });
+      const next = findSubject(host.deps.curriculum(), String(itemKey));
+      if (!next) return fail(res, 404, mentorError('openItem', 'Open a lesson or exercise first.'));
+      c.focusSequence = order;
+      follow(host, c, { type: 'open', item: next });
+      return void res.json({ ok: true });
+    }
+    if (req.body?.type === 'typed' && req.body.itemKey && req.body.itemKey !== c.item.key) {
+      return void res.json({ ok: false });
+    }
+    if (!c.asking && (req.body?.type === 'view' || req.body?.type === 'typed')) {
+      const latest = viewNote(c.item, req.body.activity);
+      if (latest && latest !== c.lastView) {
+        c.lastView = latest;
+        c.lastActive = Date.now();
+        note(c, 'view', latest);
+        tellBackend(c, latest);
+      }
+    }
     if (req.body?.type === 'typed') {
       const text = typeof req.body.text === 'string' ? req.body.text.trim().slice(0, MAX_TYPED) : '';
       // While the cost question is up the call isn't listening, so nothing would be said back.
@@ -1087,7 +1317,7 @@ export function mountVoice(app: Express, host: VoiceHost) {
   // Experiments only, with BLOCKFALL_MENTOR_VOICE_DEBUG=1: trigger server-side messages to the backend.
   if (DEBUG) {
     app.post('/api/mentor/voice/debug', async (req, res) => {
-      const c = calls.get(String(req.body?.id ?? ''));
+      const c = ownCall(String(req.body?.id ?? ''));
       if (!c || c.ended) return fail(res, 404, mentorError('noCall', 'No such call.'));
       const text = String(req.body?.text ?? '');
       if (req.body?.op === 'tell') tellBackend(c, text, 'exp_tell');
@@ -1101,15 +1331,20 @@ export function mountVoice(app: Express, host: VoiceHost) {
         } catch (e) {
           return fail(res, 502, mentorError('other', scrub((e as Error).message)));
         }
-      }
-      else if (req.body?.op === 'commentary') c.sideband.send({ type: 'session.commentary.append', delegation_id: null, content: text, event_id: 'exp_comm' });
+      } else if (req.body?.op === 'commentary')
+        c.sideband.send({
+          type: 'session.commentary.append',
+          delegation_id: null,
+          content: text,
+          event_id: 'exp_comm',
+        });
       dbg(c, `debug ${req.body?.op}`);
       res.json({ ok: true });
     });
   }
 
   app.post('/api/mentor/voice/nudges', (req, res) => {
-    const c = calls.get(String(req.body?.id ?? ''));
+    const c = ownCall(String(req.body?.id ?? ''));
     if (!c) return fail(res, 404, mentorError('noCall', 'No such call.'));
     c.nudges = req.body?.on === true;
     if (!c.nudges) c.nudge = null;
@@ -1118,7 +1353,7 @@ export function mountVoice(app: Express, host: VoiceHost) {
 
   /** "Keep going" past the soft cap: listen again, and ask next at the following step. */
   app.post('/api/mentor/voice/continue', (req, res) => {
-    const c = calls.get(String(req.body?.id ?? ''));
+    const c = ownCall(String(req.body?.id ?? ''));
     if (!c || c.ended) return fail(res, 404, mentorError('noCall', 'No such call.'));
     if (c.asking) {
       c.asking = null;
@@ -1130,7 +1365,7 @@ export function mountVoice(app: Express, host: VoiceHost) {
   });
 
   app.post('/api/mentor/voice/end', async (req, res) => {
-    const c = calls.get(String(req.body?.id ?? ''));
+    const c = ownCall(String(req.body?.id ?? ''));
     if (!c) return fail(res, 404, mentorError('noCall', 'No such call.'));
     await end(host, c, 'close_requested');
     res.json(view(c));

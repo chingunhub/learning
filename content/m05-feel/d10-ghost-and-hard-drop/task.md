@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Work out how far a piece can fall, draw a ghost where it will land, and drop it there with the space bar.
 focus: ['src/collision.js', 'src/render.js', 'src/game.js', 'src/input.js']
+parts:
+  - { title: "Measure the fall", file: src/collision.js, symbol: dropDistance }
+  - { title: "Paint the landing", file: src/render.js, symbol: drawGhost }
+  - { title: "Drop and lock", file: src/game.js, symbol: hardDrop }
+  - { title: "Connect Space", file: src/input.js, symbol: handleKey }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m05/l10-where-it-lands, m04/l9-hold]
@@ -87,6 +92,10 @@ Add it and export it.
 | `key` | Asks for |
 | --- | --- |
 | `' '` (one space: the space bar) | A hard drop |
+
+## Try it in play
+
+Before pressing Space, read the distance and point to the ghost. Can you give the preview a landing with distance zero? A hard drop must still lock there.
 
 ## Hints
 

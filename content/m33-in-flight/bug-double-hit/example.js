@@ -1,0 +1,10 @@
+import { receiver } from './src/feedback.js';
+
+const play = receiver();
+const heard = [];
+const sound = event => heard.push(event.id);
+play(3, [{id:1}, {id:2}], sound);
+play(3, [{id:2}, {id:3}], sound);
+play(4, [{id:1}], sound);
+play(3, [{id:4}], sound);
+console.log(heard);

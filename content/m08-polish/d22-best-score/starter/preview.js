@@ -1,7 +1,10 @@
 // The page behind the live preview: your finished game, with one addition for this drill.
 // Supplied and read-only.
-import { createStage } from '@blockfall/stage';
-import { CELL, COLS, ROWS } from './src/config.js';
+import { createStage, createShowcases } from '@blockfall/stage';
+import { createScoreStorage, watchGameOver } from './score-storage.js';
+import { createPiece } from './src/pieces.js';
+import { rotateRight } from './src/rotate.js';
+import { CELL, COLORS, COLS, ROWS } from './src/config.js';
 import * as bestFile from './src/best.js';
 import { BEST_KEY } from './src/config.js';
 import * as gameFile from './src/game.js';
@@ -20,21 +23,29 @@ const { ctx } = stage;
 
 // One object holds everything the game knows.
 const game = gameFile.createGame();
+stage.observe(() => game);
+const demos = createShowcases({
+  stage, step: STEP, game, rules: gameFile, createPiece, rotateRight, handleKey, colors: COLORS,
+});
 
-// The browser's storage, if it will let us have it. Some private windows refuse even to be asked.
-let storage;
-try {
-  storage = window.localStorage;
-} catch {
-  storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-}
+// This exercise deliberately tries a broken save. Its practice record survives a reload.
+const storage = createScoreStorage(() => window.localStorage, '.practice');
 let best = bestFile.loadBest(storage); // read once, when the page opens
 let newBest = false;
-let wasOver = false;
+const checkGameOver = watchGameOver(game, () => {
+  const result = bestFile.recordResult(storage, game);
+  if (result && result.best) {
+    best = result.best;
+    newBest = result.isNew === true;
+  }
+});
 
 // Time goes in through one door, and the picture is painted from the data.
 startLoop((dt) => {
   gameFile.update(game, dt);
+  checkGameOver();
+  demos.update(dt);
+  if (!game.over) newBest = false;
 
   render.drawGrid(ctx, game.grid);
   // During the entry delay the next piece is waiting at the top, and is not shown yet.
@@ -45,18 +56,6 @@ startLoop((dt) => {
   }
   if (render.drawClearing) render.drawClearing(ctx, game);
   if (render.drawOverlay) render.drawOverlay(ctx, game);
-  // The moment a game ends, and only then: compare it with the best on record.
-  const over = game.over === true;
-  if (over && !wasOver) {
-    const result = bestFile.recordResult(storage, game);
-    if (result && result.best) {
-      best = result.best;
-      newBest = result.isNew === true;
-    }
-  }
-  if (!over) newBest = false;
-  wasOver = over;
-
   drawPanel(ctx, game, best);
 
   stage.say(notReadyYet());
@@ -65,7 +64,9 @@ startLoop((dt) => {
 
 // Keys go in through the other door. Your game does its own repeating, so the keyboard's are dropped.
 stage.onKey((event) => {
-  if (!event.repeat) handleKey(game, event.key);
+  if (event.repeat) return;
+  handleKey(game, event.key);
+  checkGameOver();
 });
 window.addEventListener('keyup', (event) => releaseKey(game, event.key));
 // If the page loses the keyboard while a key is down, its keyup never arrives. Let go of everything.
@@ -75,78 +76,38 @@ window.addEventListener('blur', () => {
 
 // Under the well: the thing this drill adds, in numbers.
 function readOut() {
-  const keys = 'Enter starts. P pauses. ← → ↓ move, ↑ X Z turn' + (STEP >= 18 ? ', A turns half-way' : '') + ', C holds, Space drops.';
-  const show = (ms) => (ms === 0 ? 'instant' : `${ms} ms`);
-  if (STEP === 17) return `DAS ${show(game.repeatDelay)}   ARR ${show(game.repeatInterval)}   soft drop ${show(game.softDropInterval)}\n${keys}`;
-  if (STEP === 20) return `back-to-back ${game.backToBack === true ? 'ready' : 'no'}   combo ${game.combo}   spins ${game.spins}\n${keys}`;
-  if (STEP === 22) {
-    const record = best && Number.isFinite(best.score) ? `best ${best.score} points, ${best.lines} lines` : 'no best yet';
-    return `${record}${newBest ? '   A new best!' : ''}\n${keys}`;
+  const record = best && Number.isFinite(best.score) ? `Best ${best.score} pts · ${best.lines} lines` : 'No best yet';
+  return `${record}${newBest ? ' · New best!' : ''}\n${demos.message()}`;
+}
+
+stage.button('Forget the best', () => {
+  try {
+    storage.removeItem(BEST_KEY);
+  } catch {
+    // nothing to forget
   }
-  if (STEP === 21) {
-    const turn = { 0: 'none', 1: 'clockwise', '-1': 'counter-clockwise', 2: 'half' }[game.buffer?.turn ?? 0];
-    return `entry delay ${show(game.entryDelay)}   waiting: turn ${turn}, hold ${game.buffer?.hold ? 'yes' : 'no'}\n${keys}`;
+  best = bestFile.loadBest(storage);
+  newBest = false;
+});
+stage.button('Store garbage', () => {
+  // What a broken save looks like to your loader. Reload the preview afterwards: the game should still start.
+  try {
+    storage.setItem(BEST_KEY, 'this is not JSON {');
+  } catch {
+    // the storage refused
   }
-  return keys;
-}
+  best = bestFile.loadBest(storage);
+  newBest = false;
+});
 
-if (STEP === 22) {
-  stage.button('Forget the best', () => {
-    try {
-      storage.removeItem(BEST_KEY);
-    } catch {
-      // nothing to forget
-    }
-    best = bestFile.loadBest(storage);
-    newBest = false;
-  });
-  stage.button('Store garbage', () => {
-    // What a broken save looks like to your loader. Reload the preview afterwards: the game should still start.
-    try {
-      storage.setItem(BEST_KEY, 'this is not JSON {');
-    } catch {
-      // the storage refused
-    }
-    best = bestFile.loadBest(storage);
-    newBest = false;
-  });
-}
+// Fast-forward to a loss without touching the normal record.
+stage.button('End run', () => {
+  if (!game.started || game.over) return;
+  game.over = true;
+  checkGameOver();
+});
 
-if (STEP === 21) {
-  // A long delay makes buffering easy to feel: press a turn key or C while you wait.
-  const delays = [
-    ['No delay', 0],
-    ['Short', 100],
-    ['Long', 600],
-  ];
-  const buttons = delays.map(([name, ms]) =>
-    stage.button(name, () => {
-      game.entryDelay = ms;
-      for (const b of buttons) b.classList.toggle('on', b.textContent === name);
-    }),
-  );
-  buttons[1].classList.add('on');
-}
-
-if (STEP === 17) {
-  // Three sets of handling. The numbers are [DAS, ARR, soft drop], in milliseconds.
-  const presets = [
-    ['Calm', 170, 50, 50],
-    ['Quick', 110, 20, 20],
-    ['Instant', 100, 0, 0],
-  ];
-  const buttons = presets.map(([name, das, arr, soft]) =>
-    stage.button(name, () => {
-      game.repeatDelay = das;
-      game.repeatInterval = arr;
-      game.softDropInterval = soft;
-      for (const b of buttons) b.classList.toggle('on', b.textContent === name);
-    }),
-  );
-  buttons[0].classList.add('on');
-}
-
-// ---------------------------------------------------------------------------------------------
+// ------
 // Only for while you are writing this drill: say which part is still missing.
 function notReadyYet() {
   const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
@@ -169,5 +130,8 @@ function notReadyYet() {
     if (game.entryTimer === undefined || !isNumber(game.entryDelay)) return 'createGame() needs two new fields:\nentryTimer and entryDelay.';
     if (!game.buffer || typeof game.buffer !== 'object') return 'createGame() needs a new field:\nbuffer: { turn: 0, hold: false }.';
   }
+  if (!best || !Number.isInteger(best.score) || !Number.isInteger(best.lines))
+    return 'loadBest should always return { score, lines }, even when there is no record.';
+  if (typeof bestFile.recordResult !== 'function') return 'Add recordResult(storage, game) in src/best.js.';
   return '';
 }

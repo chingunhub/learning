@@ -1,0 +1,21 @@
+{
+  "title": "Readable motion",
+  "stage": 4,
+  "part": "Part II · Motion",
+  "summary": "Build pressure in a chain, throw real fragments and paint neighbouring cells as connected soap bubbles.",
+  "items": [
+    "l5-pressure",
+    "d5-pressure",
+    "l6-shards",
+    "d6-shards",
+    "l7-corners",
+    "d7-corners",
+    "l8-film",
+    "d8-film",
+    "l9-iridescence",
+    "d9-iridescence",
+    "l10-weather",
+    "d10-weather"
+  ],
+  "hunt": "bug-half-bubble"
+}

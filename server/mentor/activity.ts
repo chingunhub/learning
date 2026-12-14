@@ -12,17 +12,18 @@ export type Activity =
   | { type: 'hint'; item: Item; shown: number; total: number; text: string }
   | { type: 'solution'; item: Item };
 
-const listeners = new Set<(a: Activity) => void>();
+type Listener=(a:Activity,desk?:string)=>void;
+const listeners = new Set<Listener>();
 
-export function onActivity(fn: (a: Activity) => void) {
+export function onActivity(fn: Listener) {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 }
 
-export function emitActivity(a: Activity) {
+export function emitActivity(a: Activity,desk?:string) {
   for (const fn of listeners) {
     try {
-      fn(a);
+      fn(a,desk);
     } catch (e) {
       console.warn('[mentor] activity listener failed:', (e as Error).message);
     }

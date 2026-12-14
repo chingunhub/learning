@@ -5,6 +5,14 @@ workspace: blockfall
 env: node
 summary: Find full rows without removing them, hold a short beat before they go, and flash them while it lasts.
 focus: ['src/grid.js', 'src/game.js', 'src/render.js']
+parts:
+  - { title: "Find complete rows", file: src/grid.js, symbol: fullRows }
+  - { title: "Start a clear timer", file: src/game.js, symbol: createGame }
+  - { title: "Name the clearing state", file: src/game.js, symbol: gameState }
+  - { title: "Begin the flash", file: src/game.js, symbol: landPiece }
+  - { title: "Finish on time", file: src/game.js, symbol: update }
+  - { title: "Keep the board visible", file: src/render.js, symbol: drawOverlay }
+  - { title: "Draw the flash", file: src/render.js, symbol: drawClearing }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m08/l19-a-beat, m08/l18-half-turn]
@@ -95,6 +103,10 @@ Add it and export it.
 | Otherwise | For each row in `game.clearing.rows`: a rectangle `FLASH` in colour, across the whole width of the well and one cell high |
 | How solid | `ctx.globalAlpha` is `1 - progress`, where progress is `game.clearing.timer / game.clearDelay` |
 | Afterwards | `ctx.globalAlpha` is `1` again |
+
+## Try it in play
+
+Open **Lab**. Turn on **Auto finish** and choose **Quad**. Both the setup and the Space press run through your game. Advance the recording frame by frame. Watch the score and row count on either side of the flash. This becomes your baseline for the instant clears in Game feel studio.
 
 ## Hints
 

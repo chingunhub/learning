@@ -29,16 +29,19 @@ Take four squares and join them edge to edge. There are exactly seven ways to do
 
 You already know how to store a grid of cells: an array of rows. A shape is the same idea, only tiny, and it holds `1` for "there's a block here" and `0` for "nothing here".
 
-```js
+```js trace
 const T = [
   [0, 1, 0],
   [1, 1, 1],
   [0, 0, 0],
 ];
 
-T[0][1]; // 1: top row, middle. That's the bump of the T.
-T[0][0]; // 0: nothing in the top-left corner.
+const bump = T[0][1];
+const corner = T[0][0];
+console.log(bump, corner);
 ```
+
+Try moving the 1 in the first row one place to the right. Before running it again, name the two cells the code will read. Which one changed?
 
 A grid of numbers like this is called a **matrix**. That word will come back when you rotate pieces, because rotating a piece is nothing more than rearranging this matrix.
 
@@ -90,7 +93,7 @@ Moving a piece never touches its shape. It only changes `row` and `col`.
 
 Here is the one piece of grid maths that the whole game leans on. A block at `shape[r][c]` covers this cell of the well:
 
-| | In the matrix | Add | In the well |
+| Axis | In the matrix | Add | In the well |
 | --- | --- | --- | --- |
 | Row | `r` | `piece.row` | `piece.row + r` |
 | Column | `c` | `piece.col` | `piece.col + c` |
@@ -120,6 +123,12 @@ Q: A piece is at `row: 5, col: 2`. Its matrix has a `1` at `shape[1][2]`. Which 
 - [x] Row 6, column 4
 - [ ] Row 1, column 2
 > Rows add to rows and columns to columns: `5 + 1 = 6` and `2 + 2 = 4`. The first option added them crosswise, and the third forgot the piece's position.
+```
+
+Try sending a **zero** outside this little well. Then slide the same piece until a **one** crosses the edge. Which coordinates would you still include in the list?
+
+```viz coordinates
+{}
 ```
 
 ## Drawing a piece

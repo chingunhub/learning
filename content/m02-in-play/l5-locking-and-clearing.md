@@ -11,7 +11,7 @@ Each of the three is a few lines, and each one uses something you already built.
 
 Up to now the game has kept two separate things, and drawn one on top of the other:
 
-| | The piece in play | The well |
+| Question | The piece in play | The well |
 | --- | --- | --- |
 | Stored as | One object: `shape`, `color`, `row`, `col` | The grid: a colour or `null` in every cell |
 | Can it move? | Yes, by changing `row` and `col` | No. A cell just holds what it holds |
@@ -71,11 +71,15 @@ Q: A piece is resting on the floor. The player presses left, and there is a wall
 
 A row is full when none of its cells is `null`. Arrays have a method that asks exactly that kind of question:
 
-```js
+```js trace
 const row = ['#f2a65a', '#7bd389', null, '#5aa9e6'];
 
-row.every((cell) => cell !== null); // false: one cell is still empty
+const full = row.every((cell) => cell !== null);
+
+console.log(full);
 ```
+
+Watch how many times JavaScript calls the little function inside `every`. Does the last cell get a turn? Replace `null` with another colour and run it again.
 
 `every` calls your function on each item and answers `true` only if it was true for **all** of them. One `null` anywhere and the row is not full.
 
@@ -142,6 +146,12 @@ Q: You clear row 10. Which rows of the grid now sit at a different index than be
 > The rows below the cleared one don't move at all. The rows above it each slide down one index, and the new empty row becomes row 0.
 ```
 
+Try to catch that off-by-one bug in motion. First test two neighbouring rows. Could a test with a row between them give you a false sense of security?
+
+```viz pack
+{}
+```
+
 ## Count them
 
 The function that clears rows should say **how many** it cleared. The game keeps a running total of lines, and later the score will depend on whether a piece cleared one row or four at once.
@@ -202,3 +212,26 @@ Q: A piece lands and fills the last hole in the bottom row. Why does clearing ha
 ```
 
 Next you'll write all of it: lock, clear, count, spawn and the game-over flag. After this drill you have a game you can actually lose.
+
+```checkpoint
+Q: The first column of a shape is all zeroes. Its box begins in column −1. The occupied cells fit in the empty well. Why should that move work?
+L: m02/l4-movement-and-collision
+- [x] Only occupied cells have to fit
+- [ ] Negative array indices wrap to the far wall
+- [ ] The browser clips the picture at the edge
+> An empty margin has no blocks that can hit a wall. Test the four occupied cells.
+---
+Q: You walk from the floor upwards. Removing a full row and adding an empty row at the top brings another full row to the same index. Where should you look next?
+L: m02/l5-locking-and-clearing
+- [x] At that same index
+- [ ] One row nearer the top
+- [ ] One row nearer the floor
+> A new row has just arrived at the index you checked. Moving the index straight away skips a possible clear.
+---
+Q: A new piece overlaps a cell that is about to vanish in a clear. Which order lets the player survive?
+L: m02/l5-locking-and-clearing
+- [x] Lock, remove full rows, then test the new piece
+- [ ] Lock, test the new piece, then remove rows
+- [ ] Test the new piece against the falling one before locking
+> A blocked spawn is a question about the board the next piece actually inherits.
+```

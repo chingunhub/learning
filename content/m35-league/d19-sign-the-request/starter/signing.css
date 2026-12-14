@@ -1,0 +1,91 @@
+#extras {
+  text-align: center;
+}
+.net-panel {
+  width: min(calc(100vw - 22px), 445px);
+  padding: 17px;
+  max-height: calc(100dvh - 24px);
+  border-radius: 18px;
+  border: 1px solid #97c2ff47;
+  background: #0e1b38;
+  color: #e9f0ff;
+  overflow: auto;
+  font:
+    14px/1.42 system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+.net-panel::backdrop {
+  background: #030b1cc2;
+}
+.net-panel > header,
+.net-panel .panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.net-panel > header strong {
+  font-size: 19px;
+}
+.net-panel p,
+#proof-result {
+  font-size: 13px;
+  color: #c3d3ed;
+  text-wrap: pretty;
+}
+.net-panel .panel-actions {
+  justify-content: center;
+  margin-top: 10px;
+}
+.net-panel .primary {
+  color: #0b2132;
+  background: #8befd5;
+  border-color: #8befd5;
+}
+#proof-result {
+  display: block;
+  min-height: 42px;
+  margin-top: 12px;
+  text-align: center;
+}
+#proof-result[data-ok='true'] {
+  color: #87f6c4;
+}
+#proof-result[data-ok='false'] {
+  color: #ffb6a0;
+}
+#pass-card {
+  padding: 13px;
+  border-radius: 11px;
+  font-size: 13px;
+  background: #0b132a;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: center;
+  color: #b9ceee;
+}
+#pass-card b {
+  font-size: 15px;
+  color: #f0f5ff;
+}
+#pass-card canvas {
+  width: 100%;
+  height: 24px;
+}
+@media (max-width: 430px) {
+  .net-panel {
+    padding: 12px;
+  }
+  .net-panel button,
+  .net-panel input,
+  .net-panel select {
+    font-size: 12px;
+  }
+  #pass-card {
+    gap: 8px;
+    padding: 10px;
+  }
+}

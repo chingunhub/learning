@@ -85,6 +85,25 @@ The piece is wedged only if **all three** candidates collide. In JavaScript, `a 
 }
 ```
 
+Imagine you paused just before locking. Probe the three moves, then change the history while keeping the pose fixed. These are inputs to the check. You can try them without having to play the route yourself.
+
+```viz wedge
+{}
+```
+
+How many questions do we actually ask? JavaScript can decide the result of `&&` as soon as one answer is false. Guess the last direction printed here.
+
+```js trace
+const blocked = { left: true, right: false, up: true };
+function check(direction) {
+  console.log(direction);
+  return blocked[direction];
+}
+const stuck = check('left') && check('right') && check('up');
+```
+
+Make the right side solid and try again. Notice when JavaScript finally has to ask about the ceiling.
+
 ## Ask before you lock
 
 There's a trap in the order of things. `landPiece` starts by locking the piece into the grid. If you ask "is it wedged?" **after** that, the answer is always yes: the piece's own cells are now blocks, and any candidate one cell over runs straight into them.
@@ -132,3 +151,26 @@ Q: A spin clears 2 rows, as the first clear of a streak. With `LINE_POINTS[2]` a
 ```
 
 Next you'll write the wedged check, remember the last action, and score spins. The preview has a button that builds the slot from the picture above, with a T ready to spin into it.
+
+```checkpoint
+Q: Clear two rows, then one, then none, then four. What's the combo bonus on that final landing at level one?
+L: m06/l13-scoring
+- [x] Zero
+- [ ] 50
+- [ ] 150
+> The quiet placement ended the streak. Four rows are one fresh scoring landing.
+---
+Q: The last successful action was a turn. You push against a wall, fail, and the piece locks. Is the turn still eligible for the spin check?
+L: m06/l14-spins
+- [x] Yes, the blocked push changed nothing
+- [ ] No, pressing any key clears the flag
+- [ ] Only if a row vanished on the previous turn
+> The flag tracks successful movement. The game must still check whether the piece is wedged.
+---
+Q: Why does testing for a spin **after** copying the piece into the grid produce false positives?
+L: m06/l14-spins
+- [x] The piece can collide with its own newly written blocks
+- [ ] The score table has no entry for zero
+- [ ] The next queue has already been shuffled
+> Ask the movement questions on the original grid, while it only contains the obstacles the piece really faced.
+```

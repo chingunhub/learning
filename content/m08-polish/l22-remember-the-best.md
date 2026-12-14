@@ -37,10 +37,14 @@ localStorage.getItem('best'); // '[object Object]'   the data is gone
 
 So you do the turning yourself, with a format made for it. **JSON** is a way of writing data as text, and JavaScript has both directions built in:
 
-```js
+```js trace
 const text = JSON.stringify({ score: 1200, lines: 14 }); // '{"score":1200,"lines":14}'
 const data = JSON.parse(text);                           // { score: 1200, lines: 14 }
+data.score += 50;
+console.log(text, data.score);
 ```
+
+The saved text is a snapshot. Change a value on the parsed object and check the text again. What would you have to write back?
 
 `stringify` on the way in, `parse` on the way out. What comes back is a **new** object with the same contents.
 
@@ -103,6 +107,12 @@ Saving a best score is a nicety. It must never be the reason a game breaks. So t
 saveBest(storage, best); // true if it was saved, false if the browser refused
 ```
 
+Edit the sample or simulate a failed read. The text stays inside this example. Your actual record is safe.
+
+```viz store
+{}
+```
+
 ## Pass the cupboard in
 
 Look at that last line. The cupboard is a **parameter**. Your functions don't reach for `localStorage` themselves; they're handed a storage and use whatever they're given.
@@ -147,3 +157,26 @@ Q: Why should `landPiece`, which knows the game has just ended, not save the bes
 ```
 
 Next you'll write the loader, the saver and the small function that joins them. The preview shows your best score in the side panel, and keeps it when you reload.
+
+```checkpoint
+Q: Instant horizontal movement uses a repeat interval of zero. What could go wrong with `while (timer >= interval) timer -= interval`?
+L: m08/l17-handling
+- [x] Time never decreases, so the loop can run forever
+- [ ] It moves exactly one square
+- [ ] JavaScript silently changes the interval to 1
+> Handle instant movement separately. Bound it by the wall or the first blocked step.
+---
+Q: The player clears four, locks a piece without clearing, then clears four again. What bonus can survive the middle lock?
+L: m08/l20-bigger-rewards
+- [x] Back-to-back
+- [ ] The consecutive-clear combo
+- [ ] Both
+> A quiet lock ends a combo. It doesn't replace the last clear, which is what the difficult-clear chain remembers.
+---
+Q: A hold and a turn were requested during the entry delay. The pocket is full. What should the turn affect?
+L: m08/l21-between-pieces
+- [x] The piece coming out of hold
+- [ ] The piece going into hold
+- [ ] Every piece until the next clear
+> Spend hold first, then the buffered turn. Consume both requests once.
+```

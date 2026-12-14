@@ -61,12 +61,16 @@ The delay is there so that a quick tap moves exactly one column. Without it, eve
 
 So the timer fills, and at 170 ms the first repeat fires. After that the piece should step every 50 ms, not every 170. One timer can do both, with a small trick in what you **subtract**:
 
-```js
+```js trace
+const game = { moveTimer: 140, repeatDelay: 170, repeatInterval: 50 };
+const dt = 98;
+let repeats = 0;
 game.moveTimer += dt;
 while (game.moveTimer >= game.repeatDelay) {
-  game.moveTimer -= game.repeatInterval; // take off the interval, not the delay
-  // move one column in the held direction
+  game.moveTimer -= game.repeatInterval;
+  repeats++;
 }
+console.log(repeats, game.moveTimer);
 ```
 
 Follow it through with a delay of 170 and an interval of 50:
@@ -86,6 +90,12 @@ Q: The delay is 170 ms and the interval is 50 ms. The player holds left for 300 
 - [ ] 3
 - [x] 4
 > One at once, on the press. Then repeats at 170, 220 and 270 ms. The next would have been at 320 ms, after the key came up.
+```
+
+Change one dial while keeping the other still. The first tick is the press. Each mark after it is a repeat request. The square stands for the piece.
+
+```viz repeat
+{}
 ```
 
 ## Which direction wins?
@@ -146,3 +156,26 @@ Q: Your repeat logic lives in `update`, and the preview ignores the keyboard's o
 ```
 
 Next you'll add the held direction, the repeat timer and the soft drop flag. The preview has buttons to try a sluggish feel and a snappy one, so you can find the timing you like.
+
+```checkpoint
+Q: The guide shows a landing. After drawing it, the actual piece suddenly teleports there. What would you inspect first?
+L: m05/l10-where-it-lands
+- [x] Whether the search changed the live piece
+- [ ] The canvas colour of the ghost
+- [ ] The length of the next queue
+> A search can slide a copy down the well. Only a real drop should commit the result.
+---
+Q: There is one lock reset left. A turn fails and then a slide succeeds while the piece rests on the floor. Which action spends the reset?
+L: m05/l11-lock-delay
+- [x] The slide
+- [ ] The attempted turn
+- [ ] Both actions
+> The reset rewards a change to a resting piece. A refused turn leaves it alone.
+---
+Q: Press left, press right while left is held, then release left. Which direction should the game's repeat timer still serve?
+L: m05/l12-held-keys
+- [x] Right
+- [ ] Left
+- [ ] Neither
+> The most recent direction wins in this chapter. Releasing the older key must leave it alone.
+```

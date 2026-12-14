@@ -1,0 +1,17 @@
+{
+  "title": "Play a live CPU duel",
+  "stage": 6,
+  "part": "Part IV · Real time",
+  "summary": "Give each rival its own pace and sense of danger. Take the controls back in the middle of a match.",
+  "items": [
+    "l13-interrupt",
+    "d13-interrupt",
+    "l14-rhythm",
+    "d14-rhythm",
+    "l15-take-over",
+    "d15-take-over",
+    "l16-live-duel",
+    "d16-live-duel"
+  ],
+  "hunt": "bug-sticky-pilot"
+}

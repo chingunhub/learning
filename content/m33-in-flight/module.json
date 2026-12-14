@@ -1,0 +1,19 @@
+{
+  "title": "Play through the delay",
+  "stage": 7,
+  "part": "Part III · Live play",
+  "summary": "Move before the reply arrives. Reconcile with the authoritative board, catch duplicates and give spectators a fair view.",
+  "items": [
+    "l10-duel",
+    "d10-duel",
+    "l11-waiting-for-a-reply",
+    "d11-waiting-for-a-reply",
+    "l12-prediction",
+    "d12-prediction",
+    "l13-heard-it-once",
+    "d13-heard-it-once",
+    "l14-spectators",
+    "d14-spectators"
+  ],
+  "hunt": "bug-double-hit"
+}

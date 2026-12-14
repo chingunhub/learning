@@ -35,6 +35,12 @@ const at = (game) => ({ row: game.piece.row, col: game.piece.col });
 
 // ---------- collides ----------
 
+test('the floor follows the grid, even in a six-row well', () => {
+  const grid = emptyGrid().slice(0, 6);
+  expect(collision.collides(grid, piece(T, 4, 3))).toBe(false);
+  expect(collision.collides(grid, piece(T, 5, 3))).toBe(true);
+}, { hint: 'How many rows are in the grid you were given? Check the floor before looking up a cell.' });
+
 test('a piece in open space does not collide', () => {
   expect(collision.collides(emptyGrid(), piece(T, 5, 3))).toBe(false);
 }, { hint: 'When none of the piece\'s cells is a problem, collides returns false: the value false, not nothing.' });

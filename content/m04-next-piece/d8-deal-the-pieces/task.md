@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Write a fair shuffle, keep a queue of upcoming pieces topped up with bags, and deal every piece of your game from it.
 focus: ['src/bag.js', 'src/game.js']
+parts:
+  - { title: "Shuffle a bag", file: src/bag.js, symbol: shuffle }
+  - { title: "Refill the queue", file: src/bag.js, symbol: fillQueue }
+  - { title: "Deal a piece", file: src/bag.js, symbol: takeNext }
+  - { title: "Start with a queue", file: src/game.js, symbol: createGame }
+  - { title: "Deal after landing", file: src/game.js, symbol: landPiece }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m04/l8-bag-and-queue, m03/l7-kicks]
@@ -100,6 +106,10 @@ greet('Ada'); // 'Hello, Ada'
 ### 5. `landPiece` deals from the queue
 
 The new piece is `createPiece` of a letter from `takeNext`, with the game's own queue and random. `randomType` isn't used any more: take its import out.
+
+## Try it in play
+
+Choose **Same game again** twice and compare the first five previews. If just the first letter agrees, check every place that consumes randomness. A single extra draw shifts all the later bags.
 
 ## Hints
 

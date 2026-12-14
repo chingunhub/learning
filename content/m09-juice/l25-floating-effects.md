@@ -10,7 +10,7 @@ Your game now knows what to call a landing. This step puts the words on screen, 
 A call-out that floats up and fades looks like motion. In code it's almost nothing: a small object that knows **how old it is** and **how long it lives**.
 
 ```js
-{ kind: 'text', text: 'T-SPIN DOUBLE', x: 150, y: 480, age: 0, life: 1200 }
+{ kind: 'text', text: 'T-SPIN DOUBLE', x: 150, y: -10, age: 0, life: 1200 }
 ```
 
 Two functions look after a list of these, and you've met both jobs before:
@@ -51,11 +51,17 @@ Because position and fade are worked out fresh each frame **from the age**, the 
 
 Move something at a steady speed and it looks mechanical. Things in the real world set off quickly and settle, or start slowly and gather pace. Changing the *shape* of a movement like that is called **easing**, and it's one small function applied to the progress:
 
-```js
+```js trace
 function easeOut(p) {
   return 1 - (1 - p) * (1 - p);
 }
+
+for (const progress of [0, 0.25, 0.5, 1]) {
+  console.log(progress, easeOut(progress));
+}
 ```
+
+At half life, how much of the distance has the text already covered? Compare that with the fraction of its opacity it has lost.
 
 | `progress` | Steady | Eased |
 | --- | --- | --- |
@@ -82,13 +88,19 @@ Q: With `easeOut`, how far has a call-out risen when a quarter of its life has p
 > `1 - (1 - 0.25) × (1 - 0.25)` is `1 - 0.5625`, about 0.44. It covers almost half the distance in the first quarter of the time, which is what "fast, then gentle" means.
 ```
 
+Scrub the two pieces through their 900 ms life. The dots mark equal steps in time. Both rise the same 48 pixels by the end. What changes halfway?
+
+```viz rise
+{}
+```
+
 ## Effects are not rules
 
 Where does the list of effects live? Not in `game`.
 
 A floating call-out changes nothing about the game. It can't be collided with, it doesn't score, and if it were deleted mid-flight the game would carry on exactly the same. Things like that don't belong with the rules. They get an object of their own, `fx`, which the edge of the program owns:
 
-| | `game` | `fx` |
+| Question | `game` | `fx` |
 | --- | --- | --- |
 | Holds | The well, the piece, the score | Call-outs and floating pieces in flight |
 | Changed by | The rules | `addLandingFx` and `updateFx` |
@@ -109,13 +121,26 @@ That's the pay-off for the notes. The rules never heard of an effect, and the ef
 | The note says | The effect |
 | --- | --- |
 | A spin, mini or full | A half-size copy of the piece, in its own colour, floating up from where it locked |
-| Anything `describeLanding` has a line for | That line of text, floating up. Several lines stack downwards, so they don't sit on top of each other |
+| A perfect clear | The words **PERFECT CLEAR** |
+| Other landings with a name | The first line of `describeLanding` |
+
+### Give words their own space
+
+A spin double might arrive with three other facts. Four lines rising out of the stack hide the exact cells the player needs to read. Another clear half a second later makes the two lists run into each other.
+
+The event still has every fact. Give the headline a strip **above** row zero. A negative `y` makes sense there because the drawing code moves the origin down before calling you. The next drill will give the counters their own space too.
+
+Think about what should survive a second landing.
+
+- A new named clear should replace just the earlier text. Use the same `filter` idea you used for expired effects, this time checking `kind`.
+- A quiet landing has nothing new to say. Let the old caption finish fading.
+- A copy of a spinning piece can keep flying while the next headline starts.
 
 The floating piece is why the note carries the piece's `shape` and `color`. By the time the effect is drawn, the piece itself is long gone into the grid.
 
 ## Drawing order, and the pen
 
-Effects are painted late: after the well and the pieces, so they float in front, and before the pause overlay, so a pause still covers them.
+Effects are painted late: after the well and the pieces, so they float in front, and before the pause overlay, so a pause still covers the well.
 
 And one more time, because it bites everyone: `drawFx` changes `globalAlpha` for every single effect. When it's finished, it puts it back to `1`.
 

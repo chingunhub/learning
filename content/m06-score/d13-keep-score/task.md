@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Write the sums for a line clear, give the game a score and a combo counter, and pay out for hard drops.
 focus: ['src/score.js', 'src/game.js']
+parts:
+  - { title: "Price a clear", file: src/score.js, symbol: clearScore }
+  - { title: "Track the score", file: src/game.js, symbol: createGame }
+  - { title: "Add clear points", file: src/game.js, symbol: landPiece }
+  - { title: "Pay for distance", file: src/game.js, symbol: hardDrop }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m06/l13-scoring, m05/l12-held-keys]
@@ -67,6 +72,10 @@ You already have the number of rows cleared there, to add to `game.lines`.
 | A hard drop of 0 rows | No points |
 
 Only a hard drop pays this. Gravity, the down key and soft drop earn nothing.
+
+## Try it in play
+
+Pin your scoring code in **Lab**. Compare two landings from the same recording. Change only where you increment the combo and check the first bonus. The first clear should never pay for a streak you haven’t built yet.
 
 ## Hints
 

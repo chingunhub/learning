@@ -1,7 +1,16 @@
-// The AI mentor's chat drawer. The learner brings an Anthropic or OpenAI key. See docs/mentor/PLAN.md.
+import { DraftSketch, StudentMessage } from './MentorSketch';
+import { MentorLibrary, type MentorDraft } from './MentorLibrary';
+import { deskId, runUrl } from '../learningRun';
+import { useProtectWork } from '../unloadGuard';
+// This component owns a single conversation and media session across all window layouts.
+import { createPortal } from 'react-dom';
+import { flushEditors } from '../router';
+import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import { hasString, t, type StringKey } from '../i18n';
-import { Markdown } from './Markdown';
+import { Markdown, SourceLinks } from './Markdown';
+import { readView, mentorLinks } from './learnerView';
+import { usePreference, isBoolean } from './preferences';
 import { addDelta, cleanSpeech, type SpokenTurn } from '../../../shared/transcript';
 
 type ProviderId = 'anthropic' | 'openai';
@@ -126,9 +135,17 @@ const KEY_PAGES: Record<ProviderId, string> = {
   openai: 'platform.openai.com',
 };
 
-const STARTERS: Record<'task' | 'lesson', StringKey[]> = {
-  task: ['mentor.starter.task1', 'mentor.starter.task2', 'mentor.starter.task3'],
-  lesson: ['mentor.starter.lesson1', 'mentor.starter.lesson2', 'mentor.starter.lesson3'],
+const STARTERS: Record<'task' | 'lesson', [StringKey, StringKey][]> = {
+  task: [
+    ['mentor.starter.task1', 'mentor.prompt.task1'],
+    ['mentor.starter.task2', 'mentor.prompt.task2'],
+    ['mentor.starter.task3', 'mentor.prompt.task3'],
+  ],
+  lesson: [
+    ['mentor.starter.lesson1', 'mentor.prompt.lesson1'],
+    ['mentor.starter.lesson2', 'mentor.prompt.lesson2'],
+    ['mentor.starter.lesson3', 'mentor.prompt.lesson3'],
+  ],
 };
 
 const effortHelp = (e: string) =>
@@ -148,19 +165,31 @@ function errorText(e: ServerError, fallback = '') {
 }
 
 async function json<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(runUrl(url), {
     ...init,
     headers: init?.body ? { 'content-type': 'application/json' } : undefined,
   });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(errorText(body, `HTTP ${res.status}`));
-  return body as T;
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(errorText(body ?? {}, `HTTP ${res.status}`));
+  }
+  // A connection can close after HTTP 200 and before the body arrives.
+  // Never substitute a successful empty status or thread for a failed read.
+  return res.json().catch(() => {
+    throw new Error('The mentor response was incomplete. Try again.');
+  });
 }
 
 type KeyAdded = ProviderStatus & { model: string; warning?: ServerError };
 
 const money = (n?: number | null) =>
-  n === null ? t('mentor.costUnknown') : n === undefined ? '' : n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`;
+  n === null
+    ? t('mentor.costUnknown')
+    : n === undefined
+      ? ''
+      : n < 0.01
+        ? `$${n.toFixed(4)}`
+        : `$${n.toFixed(3)}`;
 
 const stored = (name: string) => {
   try {
@@ -219,6 +248,7 @@ function KeyForm({
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
+  useProtectWork(checking || key.length > 0, 'Unfinished key entry will be discarded.');
   const p = status.providers.find((x) => x.id === provider)!;
   const canRemember = status.keystore.kind !== 'none';
 
@@ -366,8 +396,90 @@ function Settings({
   );
 }
 
-export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClose: () => void }) {
+export type TutorActivity = 'idle' | 'working' | 'connecting' | 'live';
+
+interface PanelProps {
+  item: MentorItem | null;
+  visible: boolean;
+  detached: boolean;
+  question?: { text: string };
+  onActivity: (activity: TutorActivity) => void;
+  onAttention: (ask: boolean) => void;
+  onOpen: () => void;
+}
+
+function ContextBar({
+  item,
+  enabled,
+  toggle,
+}: {
+  item: MentorItem;
+  enabled: boolean;
+  toggle: (on: boolean) => void;
+}) {
+  const [show, open] = useState(false);
+  const [data, update] = useState<ReturnType<typeof readView>>();
+  useEffect(() => {
+    if (!show) return;
+    const inspect = () => update(readView(item.key));
+    inspect();
+    const interval = setInterval(inspect, 1200);
+    return () => clearInterval(interval);
+  }, [item.key, show]);
+  return (
+    <>
+      <div className="mentor-about">
+        <span title={item.label}>{item.label}</span>
+        <button
+          type="button"
+          onClick={() => open(!show)}
+          aria-expanded={show}
+          title="What can the mentor see?"
+        >
+          Context <Icon name={show ? 'up' : 'down'} size={13} />
+        </button>
+      </div>
+      {show && (
+        <section className="mentor-context">
+          <label>
+            <input type="checkbox" checked={enabled} onChange={(e) => toggle(e.currentTarget.checked)} />{' '}
+            Include activity details
+          </label>
+          <p>
+            Questions already include the lesson or drill, its files and progress. This adds your current view
+            when you send a message or join a call. Calls also follow changes as you work.
+          </p>
+          {enabled && data?.key === item.key && (
+            <dl>
+              {Object.entries(data)
+                .filter(([name]) => name !== 'key')
+                .map(([name, value]) => (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+            </dl>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+export function MentorPanel({
+  item: current,
+  visible,
+  detached,
+  question,
+  onActivity,
+  onAttention,
+  onOpen,
+}: PanelProps) {
   const [status, setStatus] = useState<Status | null>(null);
+  const [share, setShare] = usePreference('blockfall-mentor-activity', true, isBoolean);
+  const attachView = (key: string) =>
+    share ? readView(key, false, logRef.current?.ownerDocument) : undefined;
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<'chat' | 'settings'>('chat');
   /** Showing the key form for this provider. */
@@ -378,7 +490,9 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   const [lastItem, setLastItem] = useState<string | null>(null);
   /** provider|scope of the thread on screen. */
   const [loaded, setLoaded] = useState('');
-  const [draft, setDraft] = useState('');
+  // Keep unsent questions local to this window and the project they belong to.
+  const [drafts, setDrafts] = useState<Record<string, MentorDraft>>({});
+  const input = useRef<HTMLTextAreaElement>(null);
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [efforts, setEfforts] = useState<Record<string, string | null>>(() => ({
@@ -388,13 +502,72 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [call, setCall] = useState<Call | null>(null);
-  const rtc = useRef<{ pc: RTCPeerConnection; stream: MediaStream; audio: HTMLAudioElement; id?: string } | null>(null);
+  const rtc = useRef<{
+    pc: RTCPeerConnection;
+    stream: MediaStream;
+    audio: HTMLAudioElement;
+    id?: string;
+  } | null>(null);
   const inCall = !!call && call.phase !== 'ended';
   /** The Nudges switch: on, the mentor may speak up when the learner seems stuck. */
   const [nudgesOn, setNudgesOn] = useState(() => stored('forge-mentor-nudges') !== 'off');
   const locked = busy || inCall;
+  useProtectWork(inCall, 'The mentor call will end.');
+  useProtectWork(busy, 'The mentor reply will stop.');
+  useProtectWork(
+    Object.values(drafts).some(({ text }) => text.length > 0),
+    'Unsent mentor questions will be lost.',
+  );
+  const sequence = useRef(0);
+  const lastItemRef = useRef(current);
+  if (current) lastItemRef.current = current;
+  const item = current ?? (inCall ? lastItemRef.current : null);
+  const scope = item?.scope ?? '';
+  const draft = drafts[scope]?.text ?? '';
+  const setDraft = (text: string) => {
+    if (item) setDrafts((all) => ({ ...all, [scope]: { item, text } }));
+  };
+  const discard = (key: string) =>
+    setDrafts((all) => {
+      const remaining = { ...all };
+      delete remaining[key];
+      return remaining;
+    });
+  const costing = inCall && call.view?.capAsk != null;
+  useEffect(() => {
+    onActivity(inCall ? (call.phase === 'connecting' ? 'connecting' : 'live') : busy ? 'working' : 'idle');
+  }, [inCall, call?.phase, busy, onActivity]);
+  useEffect(() => {
+    onAttention(costing);
+  }, [costing, onAttention]);
+  useEffect(() => {
+    if (!question) return;
+    setView('chat');
+    setAdding(null);
+    setDraft(draft ? draft + '\n' + question.text : question.text);
+    requestAnimationFrame(() => input.current?.focus());
+  }, [question]);
+  useEffect(() => {
+    if (costing) {
+      setView('chat');
+      setAdding(null);
+    }
+  }, [costing]);
 
-  const loadStatus = () => json<Status>('/api/mentor/status').then(setStatus, () => setFailed(true));
+  const statusRequest = useRef(0);
+  async function loadStatus() {
+    const request = ++statusRequest.current;
+    try {
+      const next = await json<Status>('/api/mentor/status');
+      if (request !== statusRequest.current) return;
+      if (!next?.providers?.some((p) => p.id === next.provider) || !next.session || !next.keystore)
+        throw new Error('Incomplete mentor status');
+      setStatus(next);
+      setFailed(false);
+    } catch {
+      if (request === statusRequest.current) setFailed(true);
+    }
+  }
   useEffect(() => {
     void loadStatus();
   }, []);
@@ -444,7 +617,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   const pinned = useRef(true);
   const toBottom = () => {
     const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) el.scrollTop = !messages.length && !inCall && !call?.turns.length ? 0 : el.scrollHeight;
   };
   const onLogScroll = () => {
     const el = logRef.current;
@@ -458,6 +631,9 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
     pinned.current = true;
     toBottom();
   }, [view, loaded]);
+  useEffect(() => {
+    if (visible && pinned.current) toBottom();
+  }, [visible, detached]);
 
   useEffect(() => {
     if (!busy) return;
@@ -479,23 +655,39 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   const patchLast = (fn: (m: Msg) => Msg) =>
     setMessages((ms) => (ms.length ? [...ms.slice(0, -1), fn(ms[ms.length - 1])] : ms));
 
+  const confirmHere = (text: string) => (logRef.current?.ownerDocument.defaultView ?? window).confirm(text);
+
   async function choose(next: ProviderId, nextModel: string, s: Status | null = status) {
     if (!s || busy) return;
     if (next === s.provider && nextModel === s.model) return;
     const restarts = next === s.provider && messages.length > 0;
-    if (restarts && !confirm(t('mentor.switchModel'))) return;
-    if (restarts && item) {
-      await json(threadUrl(item.key, next), { method: 'DELETE' }).catch(() => {});
-      setMessages([]);
-      setLastItem(null);
+    if (restarts && !confirmHere(t('mentor.switchModel'))) return;
+    try {
+      if (restarts && item) {
+        await json(threadUrl(item.key, next), { method: 'DELETE' });
+        if (want === screenRef.current.want) {
+          threadRequest.current++;
+          setMessages([]);
+          setLastItem(null);
+        }
+      }
+      await json('/api/mentor/prefs', {
+        method: 'PUT',
+        body: JSON.stringify({ provider: next, model: nextModel }),
+      });
+      statusRequest.current++;
+      setStatus({ ...s, provider: next, model: nextModel });
+      setFailed(false);
+      setNotice('');
+    } catch (e) {
+      setNotice((e as Error).message);
+      void loadStatus();
     }
-    await json('/api/mentor/prefs', { method: 'PUT', body: JSON.stringify({ provider: next, model: nextModel }) }).catch(
-      () => {},
-    );
-    setStatus({ ...s, provider: next, model: nextModel });
   }
 
   function keyAdded(p: KeyAdded) {
+    statusRequest.current++;
+    setFailed(false);
     setStatus((s) =>
       s
         ? {
@@ -512,11 +704,15 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
 
   async function forgetKey(id: ProviderId) {
     if (!status) return;
-    const r = await json<ProviderStatus>(`/api/mentor/key?provider=${id}`, { method: 'DELETE' }).catch((e: Error) => {
-      setNotice(e.message);
-      return null;
-    });
-    const providers = status.providers.map((x) => (x.id === id ? (r ?? { ...x, hasKey: false }) : x));
+    const r = await json<ProviderStatus>(`/api/mentor/key?provider=${id}`, { method: 'DELETE' }).catch(
+      (e: Error) => {
+        setNotice(e.message);
+        return null;
+      },
+    );
+    if (!r) return void loadStatus();
+    statusRequest.current++;
+    const providers = status.providers.map((x) => (x.id === id ? r : x));
     const next = { ...status, providers };
     setStatus(next);
     // Forgetting the key in use moves to the other provider when it has one.
@@ -527,6 +723,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   async function deleteAll(): Promise<string> {
     try {
       await json('/api/mentor/threads', { method: 'DELETE' });
+      threadRequest.current++;
       setMessages([]);
       setLastItem(null);
       return t('mentor.set.deleted');
@@ -536,31 +733,91 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   }
 
   async function newChat() {
-    if (!item || busy || !provider) return;
-    await json(threadUrl(item.key, provider.id), { method: 'DELETE' }).catch(() => {});
-    setMessages([]);
-    setLastItem(null);
+    if (
+      !item ||
+      locked ||
+      !provider ||
+      !confirmHere('Start a fresh conversation? This clears the current chat.')
+    )
+      return;
+    try {
+      await json(threadUrl(item.key, provider.id), { method: 'DELETE' });
+      if (want !== screenRef.current.want) return;
+      threadRequest.current++;
+      setMessages([]);
+      setLastItem(null);
+      setNotice('');
+    } catch (e) {
+      if (want === screenRef.current.want) setNotice('Could not confirm the reset. ' + (e as Error).message);
+    }
   }
 
   /** In a call, a typed message goes to the call: the mentor answers it out loud. */
-  function sendTyped() {
+  const sendingTyped = useRef(false);
+  async function sendTyped() {
     const text = draft.trim();
     const id = rtc.current?.id;
-    if (!text || !id || call?.phase !== 'live' || call.view?.capAsk != null) return;
+    if (!text || !id || call?.phase !== 'live' || call.view?.capAsk != null || sendingTyped.current) return;
+    sendingTyped.current = true;
     setDraft('');
     pinned.current = true;
     setCall((c) => (c ? { ...c, turns: [...c.turns, { role: 'user', kind: 'typed', text }] } : c));
-    void json('/api/mentor/voice/event', { method: 'POST', body: JSON.stringify({ id, type: 'typed', text }) }).catch(() => {});
+    try {
+      await flushEditors();
+      if (rtc.current?.id !== id || screenRef.current.item?.key !== item?.key) throw new Error('Call moved');
+      const response = await json<{ ok?: boolean }>('/api/mentor/voice/event', {
+        method: 'POST',
+        body: JSON.stringify({
+          id,
+          type: 'typed',
+          itemKey: item?.key,
+          text,
+          activity: current ? attachView(current.key) : undefined,
+        }),
+      });
+      if (response.ok === false) throw new Error('Call unavailable');
+    } catch {
+      if (item)
+        setDrafts((all) => ({
+          ...all,
+          [scope]: { item, text: [text, all[scope]?.text].filter(Boolean).join('\n') },
+        }));
+      setNotice('The call did not receive your message. Your draft is here to try again.');
+      setCall((c) =>
+        c && c.id === id
+          ? {
+              ...c,
+              turns: c.turns.filter(
+                (t, i) => !(i === c.turns.length - 1 && t.kind === 'typed' && t.text === text),
+              ),
+            }
+          : c,
+      );
+    } finally {
+      sendingTyped.current = false;
+    }
   }
 
   async function send(text?: string) {
     if (inCall) return void (text === undefined && sendTyped());
     const message = (text ?? draft).trim();
     if (!message || !item || busy || !provider) return;
+    // Include the last keystroke even if autosave is still waiting on its timer.
+    setBusy(true);
+    try {
+      await flushEditors();
+    } catch {
+      setNotice('Save your changes first so the mentor can see them.');
+      setBusy(false);
+      return;
+    }
+    if (item.key !== screenRef.current.item?.key) {
+      setBusy(false);
+      return;
+    }
     if (text === undefined) setDraft('');
     // Sending is a sign of being at the conversation's end: follow the reply.
     pinned.current = true;
-    setBusy(true);
     setNotice('');
     const moved = messages.length > 0 && !!lastItem && lastItem !== item.key;
     setLastItem(item.key);
@@ -573,10 +830,17 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
     const ctl = new AbortController();
     abortRef.current = ctl;
     try {
-      const res = await fetch('/api/mentor/chat', {
+      const res = await fetch(runUrl('/api/mentor/chat'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ itemKey: item.key, message, effort: chosenEffort, provider: provider.id, model }),
+        body: JSON.stringify({
+          itemKey: item.key,
+          activity: attachView(item.key),
+          message,
+          effort: chosenEffort,
+          provider: provider.id,
+          model,
+        }),
         signal: ctl.signal,
       });
       if (!res.ok || !res.body) {
@@ -585,6 +849,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
       }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buf = '';
+      let complete = false;
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -595,12 +860,14 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
           buf = buf.slice(cut + 2);
           if (!chunk.startsWith('data: ')) continue;
           const ev = JSON.parse(chunk.slice(6));
+          if (ev.type === 'done' || ev.type === 'error') complete = true;
           if (ev.type === 'text') patchLast((m) => ({ ...m, text: m.text + ev.delta }));
           else if (ev.type === 'step')
             patchLast((m) => {
               const steps = [...(m.steps ?? [])];
               const last = steps.at(-1);
-              if (ev.append && last && last.kind === ev.kind) steps[steps.length - 1] = { ...last, text: last.text + ev.text };
+              if (ev.append && last && last.kind === ev.kind)
+                steps[steps.length - 1] = { ...last, text: last.text + ev.text };
               else steps.push({ kind: ev.kind, text: ev.text });
               return { ...m, steps };
             });
@@ -619,6 +886,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
             patchLast((m) => ({ ...m, error: ev.message, errorCode: ev.code, errorVars: ev.vars }));
         }
       }
+      if (!complete) throw new Error('The reply was interrupted. Only part of it may have arrived.');
     } catch (e) {
       const stopped = (e as Error).name === 'AbortError';
       // A stopped request is still billed for what it produced, and no one reports how much.
@@ -638,6 +906,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
 
   /** Stops the microphone and the connection. The server saves the call when OpenAI closes it. */
   function hangUp() {
+    ++sequence.current;
     const r = rtc.current;
     rtc.current = null;
     if (!r) return;
@@ -651,14 +920,22 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
     hangUp();
     setCall((c) => (c ? { ...c, phase: 'ended', reason: c.reason ?? reason } : c));
     void loadStatus();
+    const afterCall = threadRequest.current;
     setTimeout(() => {
+      if (afterCall !== threadRequest.current) return;
       const screen = screenRef.current;
       if (!screen.item || screen.provider?.id !== 'openai' || screen.busy || screen.inCall) return;
       const request = ++threadRequest.current;
       const url = threadUrl(screen.item.key, 'openai');
       json<{ messages: Msg[]; lastItem: string | null }>(url).then(
         (r) => {
-          if (request !== threadRequest.current || screenRef.current.want !== screen.want || screenRef.current.busy || screenRef.current.inCall) return;
+          if (
+            request !== threadRequest.current ||
+            screenRef.current.want !== screen.want ||
+            screenRef.current.busy ||
+            screenRef.current.inCall
+          )
+            return;
           setMessages(r.messages);
           setLastItem(r.lastItem);
           setCall((c) => (c && c.phase === 'ended' ? { ...c, turns: [] } : c));
@@ -692,23 +969,37 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
 
   async function startCall() {
     if (!item || locked) return;
+    const ticket = ++sequence.current;
+    const stale = () => sequence.current !== ticket;
     setNotice('');
     pinned.current = true;
     setCall({ phase: 'connecting', turns: [], seconds: 0, muted: false });
     let stream: MediaStream;
     try {
+      await flushEditors().catch(() => {
+        throw new Error('save');
+      });
+      if (stale()) return;
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (e) {
+      if (stale()) return;
       const name = (e as Error).name;
       const error =
-        name === 'NotFoundError'
-          ? t('mentor.voice.noMic')
-          : name === 'NotReadableError'
-            ? t('mentor.voice.micBusy')
-            : t('mentor.voice.micBlocked');
+        (e as Error).message === 'save'
+          ? 'Save your changes before starting a call.'
+          : name === 'NotFoundError'
+            ? t('mentor.voice.noMic')
+            : name === 'NotReadableError'
+              ? t('mentor.voice.micBusy')
+              : t('mentor.voice.micBlocked');
       setCall({ phase: 'ended', turns: [], seconds: 0, muted: false, error });
+      return;
+    }
+    // A learner can press End before the permission prompt returns.
+    if (stale()) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
     const pc = new RTCPeerConnection();
@@ -727,6 +1018,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
       // The events channel has to exist before the offer.
       const channel = pc.createDataChannel('oai-events');
       channel.onmessage = (m) => {
+        if (stale()) return;
         try {
           onCallEvent(JSON.parse(String(m.data)));
         } catch {
@@ -735,22 +1027,33 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
       };
       await pc.setLocalDescription(await pc.createOffer());
       await iceGathered(pc);
+      if (stale()) return;
       const r = await json<{ id: string; sdp: string }>('/api/mentor/voice/session', {
         method: 'POST',
         body: JSON.stringify({
-          itemKey: item.key,
+          desk: deskId,
+          itemKey: screenRef.current.item?.key ?? item.key,
+          activity: attachView(screenRef.current.item?.key ?? item.key),
           sdp: pc.localDescription?.sdp,
           effort: efforts.openai ?? 'medium',
           nudges: nudgesOn,
         }),
       });
+      if (stale()) {
+        void json('/api/mentor/voice/end', { method: 'POST', body: JSON.stringify({ id: r.id }) }).catch(
+          () => {},
+        );
+        return;
+      }
       if (rtc.current) rtc.current.id = r.id;
       setCall((c) => (c ? { ...c, id: r.id } : c));
       await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
     } catch (e) {
+      if (stale()) return;
       const id = rtc.current?.id;
       hangUp();
-      if (id) void json('/api/mentor/voice/end', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {});
+      if (id)
+        void json('/api/mentor/voice/end', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {});
       setCall({ phase: 'ended', turns: [], seconds: 0, muted: false, error: (e as Error).message });
     }
   }
@@ -759,9 +1062,10 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
     const id = rtc.current?.id ?? call?.id;
     hangUp();
     if (!id) return setCall((c) => (c ? { ...c, phase: 'ended' } : c));
-    const v = await json<CallView>('/api/mentor/voice/end', { method: 'POST', body: JSON.stringify({ id }) }).catch(
-      () => null,
-    );
+    const v = await json<CallView>('/api/mentor/voice/end', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    }).catch(() => null);
     setCall((c) => (c ? { ...c, view: v ?? c.view, reason: 'close_requested' } : c));
     callEnded('close_requested');
   }
@@ -770,36 +1074,83 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
     setNudgesOn(on);
     store('forge-mentor-nudges', on ? 'on' : 'off');
     const id = rtc.current?.id;
-    if (id) void json('/api/mentor/voice/nudges', { method: 'POST', body: JSON.stringify({ id, on }) }).catch(() => {});
-  }
-
-  // In a lesson, the call hears which section the learner is reading.
-  useEffect(() => {
-    if (call?.phase !== 'live' || !call.id || item?.kind !== 'lesson') return;
-    const id = call.id;
-    let last = '';
-    const look = () => {
-      const heads = [...document.querySelectorAll<HTMLElement>('.lesson-page h1, .lesson-page h2, .lesson-page h3')];
-      const line = window.innerHeight * 0.35;
-      const here = heads.filter((h) => h.getBoundingClientRect().top < line).at(-1) ?? heads[0];
-      const heading = here?.textContent?.trim() ?? '';
-      if (!heading || heading === last) return;
-      last = heading;
-      void json('/api/mentor/voice/event', { method: 'POST', body: JSON.stringify({ id, type: 'section', heading }) }).catch(
+    if (id)
+      void json('/api/mentor/voice/nudges', { method: 'POST', body: JSON.stringify({ id, on }) }).catch(
         () => {},
       );
+  }
+
+  // Navigation belongs to this document, even when another tab opens
+  // the same project. The sequence also covers moves during call setup.
+  const focusSequence = useRef(0);
+  useEffect(() => {
+    if (call?.phase !== 'live' || !call.id || !current?.key) return;
+    const id = call.id,
+      itemKey = current.key;
+    let retry = 0,
+      closed = false;
+    function focus() {
+      if (closed) return;
+      const order = ++focusSequence.current;
+      void json('/api/mentor/voice/event', {
+        method: 'POST',
+        body: JSON.stringify({ id, type: 'focus', itemKey, order }),
+      }).catch(() => {
+        if (!closed && !retry) retry = window.setTimeout(focus, 850);
+      });
+    }
+    focus();
+    return () => {
+      closed = true;
+      window.clearTimeout(retry);
+    };
+  }, [call?.phase, call?.id, current?.key]);
+
+  // Only a live call follows changing activity. Avoid sending animation frames,
+  // every cursor tick or repeated readings of the same experiment.
+  useEffect(() => {
+    if (!share || call?.phase !== 'live' || !call.id || !current || costing) return;
+    const id = call.id,
+      key = current.key;
+    let last = '',
+      candidate = '',
+      busy = false;
+    const look = () => {
+      if (busy) return;
+      const activity = readView(key, true, logRef.current?.ownerDocument);
+      const digest = JSON.stringify(activity);
+      if (!activity || digest === last) return;
+      if (digest !== candidate) {
+        candidate = digest;
+        return;
+      }
+      busy = true;
+      void json('/api/mentor/voice/event', {
+        method: 'POST',
+        body: JSON.stringify({ id, type: 'view', activity }),
+      })
+        .then(
+          () => {
+            last = digest;
+          },
+          () => {},
+        )
+        .finally(() => {
+          busy = false;
+        });
     };
     look();
-    const tick = setInterval(look, 1500);
-    return () => clearInterval(tick);
-  }, [call?.phase, call?.id, item?.key, item?.kind]);
+    const interval = setInterval(look, 800);
+    return () => clearInterval(interval);
+  }, [call?.phase, call?.id, current?.key, share, costing]);
 
   async function keepGoing() {
     const id = rtc.current?.id ?? call?.id;
     if (!id) return;
-    const v = await json<CallView>('/api/mentor/voice/continue', { method: 'POST', body: JSON.stringify({ id }) }).catch(
-      () => null,
-    );
+    const v = await json<CallView>('/api/mentor/voice/continue', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    }).catch(() => null);
     if (v) setCall((c) => (c ? { ...c, view: v } : c));
   }
 
@@ -818,7 +1169,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
       json<CallView>(`/api/mentor/voice/session?id=${encodeURIComponent(id)}`).then(
         (v) => {
           setCall((c) => (c && c.id === id ? { ...c, view: v, seconds: Math.max(c.seconds, v.seconds) } : c));
-          if (v.ended) callEnded(v.ended);
+          if (v.ended && rtc.current?.id === id) callEnded(v.ended);
         },
         () => {},
       );
@@ -826,12 +1177,17 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
     return () => clearInterval(tick);
   }, [call?.id, call?.phase]);
 
-  // Closing the panel ends the call: idle voice time still bills.
+  // Only unmounting the owner ends a call. A minimized call always has visible controls.
   useEffect(
     () => () => {
       const id = rtc.current?.id;
       hangUp();
-      if (id) void fetch('/api/mentor/voice/end', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+      if (id)
+        void fetch(runUrl('/api/mentor/voice/end'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
     },
     [],
   );
@@ -840,10 +1196,22 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   useEffect(() => {
     const bye = () => {
       const id = rtc.current?.id;
-      if (id) navigator.sendBeacon('/api/mentor/voice/end', new Blob([JSON.stringify({ id })], { type: 'application/json' }));
+      if (id)
+        navigator.sendBeacon(
+          runUrl('/api/mentor/voice/end'),
+          new Blob([JSON.stringify({ id })], { type: 'application/json' }),
+        );
     };
     window.addEventListener('pagehide', bye);
-    return () => window.removeEventListener('pagehide', bye);
+    const stop = () => {
+      bye();
+      hangUp();
+    };
+    window.addEventListener('blockfall:stop', stop);
+    return () => {
+      window.removeEventListener('pagehide', bye);
+      window.removeEventListener('blockfall:stop', stop);
+    };
   }, []);
 
   const openaiKey = !!status?.providers.find((p) => p.id === 'openai')?.hasKey;
@@ -855,9 +1223,33 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
   const project = item ? item.scope !== item.key : false;
 
   return (
-    <aside className="mentor-panel" aria-label={t('mentor.title')}>
+    <aside className={'mentor-panel' + (inCall ? ' talking' : '')} aria-label={t('mentor.title')}>
+      {inCall &&
+        (!visible || detached) &&
+        createPortal(
+          <div className="call-dock" aria-label="Live mentor controls">
+            <button className="btn small" onClick={onOpen}>
+              <span className="call-dot" />
+              {costing ? 'Cost check' : call.phase === 'connecting' ? 'Connecting' : clock(call.seconds)}
+            </button>
+            <button
+              className="icon-btn"
+              onClick={toggleMute}
+              disabled={call.phase !== 'live'}
+              aria-label={call.muted ? t('mentor.voice.unmute') : t('mentor.voice.mute')}
+            >
+              <Icon name={call.muted ? 'muted' : 'mic'} />
+            </button>
+            <button className="btn small danger" onClick={() => void endCall()}>
+              End call
+            </button>
+          </div>,
+          document.body,
+        )}
       <header className="mentor-head">
-        <b>{t('mentor.title')}</b>
+        {(!ready || showForm) && (
+          <b>{view === 'settings' ? 'Settings' : showForm ? 'Connect a provider' : 'Mentor'}</b>
+        )}
         {status && withKeys.length > 0 && !showForm && view === 'chat' && (
           <select
             className="mentor-pick"
@@ -872,11 +1264,13 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
           >
             {withKeys.map((p) => (
               <optgroup key={p.id} label={p.name}>
-                {(p.models.includes(model) || p.id !== status.provider ? p.models : [model, ...p.models]).map((m) => (
-                  <option key={m} value={`${p.id}|${m}`}>
-                    {m}
-                  </option>
-                ))}
+                {(p.models.includes(model) || p.id !== status.provider ? p.models : [model, ...p.models]).map(
+                  (m) => (
+                    <option key={m} value={`${p.id}|${m}`}>
+                      {m}
+                    </option>
+                  ),
+                )}
               </optgroup>
             ))}
             {status.providers
@@ -890,12 +1284,19 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
         )}
         <div className="spacer" />
         {ready && (
-          <button className="btn small" onClick={newChat} disabled={locked || !messages.length}>
-            {t('mentor.newChat')}
+          <button
+            className="icon-btn"
+            onClick={newChat}
+            disabled={locked || !messages.length}
+            title={t('mentor.newChat')}
+            aria-label={t('mentor.newChat')}
+          >
+            <Icon name="new" />
           </button>
         )}
         {status && (
           <button
+            disabled={inCall}
             className={'icon-btn' + (view === 'settings' ? ' active' : '')}
             onClick={() => {
               setAdding(null);
@@ -905,18 +1306,23 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
             title={view === 'settings' ? t('mentor.set.back') : t('mentor.settings')}
             aria-label={view === 'settings' ? t('mentor.set.back') : t('mentor.settings')}
           >
-            ⚙
+            <Icon name={view === 'settings' ? 'left' : 'settings'} />
           </button>
         )}
-        <button className="icon-btn" onClick={onClose} title={t('mentor.close')} aria-label={t('mentor.close')}>
-          ✕
-        </button>
       </header>
-      {item && view === 'chat' && !showForm && <div className="mentor-about">{item.label}</div>}
+      {item && view === 'chat' && !showForm && (
+        <ContextBar key={item.key} item={item} enabled={share} toggle={setShare} />
+      )}
 
-      {failed ? (
-        <p className="mentor-note">{t('mentor.unreachable')}</p>
-      ) : !status ? null : showForm ? (
+      {failed && (
+        <div className="mentor-note" role="status">
+          {t('mentor.unreachable')}{' '}
+          <button className="btn small" onClick={() => void loadStatus()}>
+            Retry
+          </button>
+        </div>
+      )}
+      {!status ? null : showForm ? (
         <KeyForm
           status={status}
           initial={adding ?? status.provider}
@@ -935,82 +1341,107 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
           />
         </>
       ) : !item ? (
-        <p className="mentor-note">{t('mentor.openItem')}</p>
+        <MentorLibrary drafts={drafts} discard={discard} />
       ) : (
         <>
           {notice && <p className="mentor-error mentor-notice">{notice}</p>}
-          <div className="mentor-log" ref={logRef} onScroll={onLogScroll}>
-            {!messages.length && (
-              <div className="mentor-empty">
-                <p className="mentor-note">{item.kind === 'lesson' ? t('mentor.askLesson') : t('mentor.askTask')}</p>
-                {STARTERS[item.kind].map((k) => (
-                  <button key={k} className="mentor-starter" onClick={() => void send(t(k))}>
-                    {t(k)}
-                  </button>
-                ))}
-                {project && <p className="mentor-note mentor-project-note">{t('mentor.projectNote')}</p>}
-              </div>
-            )}
-            {messages.map((m, i) => {
-              const live = busy && i === messages.length - 1;
-              return (
-                <div key={i} className="mentor-msg-wrap">
-                  {m.moved && <div className="mentor-moved">{t('mentor.movedTo', { title: m.moved })}</div>}
-                  <div className={'mentor-msg ' + m.role + (m.voice ? ' voice' : '')}>
-                    {m.voice && <div className="mentor-voice-tag">🎙 {t('mentor.voice.said')}</div>}
-                    {m.steps && <Steps steps={m.steps} live={live && !m.text} />}
-                    {m.role === 'user' ? (
-                      <p>{m.text}</p>
-                    ) : m.text ? (
-                      <Markdown text={m.text} />
-                    ) : live && !m.error ? (
-                      <p className="mentor-note">{t('mentor.working', { s: elapsed })}</p>
-                    ) : null}
-                    {m.error && <p className="mentor-error">{errorText({ error: m.error, code: m.errorCode, vars: m.errorVars })}</p>}
-                    {m.role === 'assistant' && !live && (m.cost === null || (m.cost ?? 0) > 0) && (
-                      <div className="mentor-cost" title={m.usage}>
-                        {m.model ? `${m.model} · ` : ''}
-                        {m.effort ? `${m.effort} · ` : ''}
-                        {money(m.cost)}
-                      </div>
-                    )}
-                  </div>
+          <SourceLinks.Provider value={mentorLinks(item.key)}>
+            <div
+              className="mentor-log"
+              role="log"
+              aria-label="Conversation"
+              ref={logRef}
+              onScroll={onLogScroll}
+            >
+              {!messages.length && !inCall && (
+                <div className="mentor-empty">
+                  <p className="mentor-note">
+                    {item.kind === 'lesson' ? t('mentor.askLesson') : t('mentor.askTask')}
+                  </p>
+                  {STARTERS[item.kind].map(([k, prompt]) => (
+                    <button
+                      key={k}
+                      className="mentor-starter"
+                      onClick={() => {
+                        setDraft(draft ? draft + '\n' + t(prompt) : t(prompt));
+                        input.current?.focus();
+                      }}
+                    >
+                      {t(k)}
+                    </button>
+                  ))}
+                  {project && <p className="mentor-note mentor-project-note">{t('mentor.projectNote')}</p>}
                 </div>
-              );
-            })}
-            {call && call.turns.length > 0 && (
-              <>
-                {call.turns.map((tu, i) =>
-                  cleanSpeech(tu.text) ? (
-                    <div key={`call-${i}`} className="mentor-msg-wrap">
-                      <div className={'mentor-msg voice ' + tu.role}>
-                        <p>{cleanSpeech(tu.text)}</p>
+              )}
+              {messages.map((m, i) => {
+                const live = busy && i === messages.length - 1;
+                return (
+                  <div key={i} className="mentor-msg-wrap">
+                    {m.moved && <div className="mentor-moved">{t('mentor.movedTo', { title: m.moved })}</div>}
+                    <div className={'mentor-msg ' + m.role + (m.voice ? ' voice' : '')}>
+                      {m.voice && <div className="mentor-voice-tag">🎙 {t('mentor.voice.said')}</div>}
+                      {m.steps && <Steps steps={m.steps} live={live && !m.text} />}
+                      {m.role === 'user' ? (
+                        <StudentMessage text={m.text} />
+                      ) : m.text ? (
+                        <Markdown text={m.text} mentor={!live && !m.error} />
+                      ) : live && !m.error ? (
+                        <p className="mentor-note">{t('mentor.working', { s: elapsed })}</p>
+                      ) : null}
+                      {m.error && (
+                        <p className="mentor-error">
+                          {errorText({ error: m.error, code: m.errorCode, vars: m.errorVars })}
+                        </p>
+                      )}
+                      {m.role === 'assistant' && !live && (m.cost === null || (m.cost ?? 0) > 0) && (
+                        <div className="mentor-cost" title={m.usage}>
+                          {m.model ? `${m.model} · ` : ''}
+                          {m.effort ? `${m.effort} · ` : ''}
+                          {money(m.cost)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {call && call.turns.length > 0 && (
+                <>
+                  {call.turns.map((tu, i) =>
+                    cleanSpeech(tu.text) ? (
+                      <div key={`call-${i}`} className="mentor-msg-wrap">
+                        <div className={'mentor-msg voice ' + tu.role}>
+                          {tu.kind === 'typed' ? (
+                            <StudentMessage text={tu.text} />
+                          ) : (
+                            <p>{cleanSpeech(tu.text)}</p>
+                          )}
+                        </div>
+                      </div>
+                    ) : null,
+                  )}
+                </>
+              )}
+              {call && call.phase !== 'ended'
+                ? call.view?.codes.map((code, i) => (
+                    <div key={`code-${i}`} className="mentor-msg-wrap">
+                      <div className="mentor-msg assistant voice">
+                        <Markdown text={code} mentor />
                       </div>
                     </div>
-                  ) : null,
-                )}
-              </>
-            )}
-            {call && call.phase !== 'ended'
-              ? call.view?.codes.map((code, i) => (
-                  <div key={`code-${i}`} className="mentor-msg-wrap">
-                    <div className="mentor-msg assistant voice">
-                      <Markdown text={code} />
+                  ))
+                : null}
+              {call?.view?.tools.length ? (
+                <div className="mentor-call-tools">
+                  {call.view.tools.map((line, i) => (
+                    <div key={i} className="mentor-tool">
+                      {line}
                     </div>
-                  </div>
-                ))
-              : null}
-            {call?.view?.tools.length ? (
-              <div className="mentor-call-tools">
-                {call.view.tools.map((line, i) => (
-                  <div key={i} className="mentor-tool">
-                    {line}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            <div ref={endRef} />
-          </div>
+                  ))}
+                </div>
+              ) : null}
+              <div ref={endRef} />
+            </div>
+          </SourceLinks.Provider>
           {call && (
             <div className={'mentor-call' + (inCall ? ' live' : '')}>
               <div className="mentor-call-row">
@@ -1027,7 +1458,11 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
                 {inCall && (
                   <>
                     <label className="mentor-nudges" title={t('mentor.voice.nudgesTitle')}>
-                      <input type="checkbox" checked={nudgesOn} onChange={(e) => toggleNudges(e.target.checked)} />
+                      <input
+                        type="checkbox"
+                        checked={nudgesOn}
+                        onChange={(e) => toggleNudges(e.target.checked)}
+                      />
                       {t('mentor.voice.nudges')}
                     </label>
                     <button className="btn small" onClick={toggleMute} disabled={call.phase !== 'live'}>
@@ -1061,23 +1496,30 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
               {call.error && <p className="mentor-error">{call.error}</p>}
               {call.view?.error && <p className="mentor-error">{errorText(call.view.error)}</p>}
               {(call.view || call.seconds > 0) && (
-                <div className="mentor-meta">
-                  {t('mentor.voice.cost', {
-                    time: clock(call.seconds),
-                    voice: money((call.seconds / 60) * 0.05),
-                    backend: call.view?.backend ?? '',
-                    backendCost: money(call.view ? call.view.backendCost : 0),
-                  })}
-                </div>
-              )}
-              {inCall && (
-                <div className="mentor-foot">
-                  {t('mentor.voice.note')} {t('mentor.voice.limit', { cap: `$${(call.view?.capAt ?? 2).toFixed(2)}` })}
-                </div>
+                <details className="mentor-call-about">
+                  <summary>
+                    Call · {money(call.view?.cost)}
+                    {inCall && ' · check at $' + (call.view?.capAt ?? 2).toFixed(2)}
+                  </summary>
+                  <div className="mentor-meta">
+                    {t('mentor.voice.cost', {
+                      time: clock(call.seconds),
+                      voice: money(call.view?.voiceCost),
+                      backend: call.view?.backend ?? '',
+                      backendCost: money(call.view ? call.view.backendCost : 0),
+                    })}
+                  </div>
+                  {inCall && (
+                    <div className="mentor-foot">
+                      {t('mentor.voice.note')}{' '}
+                      {t('mentor.voice.limit', { cap: `$${(call.view?.capAt ?? 2).toFixed(2)}` })}
+                    </div>
+                  )}
+                </details>
               )}
             </div>
           )}
-          {(total > 0 || unknownCost) && (
+          {(total > 0 || unknownCost) && !inCall && (
             <div className="mentor-meta">
               {t('mentor.thisChat', { cost: money(total) })}
               {unknownCost ? t('mentor.plusUnknown') : ''}
@@ -1090,31 +1532,36 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
               void send();
             }}
           >
+            <DraftSketch text={draft} />
             <textarea
-              rows={3}
+              ref={input}
+              aria-label="Message the mentor"
+              rows={2}
               value={draft}
               placeholder={t(inCall ? 'mentor.voice.placeholder' : 'mentor.placeholder')}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   void send();
                 }
               }}
             />
             <div className="mentor-actions">
-              <select
-                value={chosenEffort}
-                onChange={(e) => setEffort(e.target.value)}
-                title={`${t('mentor.effort')}. ${effortHelp(chosenEffort)}`}
-                aria-label={t('mentor.effort')}
-              >
-                {provider!.efforts.map((e) => (
-                  <option key={e} value={e} title={effortHelp(e)}>
-                    {e}
-                  </option>
-                ))}
-              </select>
+              {!inCall && (
+                <select
+                  value={chosenEffort}
+                  onChange={(e) => setEffort(e.target.value)}
+                  title={`${t('mentor.effort')}. ${effortHelp(chosenEffort)}`}
+                  aria-label={t('mentor.effort')}
+                >
+                  {provider!.efforts.map((e) => (
+                    <option key={e} value={e} title={effortHelp(e)}>
+                      {e}
+                    </option>
+                  ))}
+                </select>
+              )}
               {busy ? (
                 <button type="button" className="btn small" onClick={() => abortRef.current?.abort()}>
                   {t('mentor.stop')}
@@ -1124,7 +1571,7 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
                   className="btn primary small"
                   disabled={!draft.trim() || (inCall && (call.phase !== 'live' || call.view?.capAsk != null))}
                 >
-                  {t('mentor.send')}
+                  {t('mentor.send')} <Icon name="send" size={15} />
                 </button>
               )}
               {openaiKey && !inCall && (
@@ -1135,12 +1582,12 @@ export function MentorPanel({ item, onClose }: { item: MentorItem | null; onClos
                   disabled={busy}
                   title={t('mentor.voice.talkTitle')}
                 >
-                  🎙 {t('mentor.voice.talk')}
+                  <Icon name="mic" size={15} /> {t('mentor.voice.talk')}
                 </button>
               )}
             </div>
           </form>
-          <div className="mentor-foot">{effortHelp(chosenEffort)}</div>
+          {!inCall && <div className="mentor-foot">{effortHelp(chosenEffort)}</div>}
         </>
       )}
     </aside>

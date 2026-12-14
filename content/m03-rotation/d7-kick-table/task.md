@@ -5,6 +5,10 @@ workspace: blockfall
 env: node
 summary: Write the search that finds a kick, build a kick table of your own, and send every turn through it.
 focus: ['src/kicks.js', 'src/game.js']
+parts:
+  - { title: "Try offsets in order", file: src/kicks.js, symbol: findKick }
+  - { title: "Choose a kick order", file: src/kicks.js, symbol: KICKS }
+  - { title: "Use the first fit", file: src/game.js, symbol: tryRotate }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m03/l7-kicks, m03/l6-rotation]
@@ -75,7 +79,7 @@ Your table. It already starts with `[0, 0]`, and that entry stays first. Add ent
 | The long piece, standing in the first or last column, lies down | Two columns sideways |
 | The long piece, lying on the floor, stands up | Two rows up |
 
-The order of your entries, and anything extra you add, is up to you.
+For each wall and floor example, the kick shown in the table should be the first one that fits. Try one-cell corrections before larger ones, then add any extra entries you like. Try a large upward kick in **Tight spots** and see whether a piece can climb out of a shaft.
 
 ### 3. `tryRotate` uses the table, in `src/game.js`
 
@@ -85,6 +89,10 @@ The order of your entries, and anything extra you add, is up to you.
 | Fits at none of them | Nothing changes, and `tryRotate` returns `false` |
 
 `tryRotate` no longer calls `collides` itself. `findKick` does the asking.
+
+## Try it in play
+
+Record **Tight spots** in **Lab**. Pin the first version, swap the priority of two legal offsets and try the recording again. Find a turn where both lists succeed in different places.
 
 ## Hints
 

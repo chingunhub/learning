@@ -50,6 +50,19 @@ Q: Why does the repeat loop never finish when the interval is 0?
 
 This is a general lesson about limits. A rule that works for every positive number can fall apart at exactly zero, because "do it every 0 milliseconds" isn't a faster version of the same thing. It's a **different** thing, and it needs to be said in its own words.
 
+We can inspect the bug safely by giving the loop only three attempts. What will the fourth test say?
+
+```js trace
+let saved = 225;
+const price = 0;
+for (let probe = 0; probe < 3; probe++) {
+  console.log(saved >= 170);
+  saved -= price;
+}
+```
+
+A positive price steadily drains the timer. With zero, the test can keep succeeding without any progress. A loop needs **something that changes towards its exit**.
+
 ## Saying "instant" in its own words
 
 What does an instant repeat mean for the piece? **Keep moving until a move is refused.**
@@ -71,6 +84,12 @@ So the repeat has two branches now:
 | Above `0` | Pay for repeats out of the timer, as before |
 | Exactly `0` | Slide until refused. Leave the timer at the delay, so it can't grow without end |
 
+Try comparing instant movement with a very short interval. Stop exactly on the first repeat and switch between 0 and 5.
+
+```viz instant
+{}
+```
+
 ## The same for soft drop
 
 Soft drop has the same limit. With a soft drop interval of `0`, holding down should put the piece on the stack **at once**.
@@ -79,7 +98,7 @@ You have a tool for that too: `dropDistance`. Move the piece down by that many r
 
 One thing an instant soft drop must **not** do is lock the piece. That's the difference between it and a hard drop:
 
-| | Where the piece goes | Does it lock? |
+| Action | Where the piece goes | Does it lock? |
 | --- | --- | --- |
 | Hard drop | To the floor, at once | Yes, at once |
 | Instant soft drop | To the floor, at once | No. The lock delay runs, and the piece can still be moved or turned |

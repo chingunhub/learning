@@ -15,6 +15,7 @@ const { ctx } = stage;
 const LETTERS = Object.keys(COLORS);
 const TURN_KEYS = { ArrowUp: '↻', x: '↻', z: '↺' };
 let game = gameFile.createGame();
+stage.observe(() => game);
 if (gameFile.startGame) gameFile.startGame(game); // only matters if you come back to this drill after step 17: start the game
 let last = ''; // what the last turn did, in words
 let note = '';

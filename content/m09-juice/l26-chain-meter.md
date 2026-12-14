@@ -9,7 +9,7 @@ A call-out is a moment. A combo and a back-to-back chain are **ongoing**: they s
 
 Before any drawing, it's worth seeing that these are two different problems.
 
-| | A meter | A shatter |
+| Question | A meter | A shatter |
 | --- | --- | --- |
 | What it shows | Something that **is** true: the chain is 5 | Something that **happened**: the chain just broke |
 | Where the truth is | In the game, right now | In a note, read once |
@@ -32,7 +32,7 @@ Q: The combo counter should always show the game's current combo. How should it 
 
 The chain's length drives three things: how big its number is, what colour it is, and how much it shakes. Each one is a tiny function from a count to a value, and each has the same shape: **grow, then stop**.
 
-| | Short chain | Longer | Limit |
+| Effect | Short chain | Longer | Limit |
 | --- | --- | --- | --- |
 | Size | 18 px at a chain of 2 | 2 px more for each clear | 34 px |
 | Shake | None at 2 | Half a pixel more for each clear | 4 px |
@@ -87,6 +87,17 @@ const dy = shake * Math.cos(time / 53);
 
 `Math.cos` is the same wave as `Math.sin`, starting a quarter of the way along.
 
+Sample four frames. Change 53 to 37 and watch the offsets again. At equal rates the point starts tracing a circle. That's one reason a meter can feel too tidy.
+
+```js trace
+const shake = 4;
+for (const time of [0, 16, 32, 48]) {
+  const dx = shake * Math.sin(time / 37);
+  const dy = shake * Math.cos(time / 53);
+  console.log(time, dx, dy);
+}
+```
+
 ## The shatter: speed, and gravity
 
 When a chain breaks, its number bursts into shards that fly out and fall. Each shard is an effect like the ones from the last step, with two extra facts: how fast it's moving sideways, and how fast it's moving up or down.
@@ -118,6 +129,16 @@ Q: A shard has `vy: -0.2` and gravity is `0.0015` per millisecond. After a frame
 - [x] `-0.05`: still going up, more slowly
 - [ ] `0.15`: already falling
 > Gravity adds `0.0015 × 100 = 0.15` to the speed: `-0.2 + 0.15` is `-0.05`. It's still rising, a quarter as fast. Another frame like that and it will be on its way down.
+```
+
+### How much does frame time matter?
+
+Time in milliseconds keeps the units honest. There is still a small approximation. This drill uses the speed at the start of the frame to move each shard. Gravity acts **during** the frame too. One large step and ten short ones give the same final speed, with slightly different heights.
+
+Try leaving the frame time at 100 ms and stopping halfway through. The amber path is the simple update you’ll write. Green is constant acceleration all the way through. Try the correction below, then see how close a 15 ms frame gets without it. The drill checks the simple update. The advanced studio uses a curve sampled directly at any age.
+
+```viz shatter
+{}
 ```
 
 Next you'll write the three small look functions, the meters, and the shatter. In the preview, build a chain with the **Quad** button, watch it heat up, then end it with **Easy clear**.

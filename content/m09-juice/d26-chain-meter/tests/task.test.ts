@@ -1,6 +1,6 @@
 import { expect } from 'expect';
 import { fakeContext } from '@blockfall/kit';
-import { CELL, CHAIN_COLORS, FX_GRAVITY, FX_PIECE_LIFE, FX_SHARD_LIFE, METER_X, METER_Y, TEXT_COLOR } from '../src/config.js';
+import { CELL, CHAIN_COLORS, FX_CAPTION_Y, FX_GRAVITY, FX_PIECE_LIFE, FX_SHARD_LIFE, METER_X, METER_Y, TEXT_COLOR } from '../src/config.js';
 import * as fxFile from '../src/fx.js';
 
 const T_DOWN = [
@@ -172,7 +172,9 @@ test('shards take the colour of the chain that broke', () => {
 test('the other effects are still started, before the shards', () => {
   const fx = fxFile.createFx(sequence([0.5]));
   fxFile.addLandingFx(fx, note({ rows: 2, combo: 3, broke: 4 }));
-  expect(fx.items.slice(0, 2).map((item) => item.text)).toEqual(['DOUBLE', '3 COMBO']);
+  expect(fx.items[0].text).toBe('DOUBLE');
+  expect(fx.items.filter((item) => item.kind === 'text')).toHaveLength(1);
+  expect(fx.items[1].kind).toBe('shard');
   expect(shards(fx).length).toBe(16);
   const spin = fxFile.createFx(sequence([0.5]));
   fxFile.addLandingFx(spin, note({ spin: 'full', rows: 2, combo: 1, chain: 1 }));
@@ -213,7 +215,7 @@ test('shards are dropped when their life is up, and other effects do not move', 
   fxFile.updateFx(fx, FX_SHARD_LIFE);
   expect(shards(fx)).toEqual([]);
   expect({ x: piece.x, y: piece.y }).toEqual({ x: 3 * CELL, y: 10 * CELL });
-  expect(text.y).toBe(10 * CELL);
+  expect(text.y).toBe(FX_CAPTION_Y);
   expect(piece.age).toBe(FX_SHARD_LIFE);
   expect(FX_PIECE_LIFE).toBeGreaterThan(FX_SHARD_LIFE);
 }, { hint: 'Only shards are moved. Every effect is still aged, and dropped when its age reaches its life.' });

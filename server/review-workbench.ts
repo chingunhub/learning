@@ -1,13 +1,26 @@
+import { reviewCopy } from './review-copy.js';
+import { recallSubject } from './mentor/subject.js';
+import { emitActivity } from './mentor/activity.js';
+import { openHint, hintState } from './hints.js';
+import { pointToChecks } from './check-links.js';
 import type { Express, Request, Response } from 'express';
 import { taskStart, isTaskLocal, type Curriculum, type TaskItem } from './content.js';
-import { getProgress, saveProgress, flush, solutionAvailable, type Progress, type ReviewAttempt } from './progress.js';
+import {
+  activeRun,
+  getProgress,
+  saveProgress,
+  flush,
+  solutionAvailable,
+  type Progress,
+  type ReviewAttempt,
+} from './progress.js';
 import { applyReview, reviewPool } from './review.js';
 import { runJob, type Files, type RunOutput } from './runner.js';
 import { createSaveOrder } from './save-order.js';
-import { buildBrowserBundle, getBundle, previewHtml } from './services.js';
+import { buildBrowserBundle, mountPreviewRoutes } from './services.js';
 
 export function reviewAttempt(cur: Curriculum, p: Progress, task: TaskItem, now = new Date()): ReviewAttempt {
-  if (task.kind !== 'drill' || p.items[task.key]?.status !== 'passed')
+  if (p.items[task.key]?.status !== 'passed')
     throw new Error('Only a previously passed drill can be reviewed.');
   const card = reviewPool(cur, p).find((c) => c.id === 'drill:' + task.key);
   const attempts = (p.review.attempts ??= {});
@@ -42,7 +55,8 @@ export function gradeReview(
   // First graded recall is evidence. Later retries are practice, not additional spaced-repetition credit.
   const card = reviewPool(cur, p).find((c) => c.id === 'drill:' + task.key);
   if (!attempt.reviewOutcome && card?.due === attempt.cycle) {
-    const outcome = out.ok && !attempt.hintsShown && !attempt.solutionRevealed ? 'right' : 'wrong';
+    const outcome =
+      out.ok && !attempt.hintsShown && !attempt.solutionRevealed && !attempt.coached ? 'right' : 'wrong';
     if (applyReview(cur, p, card.id, outcome, now, true)) attempt.reviewOutcome = outcome;
   }
 }
@@ -71,7 +85,7 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
     const cur = deps.curriculum(),
       p = progress();
     const task = cur.byKey.get(req.params.mod + '/' + req.params.item);
-    if (!task || task.kind !== 'drill') {
+    if (!task || task.kind === 'lesson') {
       res.status(404).json({ error: 'No such review drill' });
       return null;
     }
@@ -89,13 +103,8 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
       return null;
     }
   }
-  const snapshot = (task: TaskItem, attempt: ReviewAttempt, incoming: Files = {}) => {
-    const ro = new Set(deps.readonlyPaths(task));
-    const files = { ...attempt.files };
-    for (const path of Object.keys(files))
-      if (!ro.has(path) && typeof incoming[path] === 'string') files[path] = incoming[path];
-    return files;
-  };
+  const snapshot = (cur: Curriculum, task: TaskItem, attempt: ReviewAttempt, incoming: Files = {}) =>
+    reviewCopy(cur, task, attempt, deps.readonlyPaths, incoming);
   app.get(prefix, (req, res) => {
     const at = target(req, res);
     if (!at) return;
@@ -111,12 +120,13 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
       status: a.status,
       locked: false,
       instructions: task.instructions,
+      parts: task.parts,
       focus: task.focus,
+      example: task.example,
       readonly: deps.readonlyPaths(task),
       preview: !!task.preview,
-      files: a.files,
-      hints: task.hints.slice(0, a.hintsShown),
-      hintCount: task.hints.length,
+      files: snapshot(at.cur, task, a),
+      ...hintState(task, a),
       needs: task.needs.map((key) => ({
         key,
         title: at.cur.byKey.get(key)?.title ?? key,
@@ -132,17 +142,31 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
   app.post(prefix + '/save', (req, res) => {
     const at = target(req, res);
     if (!at) return;
-    ordered(at.task.key + ':' + at.attempt.cycle, req.body.version, () => {
-      at.attempt.files = snapshot(at.task, at.attempt, req.body.files);
-      save();
-    });
+    ordered(
+      activeRun().id + '/' + at.task.key + ':' + at.attempt.cycle,
+      req.body.files ?? {},
+      req.body.version,
+      (accepted) => {
+        at.attempt.files = snapshot(at.cur, at.task, at.attempt, accepted);
+        const files = Object.fromEntries(
+          Object.keys(accepted)
+            .filter((k) => Object.hasOwn(at.attempt.files, k))
+            .map((k) => [k, at.attempt.files[k]]),
+        );
+        emitActivity(
+          { type: 'save', item: recallSubject(at.task, at.attempt), files },
+          req.get('x-blockfall-desk'),
+        );
+        save();
+      },
+    );
     res.json({ ok: true });
   });
   for (const mode of ['run', 'submit'] as const)
     app.post(prefix + '/' + mode, async (req, res) => {
       const at = target(req, res);
       if (!at) return;
-      const files = snapshot(at.task, at.attempt, req.body.files);
+      const files = snapshot(at.cur, at.task, at.attempt, req.body.files);
       const out = await run({
         mode: mode === 'submit' ? 'test' : 'run',
         files,
@@ -150,10 +174,16 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
         env: mode === 'submit' ? at.task.env : 'node',
         entry: mode === 'run' ? Object.keys(files).find(isTaskLocal) : undefined,
       });
+      const item = recallSubject(at.task, at.attempt);
       if (mode === 'submit') {
+        pointToChecks(at.task, out);
         gradeReview(at.cur, at.p, at.task, at.attempt, out);
+        emitActivity(
+          { type: 'submit', item, out, attempts: at.attempt.attempts },
+          req.get('x-blockfall-desk'),
+        );
         save();
-      }
+      } else emitActivity({ type: 'run', item, out }, req.get('x-blockfall-desk'));
       res.json({
         ...out,
         attempts: at.attempt.attempts,
@@ -164,9 +194,22 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
   app.post(prefix + '/hint', (req, res) => {
     const at = target(req, res);
     if (!at) return;
-    at.attempt.hintsShown = Math.min(at.task.hints.length, at.attempt.hintsShown + 1);
-    save();
-    res.json({ hints: at.task.hints.slice(0, at.attempt.hintsShown) });
+    const opened = openHint(at.task, at.attempt, req.body?.index);
+    if (!opened) return void res.status(400).json({ error: 'Choose an available hint.' });
+    if (opened.changed) {
+      emitActivity(
+        {
+          type: 'hint',
+          item: recallSubject(at.task, at.attempt),
+          shown: opened.index + 1,
+          total: at.task.hints.length,
+          text: at.task.hints[opened.index],
+        },
+        req.get('x-blockfall-desk'),
+      );
+      save();
+    }
+    res.json(hintState(at.task, at.attempt));
   });
   app.post(prefix + '/solution', (req, res) => {
     const at = target(req, res);
@@ -174,6 +217,7 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
     if (!solutionAvailable(at.attempt))
       return void res.status(403).json({ error: 'Make at least 3 review attempts first.' });
     at.attempt.solutionRevealed = true;
+    emitActivity({ type: 'solution', item: recallSubject(at.task, at.attempt) }, req.get('x-blockfall-desk'));
     save();
     res.json({ files: at.task.solution });
   });
@@ -192,19 +236,10 @@ export function mountReviewWorkbench(app: Express, deps: Dependencies) {
     if (!at.task.preview) return void res.status(400).json({ error: 'This task has no preview' });
     const out = await buildBrowserBundle(
       'review/' + at.task.key,
-      snapshot(at.task, at.attempt, req.body.files),
+      snapshot(at.cur, at.task, at.attempt, req.body.files),
       at.task.preview,
     );
-    res.json({
-      ...out,
-      url: '/preview/review/' + at.task.key + '/?t=' + Date.now(),
-    });
+    res.json(out);
   });
-  app.get('/preview/review/:mod/:item/', (req, res) =>
-    res.type('html').send(previewHtml('review/' + req.params.mod + '/' + req.params.item, 'Review preview')),
-  );
-  app.get('/preview/review/:mod/:item/bundle.:ext', (req, res) => {
-    const b = getBundle('review/' + req.params.mod + '/' + req.params.item);
-    res.type(req.params.ext === 'css' ? 'css' : 'js').send(req.params.ext === 'css' ? (b?.css ?? '') : (b?.js ?? ''));
-  });
+  mountPreviewRoutes(app, 'review');
 }

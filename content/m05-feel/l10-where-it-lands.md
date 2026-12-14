@@ -33,12 +33,17 @@ That count is the **drop distance**. A piece that's already resting has a drop d
 
 A loop that runs "while something is still true" is a `while` loop:
 
-```js
+```js trace
+const floor = 6;
+const row = 2;
 let count = 0;
-while (/* one more would still be fine */) {
+while (row + count + 1 < floor) {
   count += 1;
 }
+console.log(row, count, row + count);
 ```
+
+This one-cell toy can occupy rows 0 to 5. Follow the extra `+ 1` in the condition. Replace `<` with `<=` and check whether the final row is still legal.
 
 Nothing about the real piece changes while you count. Every question is asked about a **candidate**, a copy at a lower row, exactly like in `tryMove`.
 
@@ -56,14 +61,20 @@ The ghost is the same piece, drawn at `row + dropDistance`, faintly. It needs no
 
 To draw something faintly, the canvas has a setting called `globalAlpha`. It goes from `0` (invisible) to `1` (solid), and it applies to everything drawn after you set it.
 
-```js
-ctx.globalAlpha = 0.25;      // a quarter solid
-ctx.fillRect(10, 10, 30, 30); // faint
+```js trace
+const ctx = document.querySelector('canvas').getContext('2d');
+ctx.fillStyle = '#73e8dd';
+ctx.globalAlpha = 0.25;       // a quarter solid
+ctx.fillRect(61, 91, 28, 28); // ghost
 ctx.globalAlpha = 1;          // back to solid
+ctx.fillRect(61, 1, 28, 28);  // falling block
+console.log(ctx.globalAlpha);
 ```
 
+Use **Step through** to compare the two blocks. Pin that run and delete only the line that restores opacity. Before you run again, predict which rectangle will change.
+
 > [!WARNING] Settings stay set
-> The context is like a pen: once you change it, it stays changed until you change it back. Forget the last line above and **everything** drawn afterwards is faint too: the real piece, and the whole well on the next frame. Whenever you change a setting for one job, put it back when the job is done.
+> The context is like a pen: once you change it, it stays changed until you change it back. Forget to set `globalAlpha` back to 1 and **everything** drawn afterwards is faint too: the real piece, and the whole well on the next frame. Whenever you change a setting for one job, put it back when the job is done.
 
 The order of drawing matters too. Later paint covers earlier paint:
 
@@ -79,6 +90,12 @@ Q: The ghost is drawn with `globalAlpha` at 0.25, and the setting is never put b
 - [x] The well and the piece are faint too
 - [ ] The ghost is invisible
 > The context keeps its settings from one frame to the next. Only the pixels are repainted. A setting left at 0.25 is still 0.25 when `drawGrid` runs again.
+```
+
+Checking from the bottom up is tempting. Try the gap below the shelf and see which question that search would answer.
+
+```viz ghost
+{}
 ```
 
 ## The hard drop
@@ -101,7 +118,7 @@ Wait: didn't step 3 say never to reset the timer? It said not to reset it **when
 
 ## Compare the three ways down
 
-| | What moves the piece | Locks? |
+| Action | What moves the piece | Locks? |
 | --- | --- | --- |
 | Gravity | One row per interval | When a drop is refused |
 | Down key | One row per press | No |

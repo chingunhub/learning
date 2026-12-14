@@ -1,0 +1,19 @@
+{
+  "title": "The room around the game",
+  "stage": 7,
+  "part": "Part VI · Community",
+  "summary": "Give players a voice in chat, make room for the seven mascots and build controls for spam, blocking and moderation.",
+  "items": [
+    "l24-room-chat",
+    "d24-room-chat",
+    "l25-room-to-breathe",
+    "d25-room-to-breathe",
+    "l26-your-table",
+    "d26-your-table",
+    "l27-seven-reactions",
+    "d27-seven-reactions",
+    "l28-the-clubhouse",
+    "d28-the-clubhouse"
+  ],
+  "hunt": "bug-endless-wait"
+}

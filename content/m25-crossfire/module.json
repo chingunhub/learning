@@ -1,0 +1,17 @@
+{
+  "title": "Send a clear across the room",
+  "stage": 6,
+  "part": "Part II · Battle rules",
+  "summary": "Calculate attacks, cancel the oldest incoming garbage and settle both players’ moves on the same clock.",
+  "items": [
+    "l5-send-lines",
+    "d5-send-lines",
+    "l6-packets",
+    "d6-packets",
+    "l7-settle",
+    "d7-settle",
+    "l8-both-sides",
+    "d8-both-sides"
+  ],
+  "hunt": "bug-vanishing-packet"
+}

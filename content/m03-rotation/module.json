@@ -10,5 +10,6 @@
     "d7-kick-table",
     "l7b-kick-tables",
     "d7b-tables-by-turn"
-  ]
+  ],
+  "hunt": "bug-wall-slide"
 }

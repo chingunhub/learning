@@ -1,0 +1,19 @@
+{
+  "title": "A local league",
+  "stage": 7,
+  "part": "Part V · Accounts",
+  "summary": "Prove which profile you own, give a result a single place in the record and find your next opponent by rating.",
+  "items": [
+    "l19-sign-the-request",
+    "d19-sign-the-request",
+    "l20-who-signed",
+    "d20-who-signed",
+    "l21-one-result",
+    "d21-one-result",
+    "l22-challenge",
+    "d22-challenge",
+    "l23-who-waits",
+    "d23-who-waits"
+  ],
+  "hunt": "bug-paid-twice"
+}

@@ -42,7 +42,7 @@ function buildUi() {
   console.log('Building the interface (about 20 seconds)…');
   const args = [vite, 'build', '--config', 'web/vite.config.ts'];
   const { status } = spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'ignore', windowsHide: true });
-  if (status !== 0 && !existsSync(join(ROOT, 'dist', 'web', 'index.html')))
+  if (status !== 0)
     fail('The interface could not be built. Run "npm run build" to see why.');
 }
 
@@ -72,7 +72,16 @@ const paths = await loadPaths();
 const url = `http://127.0.0.1:${paths.PORT}/`;
 
 if (process.argv.includes('stop')) {
-  if (await isBlockfallUp(paths.PORT)) await fetch(url + 'api/shutdown', { method: 'POST' }).catch(() => {});
+  if (await isBlockfallUp(paths.PORT)) {
+    try {
+      const response = await fetch(url + 'api/shutdown', { method: 'POST', signal: AbortSignal.timeout(10000) });
+      if (!response.ok) fail('Blockfall could not save progress before stopping. Check the server log and retry.');
+    } catch (error) {
+      fail('Could not reach Blockfall to stop it: ' + error.message);
+    }
+    if (!(await waitFor(async () => !(await isBlockfallUp(paths.PORT)), 10)))
+      fail('Blockfall is still running. Check the server log before restarting.');
+  }
   process.exit(0);
 }
 

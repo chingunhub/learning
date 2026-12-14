@@ -1,0 +1,15 @@
+{
+  "title": "Search for a move",
+  "part": "Part II — Move search",
+  "stage": 2,
+  "summary": "Find routes under overhangs, decide when to use hold, and spend a small search budget on the next piece.",
+  "items": [
+    "l4-reachable-drops",
+    "d4-reachable-drops",
+    "l5-use-the-pocket",
+    "d5-use-the-pocket",
+    "l6-look-ahead",
+    "d6-look-ahead"
+  ],
+  "hunt": "bug-missing-piece"
+}

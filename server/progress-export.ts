@@ -20,6 +20,17 @@ export function exportProgress(course: Curriculum, p: Progress, root = ROOT, now
 
   // An item skipped early on, or added to the course later, shouldn't read as the place they stopped.
   const reached = items.findLastIndex(isDone);
+  const stages = [...new Set(course.modules.map((mod) => mod.stage))].map((stage) => {
+    const own = course.modules.filter((mod) => mod.stage === stage).flatMap((mod) => mod.items);
+    return {
+      stage,
+      done: own.filter(isDone).length,
+      total: own.length,
+      furthest: own.findLast(isDone)?.key ?? null,
+      next: own.find((item) => !isDone(item))?.key ?? null,
+    };
+  });
+  const active = course.modules.find((mod) => (mod.hunt && mod.hunt.key === p.lastVisited) || mod.items.some((item) => item.key === p.lastVisited))?.stage;
 
   const row = (item: Item) => {
     if (item.kind === 'lesson') {
@@ -41,9 +52,11 @@ export function exportProgress(course: Curriculum, p: Progress, root = ROOT, now
     };
   };
   const rows = items.map(row).filter((entry) => entry !== null);
+  const hunts = course.modules.flatMap(mod=>mod.hunt?[mod.hunt]:[]);
+  const cases = hunts.map(row).filter(entry=>entry!==null);
 
   const dates = [
-    ...rows.flatMap((row) => ('doneAt' in row ? row.doneAt : (row.lastResult?.at ?? []))),
+    ...[...rows,...cases].flatMap((row) => ('doneAt' in row ? row.doneAt : (row.lastResult?.at ?? []))),
     ...Object.values(p.workspaces).map((workspace) => workspace.updatedAt),
   ];
 
@@ -56,16 +69,14 @@ export function exportProgress(course: Curriculum, p: Progress, root = ROOT, now
     summary: {
       done: items.filter(isDone).length,
       total: items.length,
-      stages: [...new Set(course.modules.map((mod) => mod.stage))].map((stage) => {
-        const own = course.modules.filter((mod) => mod.stage === stage).flatMap((mod) => mod.items);
-        return { stage, done: own.filter(isDone).length, total: own.length };
-      }),
+      stages,
       furthest: items[reached]?.key ?? null,
-      next: items.slice(reached + 1).find((item) => !isDone(item))?.key ?? null,
+      next: stages.find((stage) => stage.stage === active)?.next ?? stages.find((stage) => stage.next)?.next ?? null,
       lastActive: dates.sort().at(-1) ?? null,
-      solutionsRevealed: rows.filter((row) => 'solutionRevealed' in row && row.solutionRevealed).length,
+      solutionsRevealed: [...rows,...cases].filter((row) => 'solutionRevealed' in row && row.solutionRevealed).length,
       reviewCards: Object.keys(p.review.entries).length,
     },
     items: rows,
+    bugHunts: {done:hunts.filter(isDone).length,total:hunts.length,items:cases},
   };
 }

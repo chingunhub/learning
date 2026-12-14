@@ -1,7 +1,9 @@
 // The page behind the live preview: your finished game, with one addition for this drill.
 // Supplied and read-only.
-import { createStage } from '@blockfall/stage';
-import { CELL, COLS, ROWS } from './src/config.js';
+import { createStage, createShowcases } from '@blockfall/stage';
+import { createPiece } from './src/pieces.js';
+import { rotateRight } from './src/rotate.js';
+import { CELL, COLORS, COLS, ROWS } from './src/config.js';
 import * as gameFile from './src/game.js';
 import * as gridFile from './src/grid.js';
 import { handleKey, releaseKey } from './src/input.js';
@@ -18,10 +20,15 @@ const { ctx } = stage;
 
 // One object holds everything the game knows.
 const game = gameFile.createGame();
+stage.observe(() => game);
+const demos = createShowcases({
+  stage, step: STEP, game, rules: gameFile, createPiece, rotateRight, handleKey, colors: COLORS,
+});
 
 // Time goes in through one door, and the picture is painted from the data.
 startLoop((dt) => {
   gameFile.update(game, dt);
+  demos.update(dt);
 
   render.drawGrid(ctx, game.grid);
   // During the entry delay the next piece is waiting at the top, and is not shown yet.
@@ -50,52 +57,25 @@ window.addEventListener('blur', () => {
 
 // Under the well: the thing this drill adds, in numbers.
 function readOut() {
-  const keys = 'Enter starts. P pauses. ← → ↓ move, ↑ X Z turn' + (STEP >= 18 ? ', A turns half-way' : '') + ', C holds, Space drops.';
-  const show = (ms) => (ms === 0 ? 'instant' : `${ms} ms`);
-  if (STEP === 17) return `DAS ${show(game.repeatDelay)}   ARR ${show(game.repeatInterval)}   soft drop ${show(game.softDropInterval)}\n${keys}`;
-  if (STEP === 20) return `back-to-back ${game.backToBack === true ? 'ready' : 'no'}   combo ${game.combo}   spins ${game.spins}\n${keys}`;
-  if (STEP === 21) {
-    const turn = { 0: 'none', 1: 'clockwise', '-1': 'counter-clockwise', 2: 'half' }[game.buffer?.turn ?? 0];
-    return `entry delay ${show(game.entryDelay)}   waiting: turn ${turn}, hold ${game.buffer?.hold ? 'yes' : 'no'}\n${keys}`;
-  }
-  return keys;
+  const turn = { 0: '–', 1: 'right', '-1': 'left', 2: 'half' }[game.buffer?.turn ?? 0];
+  return `${game.entryDelay} ms · turn ${turn} · hold ${game.buffer?.hold ? 'yes' : 'no'}\n${demos.message()}`;
 }
 
-if (STEP === 21) {
-  // A long delay makes buffering easy to feel: press a turn key or C while you wait.
-  const delays = [
-    ['No delay', 0],
-    ['Short', 100],
-    ['Long', 600],
-  ];
-  const buttons = delays.map(([name, ms]) =>
-    stage.button(name, () => {
-      game.entryDelay = ms;
-      for (const b of buttons) b.classList.toggle('on', b.textContent === name);
-    }),
-  );
-  buttons[1].classList.add('on');
-}
+// A long delay makes buffering easy to feel: press a turn key or C while you wait.
+const delays = [
+  ['No delay', 0],
+  ['Short', 100],
+  ['Long', 600],
+];
+const buttons = delays.map(([name, ms]) =>
+  stage.button(name, () => {
+    game.entryDelay = ms;
+    for (const b of buttons) b.classList.toggle('on', b.textContent === name);
+  }),
+);
+buttons[1].classList.add('on');
 
-if (STEP === 17) {
-  // Three sets of handling. The numbers are [DAS, ARR, soft drop], in milliseconds.
-  const presets = [
-    ['Calm', 170, 50, 50],
-    ['Quick', 110, 20, 20],
-    ['Instant', 100, 0, 0],
-  ];
-  const buttons = presets.map(([name, das, arr, soft]) =>
-    stage.button(name, () => {
-      game.repeatDelay = das;
-      game.repeatInterval = arr;
-      game.softDropInterval = soft;
-      for (const b of buttons) b.classList.toggle('on', b.textContent === name);
-    }),
-  );
-  buttons[0].classList.add('on');
-}
-
-// ---------------------------------------------------------------------------------------------
+// ------
 // Only for while you are writing this drill: say which part is still missing.
 function notReadyYet() {
   const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);

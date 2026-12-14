@@ -1,3 +1,5 @@
+import { recallAttempt, subjectProgress, subjectFiles } from './subject.js';
+import { courseSearch } from '../course-search.js';
 import type { Curriculum, Item, TaskItem } from '../content.js';
 import { getProgress, itemProgress, peekItem, saveProgress, solutionAvailable } from '../progress.js';
 import { runJob, type Files, type RunOutput } from '../runner.js';
@@ -45,8 +47,19 @@ const BASE_TOOLS: ToolSpec[] = [
     parameters: NO_ARGS,
   },
   {
+    name: 'find_lessons',
+    description:
+      'Find public lessons about a concept or function across the seven courses. Returns exact lesson keys and section links. Use a short search such as drawGrid, BFS or kick table.',
+    parameters: {
+      type: 'object',
+      properties: { query: { type: 'string', description: 'A short search term or function name.' } },
+      required: ['query'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'read_lesson',
-    description: 'Read the full text of a lesson in the course, by its key (for example "m03/l02").',
+    description: 'Read the full text of a lesson in the course, by its key (for example "m01/l1-the-grid").',
     parameters: {
       type: 'object',
       properties: { key: { type: 'string', description: 'Lesson key, module/lesson.' } },
@@ -79,7 +92,8 @@ const REFERENCE_TOOL: ToolSpec = {
 const asTask = (item: Item): TaskItem | null => (item.kind === 'lesson' ? null : item);
 
 /** True when the open item's reference answer may be shown. The same rule as the Solution button. */
-export const referenceOpen = (item: Item) => item.kind !== 'lesson' && solutionAvailable(peekItem(item.key));
+export const referenceOpen = (item: Item) =>
+  item.kind !== 'lesson' && solutionAvailable(subjectProgress(item));
 
 /**
  * The tools for one request, always in the same order so the cached prefix holds. read_reference
@@ -89,13 +103,13 @@ export function toolSpecs(item: Item): ToolSpec[] {
   return referenceOpen(item) ? [...BASE_TOOLS, REFERENCE_TOOL] : BASE_TOOLS;
 }
 
-/** One test run at a time across all threads: each run starts a database and a bundle. */
+/** One test run at a time across all threads. Each run builds a project in its own process. */
 let testsRunning = false;
 
 export interface ToolOutcome {
   /** What the model sees. */
   output: string;
-  /** One quiet line for the learner, like "Read server/resolvers.ts". */
+  /** One quiet line for the learner, like "Read src/render.js". */
   label: string;
 }
 
@@ -122,7 +136,8 @@ export function summarizeRun(out: RunOutput): string {
   lines.push(`Tests: ${passed}/${out.results.length} passing.`);
   for (const r of out.results) {
     if (r.passed) lines.push(`- PASS ${r.name}`);
-    else lines.push(`- FAIL ${r.name}: ${clip(r.message)}${r.hint ? ` (test hint: ${clip(r.hint, 300)})` : ''}`);
+    else
+      lines.push(`- FAIL ${r.name}: ${clip(r.message)}${r.hint ? ` (test hint: ${clip(r.hint, 300)})` : ''}`);
   }
   const logs = out.logs.filter((l) => l.level === 'error' || l.level === 'warn').slice(0, 10);
   if (logs.length) {
@@ -151,7 +166,7 @@ export async function runTool(
   switch (name) {
     case 'list_files': {
       if (!task) return { output: 'This item is a lesson; it has no files.', label: 'Listed files' };
-      const files = deps.taskFiles(task);
+      const files = subjectFiles(deps, task);
       const ro = new Set(deps.readonlyPaths(task));
       const rows = Object.entries(files).map(
         ([p, c]) => `${p}  (${c.split('\n').length} lines${ro.has(p) ? ', read-only' : ''})`,
@@ -161,7 +176,7 @@ export async function runTool(
     case 'read_file': {
       const path = cleanPath(args.path);
       if (!task) return { output: 'This item is a lesson; it has no files.', label: 'Tried to read a file' };
-      const files = deps.taskFiles(task);
+      const files = subjectFiles(deps, task);
       if (!(path in files)) {
         return {
           output: `No file "${path}". Files: ${Object.keys(files).join(', ')}`,
@@ -174,12 +189,20 @@ export async function runTool(
       if (!task) return { output: 'This item is a lesson; there are no tests.', label: 'Tried to run tests' };
       if (signal.aborted) return { output: 'Cancelled.', label: 'Test run cancelled' };
       if (testsRunning) {
-        return { output: 'Another test run is still going. Try again in a few seconds.', label: 'Tests busy' };
+        return {
+          output: 'Another test run is still going. Try again in a few seconds.',
+          label: 'Tests busy',
+        };
       }
       testsRunning = true;
       let out: RunOutput;
       try {
-        out = await runJob({ mode: 'test', files: deps.taskFiles(task), tests: task.tests, env: task.env });
+        out = await runJob({
+          mode: 'test',
+          files: subjectFiles(deps, task),
+          tests: task.tests,
+          env: task.env,
+        });
       } finally {
         testsRunning = false;
       }
@@ -191,26 +214,49 @@ export async function runTool(
           : `Ran the tests: ${passed}/${out.results.length} passing`,
       };
     }
+    case 'find_lessons': {
+      const query = typeof args.query === 'string' ? args.query.trim() : '';
+      if (!query) return { output: 'Supply a word or an identifier.', label: 'Searched the course library' };
+      const c = deps.curriculum();
+      const stage = c.modules.find((m) => m.id === item.moduleId)?.stage;
+      const matches = courseSearch(c, query, stage, true)
+        .hits.filter((h) => c.byKey.get(h.key)?.kind === 'lesson')
+        .slice(0, 6);
+      const rows = matches.map((hit) => {
+        const name = c.byKey.get(hit.key)!.title;
+        const heading = hit.heading ? ' · ' + hit.heading : '';
+        const href = '/learn/' + hit.key + (hit.section ? '#section-' + hit.section : '');
+        return '- ' + hit.key + ' · [' + name + heading + '](' + href + ')';
+      });
+      return {
+        output: rows.join('\n') || 'No lesson found. Try one short term.',
+        label: 'Searched the course library',
+      };
+    }
     case 'read_lesson': {
       const key = typeof args.key === 'string' ? args.key : '';
       const lesson = deps.curriculum().byKey.get(key);
-      if (!lesson || lesson.kind !== 'lesson') return { output: `No lesson "${key}".`, label: `Looked for lesson ${key}` };
+      if (!lesson || lesson.kind !== 'lesson')
+        return { output: `No lesson "${key}".`, label: `Looked for lesson ${key}` };
       return { output: `# ${lesson.title}\n\n${lesson.body}`, label: `Read the lesson "${lesson.title}"` };
     }
     case 'get_progress': {
       const mod = deps.curriculum().modules.find((m) => m.id === item.moduleId);
       if (!mod) return { output: 'No module found for this item.', label: 'Checked progress' };
       const p = getProgress();
-      const rows = mod.items.map((it) => {
+      const rows = (mod.hunt ? [...mod.items, mod.hunt] : mod.items).map((it) => {
         let state: string;
         if (it.kind === 'lesson') state = p.lessons[it.key] ? 'done' : 'not done';
         else {
-          const ip = peekItem(it.key);
+          const ip = task?.reviewOf === it.key ? subjectProgress(task) : peekItem(it.key);
           state = `${ip?.status ?? 'new'}, ${ip?.attempts ?? 0} attempts`;
         }
-        return `- ${it.key} ${it.title} (${it.kind}, ${state})${it.key === item.key ? ' <- open now' : ''}`;
+        return `- ${it.key} ${it.title} (${it.kind}, ${state})${it.key === (task?.reviewOf ?? item.key) ? ' <- open now' : ''}`;
       });
-      return { output: [`Module ${mod.number}: ${mod.title}`, ...rows].join('\n'), label: 'Checked progress' };
+      return {
+        output: [`Module ${mod.number}: ${mod.title}`, ...rows].join('\n'),
+        label: 'Checked progress',
+      };
     }
     case 'read_reference': {
       // The tool isn't offered before the gate opens; this refuses a call made anyway.
@@ -229,7 +275,8 @@ export async function runTool(
           label: 'Looked in the reference',
         };
       }
-      const ip = itemProgress(task.key);
+      const ip = task.reviewOf ? recallAttempt(task) : itemProgress(task.key);
+      if (!ip) return { output: 'This review is closed.', label: 'Review ended' };
       if (!ip.solutionRevealed) {
         ip.solutionRevealed = true;
         saveProgress();

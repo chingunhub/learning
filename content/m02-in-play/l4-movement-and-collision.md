@@ -53,8 +53,10 @@ As a table, for one cell at `row`, `col`:
 | --- | --- |
 | Past the left wall | `col < 0` |
 | Past the right wall | `col >= COLS` |
-| Below the floor | `row >= ROWS` |
+| Below the floor | `row >= grid.length` |
 | On a block | `grid[row][col]` is not `null` |
+
+At first `grid.length` is 20. If we move the floor in a later game mode, the same check will keep working. Use the array itself as the source of truth.
 
 You already have the list of cells: `pieceCells(piece)` from step 2. So `collides` is a loop over that list, asking those four things.
 
@@ -83,6 +85,12 @@ A piece's box is often bigger than the piece. The T's box has an empty bottom ro
 
 If you tested the box, this piece would stop one row above the floor and hover there. The empty parts of the box are allowed to be anywhere: inside a wall, under the floor, on top of a block. Only the `1`s count, and `pieceCells` already gives you only those.
 
+Move the test piece along the floor. Make a prediction with the real rule, then turn on the faulty one.
+
+```viz collision
+{}
+```
+
 ## Ask about the walls before you look in the grid
 
 The order of the tests matters, because of what JavaScript does when you read outside an array:
@@ -105,7 +113,7 @@ if (grid[row][col] !== null) return true;
 if (col < 0 || col >= COLS) return true;
 // Below the floor, line 1 has already crashed.
 --- ✔ Walls and floor first
-if (col < 0 || col >= COLS || row >= ROWS) return true;
+if (col < 0 || col >= COLS || row >= grid.length) return true;
 if (grid[row][col] !== null) return true;
 // By line 2, the cell is known to be inside.
 ```
@@ -134,12 +142,13 @@ The second one never puts the real piece anywhere it can't be. It builds a **can
 
 `{ ...piece, col: piece.col - 1 }` is how you make that copy. The three dots mean "all the fields of `piece`", and anything you write after them replaces the field with the same name:
 
-```js
+```js trace
 const piece = { type: 'T', row: 4, col: 3 };
 const moved = { ...piece, col: 2 };
-// moved is { type: 'T', row: 4, col: 2 }
-// piece is still { type: 'T', row: 4, col: 3 }
+console.log(piece.col, moved.col);
 ```
+
+Replace the second line with `const moved = piece;`, then add `moved.col = 2;`. What happened to the original? Look for the object numbers you saw in the first grid experiment.
 
 ```viz-flow
 {

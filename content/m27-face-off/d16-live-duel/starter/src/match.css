@@ -1,0 +1,62 @@
+#relay {
+  display: block;
+  flex: none;
+  width: min(100%, 680px);
+  height: 29px;
+  border-radius: 12px;
+  background: #0a122bd9;
+}
+#stage.pair .card {
+  width: min(50cqw, 73.38cqh);
+}
+#stage.pair .card[role='button'] {
+  cursor: pointer;
+}
+#stage.pair .card[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 11px;
+}
+#match-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#match-actions :is(button, select) {
+  min-height: 30px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+#match-actions button[aria-pressed='true'] {
+  color: #88f3d8;
+}
+#settings .group {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+#settings .group > strong {
+  color: #80e4d0;
+}
+#settings .pair-grid {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 92px;
+  gap: 6px;
+}
+@container (max-width:565px) or (max-height:380px) {
+  #stage.pair .card {
+    width: min(50cqw, 44.443cqh);
+    aspect-ratio: 344 / 774;
+  }
+}
+@media (max-width: 490px) {
+  #match-actions :is(button, select) {
+    min-height: 28px;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  #relay {
+    height: 24px;
+  }
+}

@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react';
+import { GridProbe, ProbeLayer, type Point } from './GridProbe';
 import { Stepper, useStepper, VizFrame } from './Stepper';
 import { InlineMd } from './InlineMd';
 
@@ -17,6 +19,7 @@ import { InlineMd } from './InlineMd';
  */
 export interface GridSpec {
   title?: string;
+  theme?: 'vault';
   size?: number;
   unit?: number;
   labels?: 'index' | 'px';
@@ -36,12 +39,27 @@ export const PIECE_COLORS: Record<string, string> = {
   J: '#f7d06b',
   L: '#4fd1c5',
   '#': '#7d879c',
+  X: '#ff757c',
 };
 const BOARD = '#141a26';
 const EMPTY = '#1c2433';
+const VAULT_COLORS: Record<string, string> = {
+  '#': '#526378',
+  '@': '#ffac79',
+  e: '#7edbd4',
+  '$': '#e0b666',
+  E: '#bce68c',
+  a: '#8dd3df',
+  A: '#8dd3df',
+  b: '#c8a1ee',
+  B: '#c8a1ee',
+};
 
 function Board({
   rows,
+  theme,
+  point,
+  pick,
   mark = [],
   box,
   size,
@@ -51,6 +69,9 @@ function Board({
   y,
 }: {
   rows: string[];
+  theme?: GridSpec['theme'];
+  point?: Point;
+  pick: (p: Point) => void;
   mark?: [number, number][];
   box?: number[];
   size: number;
@@ -67,7 +88,7 @@ function Board({
       <rect x={-3} y={-3} width={cols * size + 6} height={rows.length * size + 6} rx={6} fill={BOARD} />
       {rows.map((line, r) =>
         Array.from({ length: cols }, (_, c) => {
-          const color = PIECE_COLORS[line[c] ?? '.'];
+          const color = (theme === 'vault' ? VAULT_COLORS : PIECE_COLORS)[line[c] ?? '.'];
           return (
             <rect
               key={`${r}-${c}`}
@@ -81,6 +102,24 @@ function Board({
             />
           );
         }),
+      )}
+      {rows.map((line, r) =>
+        [...line].map((tile, c) =>
+          (theme === 'vault' ? tile !== '#' && VAULT_COLORS[tile] : tile === 'X') ? (
+            <text
+              key={c + ',' + r}
+              x={(c + 0.5) * size}
+              y={(r + 0.52) * size}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={size * 0.6}
+              fontWeight="bold"
+              fill={BOARD}
+            >
+              {tile}
+            </text>
+          ) : null,
+        ),
       )}
       {box && (
         <rect
@@ -136,47 +175,73 @@ function Board({
             {text(r)}
           </text>
         ))}
+      <ProbeLayer rows={rows} pick={pick} point={point} size={size} pad={pad} />
     </g>
   );
 }
 
-export function GridViz({ spec }: { spec: GridSpec }) {
+export function GridViz({ spec, zoomable = false }: { spec: GridSpec; zoomable?: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoomed, setZoomed] = useState(false);
+  function expand() {
+    setZoomed(true);
+    dialog.current?.showModal();
+  }
   const steps = spec.steps ?? [];
   const s = useStepper(Math.max(1, steps.length));
   const size = spec.size ?? 26;
   const unit = spec.unit ?? 30;
   const pad = spec.labels ? (spec.labels === 'px' ? 30 : 18) : 0;
 
+  const [point, setPoint] = useState<Point>();
+  function pick(p?: Point) {
+    setPoint(p);
+    if (s.playing) s.set(s.step);
+  }
+  const probe = {
+    point,
+    pick,
+    unit: spec.labels === 'px' ? unit : undefined,
+    theme: spec.theme,
+    palette: spec.theme === 'vault' ? VAULT_COLORS : PIECE_COLORS,
+  };
+
   if (spec.boards) {
-    const gap = 22;
-    let x = 4;
-    const placed = spec.boards.map((b) => {
-      const board = Math.max(...b.rows.map((r) => r.length)) * size + pad;
-      // A slot is as wide as its widest part, and the board sits in the middle of it.
-      const w = Math.max(board, (b.note?.length ?? 0) * 6.8, (b.title?.length ?? 0) * 7.6);
-      const at = x;
-      x += w + gap;
-      return { ...b, x: at, w, inset: (w - board) / 2 };
-    });
-    const tall = Math.max(...spec.boards.map((b) => b.rows.length)) * size + pad;
-    const hasNote = spec.boards.some((b) => b.note);
     return (
       <VizFrame title={spec.title}>
-        <svg viewBox={`0 0 ${x - gap + 4} ${tall + 30 + (hasNote ? 18 : 0)}`} style={{ maxHeight: 300, maxWidth: (x - gap + 4) * 1.5, margin: '0 auto' }}>
-          {placed.map((b, i) => (
-            <g key={i}>
-              <text x={b.x + b.w / 2 + pad / 2} y={14} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--text)">
-                {b.title}
-              </text>
-              <Board rows={b.rows} mark={b.mark} box={b.box} size={size} labels={spec.labels} unit={unit} x={b.x + b.inset} y={24} />
-              {b.note && (
-                <text x={b.x + b.w / 2 + pad / 2} y={tall + 42} textAnchor="middle" fontSize="11" fill="var(--text-dim)" className="mono">
-                  {b.note}
-                </text>
-              )}
-            </g>
-          ))}
-        </svg>
+        <div className="diagram-boards">
+          {spec.boards.map((b, i) => {
+            const width = Math.max(...b.rows.map((r) => r.length)) * size + pad + 8;
+            const height = b.rows.length * size + pad + 8;
+            return (
+              <figure key={i} style={{ flexBasis: Math.max(width, 108) }}>
+                <strong>{b.title}</strong>
+                <svg
+                  viewBox={`0 0 ${width} ${height}`}
+                  role="img"
+                  aria-label={b.rows.join(', ')}
+                  style={{ maxWidth: width * 1.4, maxHeight: 320 }}
+                >
+                  <Board
+                    point={point}
+                    pick={pick}
+                    rows={b.rows}
+                    mark={b.mark}
+                    box={b.box}
+                    size={size}
+                    labels={spec.labels}
+                    unit={unit}
+                    theme={spec.theme}
+                    x={4}
+                    y={4}
+                  />
+                </svg>
+                {b.note && <figcaption>{b.note}</figcaption>}
+              </figure>
+            );
+          })}
+        </div>
+        <GridProbe frames={spec.boards} {...probe} />
       </VizFrame>
     );
   }
@@ -186,11 +251,23 @@ export function GridViz({ spec }: { spec: GridSpec }) {
   const cols = Math.max(1, ...rows.map((r) => r.length));
   const W = cols * size + pad + 8;
   const H = rows.length * size + pad + 8;
-  return (
+  const drawing = (full: boolean) => (
     <VizFrame title={spec.title} s={steps.length ? s : undefined}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ maxHeight: 420, maxWidth: W * 1.5, margin: '0 auto' }}>
+      <svg
+        role="img"
+        aria-label={rows.join(', ')}
+        viewBox={`0 0 ${W} ${H}`}
+        style={{
+          maxHeight: full ? 'min(72dvh,640px)' : 420,
+          maxWidth: W * (full ? 3 : 1.5),
+          margin: '0 auto',
+        }}
+      >
         <Board
+          point={point}
+          pick={pick}
           rows={rows}
+          theme={spec.theme}
           mark={step?.mark ?? spec.mark}
           box={step?.box ?? spec.box}
           size={size}
@@ -200,7 +277,41 @@ export function GridViz({ spec }: { spec: GridSpec }) {
           y={4}
         />
       </svg>
+      <GridProbe
+        {...probe}
+        expand={zoomable && !full ? expand : undefined}
+        frames={steps.length ? steps.map((step) => ({ rows: step.rows ?? spec.rows ?? [] })) : [{ rows }]}
+        steps={steps.length ? s : undefined}
+      />
       {steps.length > 0 && <Stepper s={s} caption={<InlineMd text={step.caption} />} />}
     </VizFrame>
+  );
+  return (
+    <>
+      {drawing(false)}
+      {zoomable && (
+        <dialog
+          className="diagram-zoom"
+          ref={dialog}
+          aria-label="Expanded diagram"
+          onClose={() => setZoomed(false)}
+          onClick={(e) => {
+            if (e.target === dialog.current) dialog.current?.close();
+          }}
+        >
+          <div>
+            <header>
+              <strong>
+                {spec.theme === 'vault' ? 'Map' : 'Board'} · {cols} × {rows.length}
+              </strong>
+              <button type="button" className="btn small" onClick={() => dialog.current?.close()}>
+                Return to chat
+              </button>
+            </header>
+            {zoomed && drawing(true)}
+          </div>
+        </dialog>
+      )}
+    </>
   );
 }

@@ -8,5 +8,6 @@
     "d4-move-and-stop",
     "l5-locking-and-clearing",
     "d5-lock-and-clear"
-  ]
+  ],
+  "hunt": "bug-stuck-row"
 }

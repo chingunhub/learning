@@ -52,9 +52,12 @@ A clockwise turn adds one, and after 3 comes 0 again. A counter-clockwise turn t
 
 Going the other way needs one extra step, because JavaScript's `%` keeps a minus sign: `(0 - 1) % 4` is `-1`, not `3`. Add a whole lap first and the problem is gone:
 
-```js
-const to = (rotation + direction + 4) % 4; // direction is 1 or -1
-// from 0, direction -1:  (0 - 1 + 4) % 4  is  3
+```js trace
+const rotation = 0;
+const direction = -1;
+const raw = (rotation + direction) % 4;
+const to = (rotation + direction + 4) % 4;
+console.log(raw, to);
 ```
 
 ```quiz
@@ -116,15 +119,23 @@ Q: The fifth kick in a list sends a piece two rows down. A piece is turned in op
 > The list is searched in order and the first fit wins. In open space that's always the first entry. The later kicks are only reached when every earlier one collides.
 ```
 
+Now remove the single block above the slot. **Predict which test will win** before you flip the switch.
+
+```viz triple
+{}
+```
+
 ## Eight lists from one
 
 Writing eight lists of five by hand would be dull, and easy to get wrong. You don't have to. There's a pattern in them, and it comes from two ideas of fairness.
 
-**A turn and the turn that undoes it should cancel out.** If turning from 0 to 1 kicked the piece one left, then turning straight back from 1 to 0 should kick it one right, and leave it exactly where it began. So the list for the turn back is the same list with every number's sign flipped. Call that **negating** it.
+**A reverse turn offers the opposite offsets.** If the list for 0 to 1 offers one cell left, the list for 1 to 0 offers one cell right at the same position in the list. Flipping both signs of every offset is called **negating** the list.
+
+The search starts from the piece's current position on every turn. Try a flat T on the floor. Turning it clockwise kicks it one row up and one column left. Turn it back and its flat shape already fits there. It faces its original direction and stays in the new spot.
 
 **A mirror-image turn should give a mirror-image result.** Facing 3 is facing 1 seen in a mirror. So a turn into facing 3 uses the list for a turn into facing 1 with the sideways part flipped and the up-and-down part left alone. Call that **mirroring** it.
 
-| | `[0, -1]` | `[-1, -1]` | `[2, 0]` | `[2, -1]` |
+| Offset | `[0, -1]` | `[-1, -1]` | `[2, 0]` | `[2, -1]` |
 | --- | --- | --- | --- | --- |
 | Negated: both signs flip | `[0, 1]` | `[1, 1]` | `[-2, 0]` | `[-2, 1]` |
 | Mirrored: only the column flips | `[0, 1]` | `[-1, 1]` | `[2, 0]` | `[2, 1]` |
@@ -151,7 +162,7 @@ Q: The list for `0>1` starts `[0, 0], [0, -1], [-1, -1]`. What does the list for
 - [ ] `[0, 0], [0, -1], [-1, -1]`: the same list
 - [x] `[0, 0], [0, 1], [1, 1]`: every sign flipped
 - [ ] `[0, 0], [0, 1], [-1, 1]`: only the columns flipped
-> Undoing a turn negates its kicks, so a kicked turn followed by the turn back puts the piece exactly where it started. Flipping only the columns is the mirror image, which is for facing 3.
+> Negating flips both signs. On the reverse turn the first offset that fits wins, starting with the attempt in place. Flipping only the columns gives the mirror used for facing 3.
 ```
 
 ## The long piece and the square
@@ -201,7 +212,7 @@ So choosing the kicks for a turn is three questions, in order: is it the square?
 
 ## What this changes, and what it doesn't
 
-| | Before | After |
+| Rule | Before | After |
 | --- | --- | --- |
 | A piece knows its facing | No | `rotation`, 0 to 3 |
 | The kicks to try | One list, always | A list chosen by piece and by turn |
@@ -213,3 +224,26 @@ That's the reward for handing `findKick` its table as a parameter in the last st
 One thing will feel different straight away. A T lying on the floor used to stand up in place, one row higher. Now it stands up one row higher **and one column over**, because that's the third entry in its list. It's the standard behaviour, and after a few games it's the one your hands will expect.
 
 Next you'll give pieces a facing, write the two transforms, build the tables, and choose a list for every turn. The preview has set-ups for the triple twist and a few other tricks, ready to try.
+
+```checkpoint
+Q: Keep a reference to the original matrix, call your turn helper and compare both pictures. Why is it useful to build a fresh matrix?
+L: m03/l6-rotation
+- [x] A rejected turn can leave the old piece exactly as it was
+- [ ] Arrays can only store one rotation
+- [ ] Clockwise turns require different colours
+> Trying a change is much easier when failure just means discarding the candidate.
+---
+Q: A move upwards by one row fails. The next candidate is one column left. Where should that second test start?
+L: m03/l7-kicks
+- [x] At the original position
+- [ ] At the failed raised position
+- [ ] At the spawn position
+> Each offset is an alternative measured from the same start. Adding offsets together creates a kick you never listed.
+---
+Q: A T and an I both turn clockwise from orientation 3. Which information selects the kick list?
+L: m03/l7b-kick-tables
+- [x] The piece family and transition `3>0`
+- [ ] Only the final orientation 0
+- [ ] The clockwise list from orientation 0
+> The wrap from 3 to 0 is a distinct transition. Different families can need different offsets for it.
+```

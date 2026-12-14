@@ -15,7 +15,10 @@ export function createBeeper() {
     if (!AudioContext || !sound) return;
     try {
       if (!audio) audio = new AudioContext();
-      if (audio.state === 'suspended') audio.resume();
+      if (audio.state === 'suspended') {
+        // The device can refuse asynchronously even after a key press.
+        audio.resume().catch(() => {});
+      }
       const now = audio.currentTime;
       const seconds = sound.ms / 1000;
       const tone = audio.createOscillator();

@@ -1,0 +1,159 @@
+.sound-faders {
+  display: grid;
+  gap: 8px;
+}
+.sound-faders .range-lab {
+  grid-template-columns: 66px minmax(45px, 1fr) 64px;
+}
+.sound-buttons,
+.sound-choice,
+.sample-panel > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.sound-choice {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.sound-choice b {
+  font: 600 13px var(--mono);
+  color: var(--forge);
+  margin-right: 8px;
+}
+.sound-choice label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.audio-strip {
+  background: linear-gradient(120deg, #141f39, #0c1125);
+  border-radius: 12px;
+  color: #e7eeff;
+  padding: 14px 27px 36px 56px;
+  overflow: hidden;
+}
+.audio-roll {
+  position: relative;
+  height: 232px;
+}
+.audio-roll > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #39465b;
+  pointer-events: none;
+}
+.audio-roll > div span {
+  position: absolute;
+  white-space: nowrap;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: 12px var(--mono);
+  color: #ccd4ea;
+}
+.audio-roll .audio-note {
+  --colour: #61e3d2;
+  position: absolute;
+  transform: translateY(-50%);
+  height: 19px;
+  display: flex;
+  align-items: center;
+  color: var(--colour);
+  background: color-mix(in srgb, var(--colour) 22%, transparent);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--colour);
+  cursor: pointer;
+}
+.audio-note > span {
+  position: absolute;
+  right: calc(100% + 7px);
+  font: 600 13px var(--mono);
+  white-space: nowrap;
+  color: inherit;
+}
+.audio-note::before {
+  content: '';
+  height: 100%;
+  width: 4px;
+  border-radius: 5px 0 0 5px;
+  background: currentColor;
+  z-index: 1;
+}
+.audio-note i {
+  position: absolute;
+  left: 0;
+  height: 100%;
+  background: currentColor;
+  border-radius: 5px;
+}
+.audio-note[data-hit='true'] {
+  --colour: #ffbd65;
+}
+.audio-note[data-playing='true'] {
+  background: color-mix(in srgb, var(--colour) 60%, transparent);
+}
+.audio-note:is(:hover, :focus-visible, [aria-pressed='true']) {
+  outline: 2px solid white;
+  outline-offset: 1px;
+  opacity: 1 !important;
+}
+.sound-needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #fff;
+  pointer-events: none;
+}
+.sound-needle::before {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -1px) rotate(45deg);
+  border-radius: 2px;
+  background: #fff;
+}
+.sample-panel {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.sample-panel b {
+  font-size: 14px;
+}
+.sample-reading {
+  font: 13px/1.5 var(--mono);
+  color: var(--text-dim);
+}
+@container (max-width:450px) {
+  .audio-strip {
+    padding: 9px 16px 32px 38px;
+  }
+  .audio-note > span,
+  .audio-roll > div span {
+    font-size: 11px;
+  }
+  .audio-note > span {
+    right: calc(100% + 4px);
+  }
+  .sound-faders .range-lab {
+    grid-template-columns: 56px minmax(30px, 1fr) 52px;
+  }
+  .sound-buttons .lab-actions {
+    justify-content: flex-start;
+  }
+  .sound-buttons .lab-count {
+    font-size: 12px;
+  }
+}

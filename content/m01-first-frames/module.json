@@ -10,5 +10,6 @@
     "d2-draw-a-piece",
     "l3-loop-and-gravity",
     "d3-make-it-fall"
-  ]
+  ],
+  "hunt": "bug-missing-time"
 }

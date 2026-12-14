@@ -1,0 +1,58 @@
+#cinema {
+  display: grid;
+  width: min(100%, 560px);
+  gap: 6px;
+  background: #0c142fe6;
+  border-radius: 12px;
+  padding: 8px;
+}
+#cinema > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#cinema select,
+#cinema button,
+#open-film {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 7px;
+}
+#cinema #frame {
+  flex: 1;
+  min-width: 52px;
+  width: 0;
+  padding: 0;
+}
+#cinema #play-film {
+  min-width: 52px;
+}
+#film-state {
+  font-weight: 530;
+  font-size: 12px;
+  color: #8cf4df;
+  text-align: center;
+}
+#open-film {
+  border-color: #8fdac7a3;
+  background: #124451;
+}
+@media (max-width: 460px) {
+  #cinema {
+    padding: 5px;
+    gap: 4px;
+  }
+  #cinema select,
+  #cinema button {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  #film-state {
+    font-size: 11px;
+  }
+  #cinema #edit {
+    max-width: 110px;
+  }
+}

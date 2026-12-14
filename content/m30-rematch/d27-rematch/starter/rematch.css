@@ -1,0 +1,216 @@
+#root.rematch {
+  width: min(100%, 610px);
+  display: flex;
+  height: 100dvh;
+  min-height: 470px;
+  gap: 7px;
+  padding: 9px;
+}
+.rematch nav,
+.rematch section,
+.rematch #scrub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rematch nav label,
+.rematch #turn,
+.rematch #scrub {
+  font-size: 12px;
+  color: #bacbe8;
+  font-variant-numeric: tabular-nums;
+}
+.rematch input[type='number'] {
+  background: #111b30;
+  border: 1px solid #34496c;
+  padding: 6px;
+  font: inherit;
+  width: 5em;
+  border-radius: 6px;
+}
+.rematch #comparison {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(9vw, 50px);
+  min-height: 217px;
+  container-type: size;
+}
+.rematch article {
+  display: grid;
+  gap: 5px;
+  width: 44%;
+  max-height: 100%;
+  align-items: center;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+}
+.rematch article > canvas {
+  width: min(100%, (100cqh - 76px)/2);
+  min-width: 73px;
+  height: auto;
+  border-radius: 6px;
+  outline: 1px solid #405b85;
+}
+.rematch header {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 5px;
+  line-height: 1.15;
+}
+.rematch header canvas {
+  width: clamp(29px, 9vw, 46px);
+}
+.rematch header strong {
+  color: #ffda92;
+}
+.rematch article + article header strong,
+.rematch #value {
+  color: #9ceada;
+}
+.rematch header small {
+  display: block;
+  color: #bccdea;
+  margin-top: 3px;
+}
+.rematch article > div {
+  font-size: 13px;
+  min-height: 20px;
+  font-weight: 600;
+}
+.rematch #turn,
+.rematch #value {
+  margin-left: auto;
+}
+.rematch #value {
+  font-size: 18px;
+}
+.rematch #matches {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #bfcee5;
+}
+.rematch #clips,
+.rematch #scrub input {
+  flex: 1;
+  max-width: 100%;
+}
+.rematch #index {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 3.6em;
+}
+@media (max-width: 435px), (max-height: 600px) {
+  #root.rematch {
+    gap: 5px;
+    padding: 6px;
+  }
+  .rematch button,
+  .rematch select {
+    font-size: 12px;
+    min-height: 29px;
+    padding: 5px;
+  }
+  .rematch nav,
+  .rematch section {
+    gap: 4px;
+  }
+  .rematch #comparison {
+    gap: 6px;
+  }
+}
+@media (min-width: 760px) and (min-height: 490px) {
+  #root.rematch {
+    width: min(100%, 1040px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-content: center;
+    gap: 16px 27px;
+  }
+  .rematch #comparison {
+    grid-column: 1;
+    grid-row: 1/10;
+    height: min(93vh, 665px);
+    gap: 16px;
+  }
+  .rematch #status {
+    text-align: left;
+  }
+}
+.rematch #race-tape {
+  display: grid;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #293d5e;
+  background: #101a30;
+  border-radius: 10px;
+}
+.rematch #race-events {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #bccdec;
+  font-size: 12px;
+}
+.rematch #race-events button {
+  min-width: 32px;
+}
+.rematch #race-events #best {
+  margin-left: auto;
+}
+.rematch #ribbon {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 15px minmax(0, 1fr);
+  font: bold 12px monospace;
+  line-height: 20px;
+}
+.rematch #ribbon b {
+  color: #ffda92;
+}
+.rematch #ribbon b + b {
+  color: #9ceada;
+}
+.rematch #strips {
+  position: relative;
+  grid-area: 1/2/3/3;
+}
+.rematch #bands {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.rematch #turnscan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.rematch #strips:focus-within {
+  outline: 1px solid #ffd77f;
+}
+@media (max-height: 640px) and (max-width: 759px) {
+  .rematch #ribbon {
+    display: none;
+  }
+  .rematch #race-tape {
+    padding: 0;
+    border: none;
+    background: none;
+  }
+}
+@media (min-width: 760px) and (min-height: 490px) {
+  #root.rematch {
+    grid-template-rows: repeat(8, min-content) auto;
+    gap: clamp(8px, 2vh, 22px) 27px;
+  }
+  .rematch nav {
+    margin-top: clamp(4px, calc(23vh - 118px), 125px);
+  }
+}

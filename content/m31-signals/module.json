@@ -1,0 +1,17 @@
+{
+  "title": "Across two windows",
+  "stage": 7,
+  "part": "Part I · WebSockets",
+  "summary": "Write a WebSocket client and a Node listener. See packets leave one window, travel through the server and arrive in the other.",
+  "items": [
+    "l1-socket",
+    "d1-socket",
+    "l2-listener",
+    "d2-listener",
+    "l3-round-trip",
+    "d3-round-trip",
+    "l4-protocol",
+    "d4-protocol"
+  ],
+  "hunt": "bug-wrong-middle"
+}

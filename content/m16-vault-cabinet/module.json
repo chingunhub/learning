@@ -1,0 +1,15 @@
+{
+  "title": "The replay cabinet",
+  "part": "Part IV — The campaign",
+  "stage": 3,
+  "summary": "Save a run as text, prove your own room needs an echo, and put six playable rooms into a campaign.",
+  "items": [
+    "l10-bottle-a-run",
+    "d10-bottle-a-run",
+    "l11-design-a-vault",
+    "d11-design-a-vault",
+    "l12-open-the-vault",
+    "d12-open-the-vault"
+  ],
+  "hunt": "bug-open-door"
+}

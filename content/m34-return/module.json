@@ -1,0 +1,17 @@
+{
+  "title": "Keep a seat warm",
+  "stage": 7,
+  "part": "Part IV · Recovery",
+  "summary": "Cut a connection in the middle of a duel. Reclaim a seat, settle a timeout and rewind the match to the first disagreement.",
+  "items": [
+    "l15-a-seat-ticket",
+    "d15-a-seat-ticket",
+    "l16-hold-the-seat",
+    "d16-hold-the-seat",
+    "l17-try-once",
+    "d17-try-once",
+    "l18-first-disagreement",
+    "d18-first-disagreement"
+  ],
+  "hunt": "bug-old-callback"
+}

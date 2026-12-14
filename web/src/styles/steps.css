@@ -1,0 +1,122 @@
+.task-scroll:has(.drill-steps) {
+  padding-top: 0;
+}
+.drill-steps {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg-elev);
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.part-bar,
+.part-current,
+.part-list > div,
+.part-list > div > button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.part-bar {
+  height: 39px;
+  gap: 4px;
+}
+.part-bar button {
+  min-width: 0;
+  min-height: 30px;
+  color: var(--text-dim);
+  border-radius: 6px;
+}
+.part-bar button:is(:hover, [aria-expanded='true']),
+.part-list button:hover,
+.part-list [aria-current='step'] {
+  color: var(--forge);
+  background: var(--forge-soft);
+}
+.part-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+.part-current {
+  width: 100%;
+  text-align: left;
+  padding: 0 5px;
+}
+.part-current strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.part-current span {
+  font: 11.5px var(--mono);
+  color: var(--text-dim);
+}
+.part-current .icon,
+.part-list .icon {
+  flex: none;
+}
+.part-bar .part-next {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  flex: none;
+  color: var(--forge);
+}
+.drill-steps input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--forge);
+  margin: 0 2px;
+  cursor: pointer;
+}
+.part-list {
+  max-height: min(340px, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 3px 9px 0;
+  scrollbar-width: thin;
+}
+.part-list > div > button {
+  flex: 1;
+  min-width: 0;
+  border-radius: 7px;
+  padding: 8px 6px;
+  text-align: left;
+  justify-content: space-between;
+}
+.part-list strong {
+  font-weight: 600;
+}
+.part-list code {
+  display: block;
+  font: 11px/1.45 var(--mono);
+  margin-top: 2px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.part-list span {
+  min-width: 0;
+}
+.part-list > div[data-done='true'] strong {
+  color: var(--ok);
+}
+.part-intro {
+  color: var(--forge);
+  font-size: 12px;
+  padding: 7px;
+  border-radius: 6px;
+}
+.part-list > small {
+  display: block;
+  color: var(--text-dim);
+  padding: 7px 5px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}

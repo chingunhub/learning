@@ -1,0 +1,15 @@
+{
+  "title": "The vault floor",
+  "part": "Part I — The room",
+  "stage": 3,
+  "summary": "Turn a blueprint into a playable room. Walk its boundaries and push your first crate.",
+  "items": [
+    "l1-read-the-room",
+    "d1-read-the-room",
+    "l2-take-a-step",
+    "d2-take-a-step",
+    "l3-push-a-crate",
+    "d3-push-a-crate"
+  ],
+  "hunt": "bug-side-door"
+}

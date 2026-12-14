@@ -1,0 +1,21 @@
+{
+  "title": "Seven minds at once",
+  "stage": 6,
+  "part": "Part V · Battle royale",
+  "summary": "Give the browser a pool of workers, reject late decisions, choose new targets and run a last-player-standing arena.",
+  "items": [
+    "l17-post-a-position",
+    "d17-post-a-position",
+    "l18-the-queue",
+    "d18-the-queue",
+    "l19-worker-pool",
+    "d19-worker-pool",
+    "l20-pick-a-rival",
+    "d20-pick-a-rival",
+    "l21-royale",
+    "d21-royale",
+    "l22-scorecard",
+    "d22-scorecard"
+  ],
+  "hunt": "bug-late-mail"
+}

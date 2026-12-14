@@ -1,9 +1,11 @@
-/** A late unload beacon or HTTP request must not overwrite a newer revision from the same editor. */
+import type { Files } from './runner.js';
+
+/** Recovered edits can arrive from another tab on behalf of their original editor. */
 export function createSaveOrder() {
-  const revisions = new Map<string, number>();
-  return (key: string, value: unknown, save: () => void) => {
+  const editors = new Map<string, Map<string, number>>();
+  return (key: string, files: Files, value: unknown, save: (accepted: Files) => void) => {
     if (value === undefined) {
-      save();
+      save(files);
       return;
     } // Older clients and local tools remain compatible.
     const v = value as { editor?: unknown; revision?: unknown };
@@ -16,10 +18,16 @@ export function createSaveOrder() {
     )
       throw new Error('Invalid save revision');
     const id = key + ':' + v.editor;
-    if ((revisions.get(id) ?? 0) >= Number(v.revision)) return;
-    save();
-    revisions.delete(id);
-    revisions.set(id, Number(v.revision));
-    if (revisions.size > 1000) revisions.delete(revisions.keys().next().value!);
+    const revisions = editors.get(id) ?? new Map<string, number>();
+    const revision = Number(v.revision);
+    const accepted = Object.fromEntries(
+      Object.entries(files).filter(([path]) => (revisions.get(path) ?? 0) < revision),
+    );
+    if (!Object.keys(accepted).length) return;
+    save(accepted);
+    for (const path of Object.keys(accepted)) revisions.set(path, revision);
+    editors.delete(id);
+    editors.set(id, revisions);
+    if (editors.size > 1000) editors.delete(editors.keys().next().value!);
   };
 }

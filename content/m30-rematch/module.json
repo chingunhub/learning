@@ -1,0 +1,17 @@
+{
+  "title": "Go hunting for triples",
+  "stage": 5,
+  "part": "Part VI · Field tests",
+  "summary": "Look for the space a spinning T needs, plan several turns ahead and test whether your new bots really play differently.",
+  "items": [
+    "l24-pocket",
+    "d24-pocket",
+    "l25-chase",
+    "d25-chase",
+    "l26-commit",
+    "d26-commit",
+    "l27-rematch",
+    "d27-rematch"
+  ],
+  "hunt": "bug-missing-roof"
+}

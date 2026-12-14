@@ -80,6 +80,18 @@ Q: The player turns a T so it points down, moves it to row 12, and holds it. Thr
 > Only the letter `'T'` was kept. `createPiece('T')` makes a brand new piece, with the matrix from `SHAPES` and the starting position.
 ```
 
+A tiny experiment shows what the hold box would inherit if you gave it the whole object. Predict the final row of `kept`.
+
+```js trace
+const piece = { type: 'S', row: 8 };
+const kept = piece;
+const letter = piece.type;
+piece.row += 3;
+console.log(kept.row, letter);
+```
+
+Two names still refer to the moving piece. A letter gives you permission to construct a fresh one when the player asks for it.
+
 ## Rule one: once per piece
 
 Without a limit, hold breaks the game. A piece about to land in a bad spot? Hold. The piece that comes out is about to land badly too? Hold again, and the first one is back at the top. The player could swap for ever and never lock anything.
@@ -116,6 +128,12 @@ if (collides(game.grid, game.piece)) game.over = true;
 
 There are now three places where a piece comes into play: a new game, a landing, and a hold. When the same few lines are wanted in a third place, that's usually the moment to give them a name and a function of their own. You'll get the chance in the drill; it's your call.
 
+Play a tiny planning game. Try to land I and then S, leaving T in the pocket. Watch which requests actually spend a letter from the queue.
+
+```viz pocket
+{}
+```
+
 ## Hold is a request, like every key
 
 By now the pattern should feel familiar. The key handler doesn't swap anything. It asks:
@@ -135,3 +153,26 @@ Q: `holdPiece` is called while `game.canHold` is `false`. What should have chang
 ```
 
 Next you'll add the pocket, the flag and `holdPiece`, and put hold on the keyboard. The preview gets a hold box above the queue.
+
+```checkpoint
+Q: A player sees two I pieces together. How many consecutive I pieces could two ordinary seven-piece bags produce at most?
+L: m04/l8-bag-and-queue
+- [x] Two, across the join
+- [ ] One, because the bags contain distinct pieces
+- [ ] Three, if the first bag ends with I
+> Each bag supplies exactly one I. Only the end of one and start of the next can touch.
+---
+Q: The pocket is empty, S is active, and T then O lead the queue. After holding once, which letter is next in the queue?
+L: m04/l9-hold
+- [x] O
+- [ ] T
+- [ ] S
+> The pocket keeps S. T becomes active, leaving O as the next preview.
+---
+Q: Two runs share a seed. One swaps an active piece with a full pocket. The other simply leaves its active piece alone. Before either locks, what should still match?
+L: m04/l9-hold
+- [x] The next queue
+- [ ] The falling type, for every possible swap
+- [ ] The right to hold again immediately
+> A swap with a full pocket consumes no queue entry. The changed pose and hold permission are separate state.
+```

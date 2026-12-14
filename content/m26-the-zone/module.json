@@ -1,0 +1,17 @@
+{
+  "title": "Borrow time in the Zone",
+  "stage": 6,
+  "part": "Part III · The Zone",
+  "summary": "Stop gravity, bank coloured rows and move the floor. Turn a narrow escape into one giant attack.",
+  "items": [
+    "l9-quarter",
+    "d9-quarter",
+    "l10-ice-shelf",
+    "d10-ice-shelf",
+    "l11-crescendo",
+    "d11-crescendo",
+    "l12-release",
+    "d12-release"
+  ],
+  "hunt": "bug-loose-change"
+}

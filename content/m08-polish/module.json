@@ -16,5 +16,6 @@
     "d21-between-pieces",
     "l22-remember-the-best",
     "d22-best-score"
-  ]
+  ],
+  "hunt": "bug-sticky-turn"
 }

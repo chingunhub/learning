@@ -1,0 +1,17 @@
+{
+  "title": "A reason to play differently",
+  "stage": 5,
+  "part": "Part III · Specialists",
+  "summary": "Make a four-column well, race down a 6–3 stack and dig a way out of a dangerous board.",
+  "items": [
+    "l11-four-wide",
+    "d11-four-wide",
+    "l12-cash-in",
+    "d12-cash-in",
+    "l13-six-three",
+    "d13-six-three",
+    "l14-counter",
+    "d14-counter"
+  ],
+  "hunt": "bug-pocket-blind"
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Play beside an echo",
+  "part": "Part III — The time loop",
+  "stage": 3,
+  "summary": "Replay inputs on a common clock, seal a walk into an echo, and rewind or branch from earlier beats.",
+  "items": [
+    "l7-play-a-tape",
+    "d7-play-a-tape",
+    "l8-seal-a-loop",
+    "d8-seal-a-loop",
+    "l9-branch-in-time",
+    "d9-branch-in-time"
+  ],
+  "hunt": "bug-haunted-tape"
+}

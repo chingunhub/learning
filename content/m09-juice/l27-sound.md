@@ -9,7 +9,7 @@ Sound is the cheapest feedback there is. The player doesn't have to look anywher
 
 Your game is played at several pieces a second. Whatever sound a landing makes, the player will hear it hundreds of times in a few minutes.
 
-| | A sound that wears well | A sound that wears out |
+| Choice | A sound that wears well | A sound that wears out |
 | --- | --- | --- |
 | Length | A tenth of a second or so | Long enough to overlap the next one |
 | Volume | Quiet: under the play | As loud as the player's music |
@@ -56,7 +56,13 @@ export const SOUNDS = {
 };
 ```
 
-`freq` is the pitch: a bigger number is a higher note. `ms` is how long it lasts. `wave` is the tone's character: `'sine'` is pure and soft, `'triangle'` a little brighter, `'sawtooth'` harsh, which is why only the broken chain uses it. To change how your game sounds, you change this table, and no code.
+`freq` sets the pitch. A bigger number gives a higher note. `ms` sets the length. `wave` gives the tone its character. A sine wave sounds soft, a triangle sounds a little brighter, and only the broken chain uses the harsh sawtooth. The drill supplies this table. In your own copy of the game you can edit these values to change the sounds.
+
+Compare the same landing with every matching cue and with a single winner. Each band shows the volume over time. Press **Listen** to hear it once. The mix turns individual voices down when several play together.
+
+```viz cues
+{}
+```
 
 ## The beep is handed in
 
@@ -81,6 +87,23 @@ Q: Why does `playEvents` take `beep` as a parameter instead of importing it from
 > Whatever is passed in is what gets called. In the game that's the real beeper. In the checks it's a stand-in that remembers what it was asked for. Your code is the same in both.
 ```
 
+You can try this without making a sound. Watch `beep` inside `cue`. What name did that same function have outside it?
+
+```js trace
+const played = [];
+function pretend(tone) {
+  played.push(tone.freq);
+}
+function cue(beep) {
+  beep({ freq: 330 });
+  beep({ freq: 660 });
+}
+cue(pretend);
+console.log(played);
+```
+
+The code asking for a sound only knows how to call a function. A test can inspect the list, while a player can listen to the same calls.
+
 ## Muting
 
 A mute is one boolean, and the only question is where to check it. Checked once at the top of `playEvents`, it covers every sound there will ever be, including ones you add later.
@@ -94,3 +117,26 @@ Q: The game is muted. What should `playEvents` do with a list of three landings?
 ```
 
 That's the last piece. Next you'll write `soundsFor` and `playEvents`, then press **M** in the preview to hear the difference between a game with sound and one without.
+
+```checkpoint
+Q: An animator and a sound player both need the same landing. The first reader drains the queue. What should the loop do?
+L: m09/l24-what-happened
+- [x] Drain it once and hand the list to both
+- [ ] Ask each reader to drain the queue independently
+- [ ] Write the landing again for every frame
+> The consumers can share one batch. Draining twice loses it and recreating it repeats the event.
+---
+Q: A fade has a life of 800 ms and uses `1 - age / life` for opacity. How much opacity remains 600 ms in?
+L: m09/l25-floating-effects
+- [x] A quarter
+- [ ] Three quarters
+- [ ] None
+> Three quarters of the lifetime have passed. The remaining quarter keeps the effect barely visible.
+---
+Q: Muted play still needs a shatter and a score change. Where should the mute check live?
+L: m09/l27-sound
+- [x] In the path that plays sounds
+- [ ] Before the landing note is created
+- [ ] In the scoring function
+> Only the listener that produces audio needs to stay quiet. The same event still has other jobs.
+```

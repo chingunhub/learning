@@ -1,0 +1,17 @@
+{
+  "title": "A faster landing",
+  "stage": 4,
+  "part": "Part I · Timing",
+  "summary": "Take a picture of the disappearing rows, release the next piece immediately and give a hard drop weight.",
+  "items": [
+    "l1-keep-the-colours",
+    "d1-keep-the-colours",
+    "l2-let-go",
+    "d2-let-go",
+    "l3-one-row",
+    "d3-one-row",
+    "l4-weight",
+    "d4-weight"
+  ],
+  "hunt": "bug-blank-burst"
+}

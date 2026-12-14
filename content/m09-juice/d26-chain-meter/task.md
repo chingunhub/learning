@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Draw the combo and the chain beside the well, make the chain's number grow, heat up and shake, and shatter it when the chain breaks.
 focus: ['src/fx.js']
+parts:
+  - { title: "Grow the counter", file: src/fx.js, symbol: chainSize }
+  - { title: "Draw the meters", file: src/fx.js, symbol: drawMeters }
+  - { title: "Create the shards", file: src/fx.js, symbol: addLandingFx }
+  - { title: "Move the shards", file: src/fx.js, symbol: updateFx }
+  - { title: "Paint the shards", file: src/fx.js, symbol: drawFx }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m09/l26-chain-meter, m09/l25-floating-effects]
@@ -78,6 +84,10 @@ Text and piece effects are aged as before and don't move.
 ### 5. Shards are painted, in `drawFx`
 
 A shard is a square 4 pixels on a side, at `(x, y)`, in its `color`, with the same fade as every other effect. It doesn't rise: its own `x` and `y` are where it is.
+
+## Try it in play
+
+Turn on **Auto finish**. Alternate **T triple** and **Quad** a few times, then trigger **Easy clear**. Rewind in **Lab** to inspect the first frame where the number breaks apart. Does a bigger streak produce more shards without going over your cap?
 
 ## Hints
 

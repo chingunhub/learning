@@ -1,0 +1,43 @@
+#returning {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 14px 0;
+}
+#returning span {
+  color: #c4d8ef;
+}
+#returning > div,
+#recovery,
+#recovery label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#recovery {
+  border-top: 1px solid #c0d9ff36;
+  padding-top: 6px;
+  font-size: 12px;
+}
+#recovery label {
+  gap: 3px;
+}
+#recovery input {
+  padding: 0;
+  min-height: 0;
+}
+#recovery button,
+#recovery select {
+  padding: 3px 7px;
+  font-size: 12px;
+  min-height: 28px;
+}
+#recovered:empty {
+  display: none;
+}
+#recovered {
+  color: #89f2d6;
+  font-size: 11px;
+}

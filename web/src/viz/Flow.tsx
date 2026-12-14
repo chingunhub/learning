@@ -1,3 +1,9 @@
+import { SourceLinks } from '../components/SourceContext';
+import { useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { observePane } from '../components/observePane';
+import { Icon } from '../components/Icon';
+import { flowLevels, flowWire, nodeTitles, routeId, type Wire } from './flowLayout';
+import '../styles/flow.css';
 import { Stepper, useStepper, VizFrame, layerColor } from './Stepper';
 import { InlineMd } from './InlineMd';
 
@@ -11,132 +17,186 @@ export interface FlowSpec {
   steps?: { focus: string[]; caption: string }[];
 }
 
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-function clip(from: Box, to: Box) {
-  const cx = from.x + from.w / 2;
-  const cy = from.y + from.h / 2;
-  const tx = to.x + to.w / 2;
-  const ty = to.y + to.h / 2;
-  const dx = tx - cx;
-  const dy = ty - cy;
-  const sx = dx === 0 ? Infinity : from.w / 2 / Math.abs(dx);
-  const sy = dy === 0 ? Infinity : from.h / 2 / Math.abs(dy);
-  const t = Math.min(sx, sy);
-  return { x: cx + dx * t, y: cy + dy * t };
-}
-
+/** Step through the author's narrative or follow a single connection at a time.
+ * A branch, retry or loop has its own honest path through the same boxes. */
 export function Flow({ spec }: { spec: FlowSpec }) {
-  const steps = spec.steps ?? [];
+  const { nodes, edges, steps = [] } = spec;
+  const { levels, side } = useMemo(() => flowLevels(spec), [spec]);
+  const names = nodeTitles(nodes);
   const s = useStepper(Math.max(1, steps.length));
-  const colW = spec.colWidth ?? 190;
-  const rowH = spec.rowHeight ?? 92;
-  const boxes: Record<string, Box> = {};
-  let W = 0;
-  let H = 0;
-  for (const n of spec.nodes) {
-    const w = n.w ?? 156;
-    const h = n.sub ? 56 : 44;
-    const x = n.col * colW + (colW - w) / 2;
-    const y = n.row * rowH + (rowH - h) / 2;
-    boxes[n.id] = { x, y, w, h };
-    W = Math.max(W, x + w + (colW - w) / 2);
-    H = Math.max(H, y + h + (rowH - h) / 2);
+  const [trail, follow] = useState<string[]>([]);
+  const [wires, connect] = useState<Wire[]>([]);
+  const graph = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = graph.current!;
+    const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-action]'));
+    function measure() {
+      if (!el.offsetWidth) return;
+      const bounds = el.getBoundingClientRect();
+      const boxes = new Map(
+        cards.map((card) => {
+          const b = card.getBoundingClientRect();
+          return [card.dataset.action!, { x: b.x - bounds.x, y: b.y - bounds.y, w: b.width, h: b.height }];
+        }),
+      );
+      const across = el.ownerDocument.defaultView?.getComputedStyle(el).flexDirection === 'row';
+      const next = edges.map((edge) => flowWire(edge, boxes, side.get(routeId(edge)), across));
+      connect((prev) =>
+        next.every((w, i) => w.path === prev[i]?.path && w.tip === prev[i]?.tip && w.id === prev[i]?.id) &&
+        prev.length === next.length
+          ? prev
+          : next,
+      );
+    }
+    measure();
+    return observePane(measure, el, ...cards);
+  }, [levels, edges, side]);
+  const current = trail.at(-1);
+  const step = steps[s.step];
+  const active = new Set(current ? [current, trail.slice(-2).join('>')] : step?.focus);
+  const links = useContext(SourceLinks);
+  const node = nodes.find((n) => n.id === current);
+  const definition = node && links?.find(node.label);
+  const source = definition ?? (node?.sub ? links?.find(node.sub) : undefined);
+  const choices = edges.filter((e) => e.from === current);
+  const chosen = edges.find((e) => active.has(routeId(e)));
+  const from = trail.at(-2);
+  const reading = current
+    ? [from && names[from], chosen?.label, names[current]].filter(Boolean).join(' → ')
+    : '';
+  function begin(id: string) {
+    s.set(s.step);
+    if (choices.some((e) => e.to === id)) follow([...trail.slice(-19), id]);
+    else follow([id]);
   }
-  const focus = steps.length ? new Set(steps[s.step]?.focus ?? []) : null;
-  const dim = (key: string) => (focus && !focus.has(key) ? 0.22 : 1);
-
+  function exit() {
+    follow([]);
+  }
+  const rails = Array.from(side.values());
   return (
-    <VizFrame title={spec.title} s={steps.length ? s : undefined}>
-      <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} style={{ maxHeight: 520 }}>
-        <defs>
-          <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M0,0 L10,5 L0,10 z" fill="context-stroke" />
-          </marker>
-        </defs>
-        {spec.edges.map((e, i) => {
-          const a = boxes[e.from];
-          const b = boxes[e.to];
-          if (!a || !b) return null;
-          const p1 = clip(a, b);
-          const p2 = clip(b, a);
-          const key = `${e.from}>${e.to}`;
-          const hot = focus?.has(key);
-          const stroke = hot ? 'var(--forge)' : layerColor(e.color ?? 'neutral');
-          const mx = (p1.x + p2.x) / 2;
-          const my = (p1.y + p2.y) / 2;
-          return (
-            <g key={i} opacity={dim(key)} style={{ transition: 'opacity .3s' }}>
-              <line
-                x1={p1.x}
-                y1={p1.y}
-                x2={p2.x}
-                y2={p2.y}
-                stroke={stroke}
-                strokeWidth={hot ? 2.4 : 1.5}
-                strokeDasharray={e.dashed ? '6 4' : undefined}
-                markerEnd="url(#flow-arrow)"
-              />
-              {e.label && (
-                <g>
-                  <rect
-                    x={mx - e.label.length * 3.4 - 6}
-                    y={my - 10}
-                    width={e.label.length * 6.8 + 12}
-                    height={19}
-                    rx={5}
-                    fill="var(--bg-elev)"
-                    stroke="var(--line)"
+    <VizFrame title={spec.title} s={!current && step ? s : undefined}>
+      <div
+        className="flow-chart"
+        ref={graph}
+        data-size={levels.length}
+        data-start={rails.includes(-1)}
+        data-end={rails.includes(1)}
+        data-probe={reading}
+        role="group"
+        aria-label="Choose a box to follow a path"
+      >
+        <svg className="flow-lines" aria-hidden="true">
+          {wires.map((wire) => {
+            const edge = edges.find((e) => routeId(e) === wire.id);
+            if (!edge) return null;
+            const hot = active.has(wire.id);
+            return (
+              <g key={wire.id} className={hot ? 'lit' : current && edge.from === current ? 'available' : ''}>
+                <title>{[names[edge.from], edge.label, names[edge.to]].filter(Boolean).join(' → ')}</title>
+                <path
+                  d={wire.path}
+                  stroke="currentColor"
+                  strokeWidth={hot ? 2.1 : 1.5}
+                  strokeDasharray={edge.dashed ? '4 3' : undefined}
+                  fill="none"
+                />
+                <polygon points={wire.tip} fill="currentColor" />
+                {hot && (
+                  <path
+                    key={current ? trail.length : s.step}
+                    className="flow-pulse"
+                    d={wire.path}
+                    strokeWidth="4"
+                    pathLength="100"
+                    stroke="currentColor"
+                    fill="none"
                   />
-                  <text x={mx} y={my + 4} textAnchor="middle" fontSize="11" fill="var(--text-dim)" className="mono">
-                    {e.label}
-                  </text>
-                </g>
-              )}
-            </g>
-          );
-        })}
-        {spec.nodes.map((n) => {
-          const b = boxes[n.id];
-          const color = layerColor(n.color);
-          const hot = focus?.has(n.id);
-          return (
-            <g key={n.id} opacity={dim(n.id)} style={{ transition: 'opacity .3s' }}>
-              <rect
-                x={b.x}
-                y={b.y}
-                width={b.w}
-                height={b.h}
-                rx={10}
-                fill={`color-mix(in srgb, ${color} ${hot ? 22 : 11}%, var(--bg-elev))`}
-                stroke={hot ? 'var(--forge)' : color}
-                strokeWidth={hot ? 2.2 : 1.2}
-              />
-              <text
-                x={b.x + b.w / 2}
-                y={b.y + (n.sub ? 23 : b.h / 2 + 4.5)}
-                textAnchor="middle"
-                fontSize="13"
-                fontWeight="600"
-                fill="var(--text)"
-              >
-                {n.label}
-              </text>
-              {n.sub && (
-                <text x={b.x + b.w / 2} y={b.y + 41} textAnchor="middle" fontSize="11" fill="var(--text-dim)" className="mono">
-                  {n.sub}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      {steps.length > 0 && <Stepper s={s} caption={<InlineMd text={steps[s.step].caption} />} />}
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {levels.map((lane, l) => (
+          <div key={l} className="flow-lane">
+            {lane.map((n) => {
+              const next = choices.find((c) => c.to === n.id);
+              const outgoing = edges
+                .filter((e) => e.from === n.id)
+                .map((e) => [e.label, names[e.to]].filter(Boolean).join(' → '));
+              return (
+                <button
+                  type="button"
+                  key={n.id}
+                  data-action={n.id}
+                  className="flow-box"
+                  style={{ '--node-color': layerColor(n.color) } as CSSProperties}
+                  data-lit={active.has(n.id)}
+                  data-near={!!next}
+                  aria-pressed={current === n.id}
+                  onClick={() => begin(n.id)}
+                  title={outgoing.length ? 'Follow ' + outgoing.join(' or ') : 'Inspect ' + n.label}
+                >
+                  <b>{n.label}</b>
+                  {n.sub && <small>{n.sub}</small>}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {current ? (
+        <div className="flow-tour">
+          <div className="flow-along" role="status">
+            {reading}
+          </div>
+          {choices.length ? (
+            <div className="flow-options">
+              {choices.map((e) => (
+                <button key={e.to} type="button" onClick={() => begin(e.to)}>
+                  {e.label && <span>{e.label}</span>}
+                  <Icon name="right" size={14} />
+                  <b>{names[e.to]}</b>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p>There are no outgoing arrows here.</p>
+          )}
+          <div className="flow-return">
+            {source && (
+              <button type="button" title={'Open ' + source.file} onClick={() => links!.go(source)}>
+                <Icon name="code" size={14} />
+                View code
+              </button>
+            )}
+            {trail.length > 1 && (
+              <button type="button" onClick={() => follow(trail.slice(0, -1))}>
+                Undo
+              </button>
+            )}
+            <button type="button" onClick={exit}>
+              {step ? 'Return to step ' + (s.step + 1) : 'Reset path'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flow-ready">
+            <button
+              type="button"
+              onClick={() => begin(nodes.find((n) => active.has(n.id))?.id ?? nodes[0].id)}
+            >
+              Follow a path <Icon name="right" size={13} />
+            </button>
+            {edges
+              .filter((e) => active.has(routeId(e)) && e.label)
+              .map((e) => (
+                <span key={routeId(e)}>{e.label}</span>
+              ))}
+          </div>
+          {step && <Stepper s={s} caption={<InlineMd text={step.caption} />} />}
+        </>
+      )}
     </VizFrame>
   );
 }

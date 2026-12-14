@@ -1,28 +1,51 @@
-// Browsers don't let pages block Ctrl+W, but they do let a page ask "Leave site?" first.
-// That turns an accidental Ctrl+W (meant to be Ctrl+S) into a harmless extra click.
+import { useEffect } from 'react';
 
 let allowed = false;
-const flushers = new Set<() => void>();
+const interruptions = new Map<symbol, string>();
 
-/** Let the next unload through without asking (deliberate reloads). */
+/** Unlike editor buffers, these activities cannot be flushed to a learning run. */
+export function interruptionWarning() {
+  return Array.from(new Set(interruptions.values())).join(' ');
+}
+
+/** The app already asked and saved before switching runs or shutting down. */
 export function allowUnload() {
   allowed = true;
 }
 
-/** Register a function that saves pending work synchronously-ish when the window closes. */
-export function onUnloadFlush(fn: () => void) {
-  flushers.add(fn);
-  return () => void flushers.delete(fn);
+/** Help with an accidental Ctrl+W while writing code. The editor always sends
+ * pending changes, including when the browser can't offer a confirmation.
+ * Register only while there is a session to lose, so ordinary reading and
+ * library pages can be refreshed or left without an unrelated warning. */
+export function onUnloadFlush(flush?: () => void) {
+  const protect = (event: BeforeUnloadEvent) => {
+    if (!allowed && navigator.userActivation?.hasBeenActive !== false) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    flush?.();
+  };
+  window.addEventListener('beforeunload', protect);
+  return () => window.removeEventListener('beforeunload', protect);
+}
+
+/** Chat and the reading pane share the main window even when detached. */
+export function useProtectWork(active: boolean, warning: string) {
+  useEffect(() => {
+    if (!active) return;
+    const token = Symbol();
+    interruptions.set(token, warning);
+    const release = onUnloadFlush();
+    return () => {
+      interruptions.delete(token);
+      release();
+    };
+  }, [active, warning]);
 }
 
 export function installUnloadGuard() {
-  window.addEventListener('beforeunload', (e) => {
-    flushers.forEach((fn) => fn());
-    if (allowed) return;
-    e.preventDefault();
-    e.returnValue = '';
-  });
-  // Ctrl+S anywhere: never the browser's "Save page as…" dialog. (The editor saves your code on Ctrl+S.)
+  // In the editor Ctrl+S saves code. Elsewhere keep the browser's Save Page
+  // dialog from appearing on top of the workspace.
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault();
   });

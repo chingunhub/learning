@@ -84,6 +84,25 @@ Q: A piece has used all 15 of its resets. It's resting, with the lock timer at 2
 > The budget limits how often the wait restarts, not whether the piece may move. It slides over, and locks 300 ms later unless it falls off something first.
 ```
 
+You have 100 ms left. First spend it without moving. Then reset, move one column to the right and spend the same 100 ms again. Follow the two timers until the square lands on the lower floor.
+
+```viz lock
+```
+
+Shrink the budget to three and start near the limit. The last three attempts all happen while the lock timer is running. How many pay for a restart?
+
+```js trace
+const limit = 3;
+let spent = 2;
+for (const legal of [false, true, true]) {
+  const allowed = legal && spent < limit;
+  if (allowed) spent++;
+  console.log(legal, allowed, spent);
+}
+```
+
+Now move the increment above the condition. Which attempt just spent a reset it never used?
+
 ## What changes in `update`
 
 Here is the shape of it, in words. The first thing `update` does, once it knows the game isn't over, is ask which state the piece is in.

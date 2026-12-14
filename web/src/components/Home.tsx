@@ -1,138 +1,249 @@
-import { partColor, useCurriculum } from '../App';
-import { t } from '../i18n';
-import { onLinkClick } from '../router';
-import { isDone } from './Sidebar';
-import { GridViz } from '../viz/GridViz';
+import { CourseLink } from './CourseLink';
+import { CourseMap } from './CourseMap';
+import { DemoPlayer } from './DemoPlayer';
+import { LearningRuns } from './LearningRuns';
+import { BuildPlayer } from './BuildPlayer';
+import { useState } from 'react';
+import { useCurriculum } from '../App';
+import type { ModuleSummary } from '../api';
+import { CourseArt, CourseIcon } from '../art/CourseArt';
+import { Icon } from './Icon';
+import { isDone, librarySelection } from './moduleProgress';
 import { ReviewWarmup } from './ReviewWarmup';
+import { cleanTitle, KindIcon, Ring } from './Sidebar';
 
-const ROADMAP = [
-  ['1', 'The grid, and drawing it on a canvas'],
-  ['2', 'Pieces as data, and drawing one'],
-  ['3', 'The game loop and gravity'],
-  ['4', 'Movement and collision'],
-  ['5', 'Locking and clearing rows'],
-  ['6', 'Rotation'],
-  ['7', 'Wall and floor kicks'],
-  ['8', 'Kick tables by piece and by turn, and the twists they allow'],
-  ['9', 'The bag and the queue'],
-  ['10', 'Hold'],
-  ['11', 'The ghost and the hard drop'],
-  ['12', 'Lock delay'],
-  ['13', 'Holding a key down'],
-  ['14', 'Scoring'],
-  ['15', 'Spins'],
-  ['16', 'Levels and speed'],
-  ['17', 'Game states, and the finished game'],
-  ['18', 'Extra: handling settings (DAS, ARR, instant)'],
-  ['19', 'Extra: a half turn'],
-  ['20', 'Extra: a flash when rows clear'],
-  ['21', 'Extra: back-to-back and the perfect clear'],
-  ['22', 'Extra: a pause between pieces, and keys that wait'],
-  ['23', 'Extra: a best score that survives a reload'],
-  ['24', 'Juice: the game says what happened (and mini spins)'],
-  ['25', 'Juice: call-outs and pieces that float and fade'],
-  ['26', 'Juice: a combo counter, and a chain meter that shatters'],
-  ['27', 'Juice: a little sound'],
-];
-
-export function Home() {
-  const { data } = useCurriculum();
-  if (!data) return null;
-  const all = data.modules.flatMap((m) => m.items);
-  const nextItem = all.find((i) => !isDone(i) && !i.locked);
-  const started = all.some(isDone);
-  const resume = data.lastVisited && all.find((i) => i.key === data.lastVisited);
-  const written = new Set(data.modules.flatMap((m) => m.items.filter((i) => i.kind === 'lesson')).map((_, i) => String(i + 1)));
-
+function Chapter({ mod, index, initial }: { mod: ModuleSummary; index: number; initial: boolean }) {
+  const [open, setOpen] = useState(initial);
+  const done = mod.items.filter(isDone).length;
+  const lessons = mod.items.filter((i) => i.kind === 'lesson');
   return (
-    <div className="home">
-      <section className="hero">
-        <h1>
-          Build a falling-block game, <span style={{ color: 'var(--forge)' }}>one small step at a time.</span>
-        </h1>
-        <p>
-          Each step is a short lesson and then a drill, while the idea is still fresh. You write the game yourself, on
-          a real canvas, and a live preview beside the editor shows what your code does as you type.
-        </p>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {nextItem && (
-            <a className="btn primary" href={`/learn/${nextItem.key}`} onClick={onLinkClick}>
-              {t(started ? 'home.continue' : 'home.start', { title: nextItem.title })}
-            </a>
-          )}
-          {resume && resume.key !== nextItem?.key && (
-            <a className="btn" href={`/learn/${resume.key}`} onClick={onLinkClick}>
-              {t('home.back', { title: resume.title })}
-            </a>
+    <section className="chapter">
+      <button className="chapter-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="mod-num">{String(index + 1).padStart(2, '0')}</span>
+        <strong>{mod.title}</strong>
+        <div className="spacer" />
+        <span className="chapter-length">
+          {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'}
+        </span>
+        <Ring value={done / mod.items.length} />
+        <Icon name={open ? 'down' : 'next'} size={15} />
+      </button>
+      {open && (
+        <div className="chapter-detail">
+          <p>{mod.summary}</p>
+          <div className="chapter-list">
+            {mod.items.map((item) => (
+              <CourseLink
+                href={'/learn/' + item.key}
+                key={item.key}
+                title={
+                  item.kind === 'lesson' ? 'Read lesson' : item.locked ? 'See prerequisite' : 'Open editor'
+                }
+              >
+                <KindIcon item={item} />
+                <span>{cleanTitle(item.title)}</span>
+                <small>{item.kind === 'lesson' ? item.minutes + ' min' : 'Drill'}</small>
+              </CourseLink>
+            ))}
+          </div>
+          {mod.hunt && (
+            <CourseLink
+              className="hunt-entry"
+              href={'/learn/' + mod.hunt.key}
+              title={
+                mod.hunt.locked
+                  ? 'Finish this chapter’s last drill to unlock this optional case.'
+                  : mod.hunt.summary
+              }
+            >
+              <Icon name="bug" size={17} />
+              <strong>Bug hunt</strong>
+              <span>{mod.hunt.title}</span>
+              <small>
+                {mod.hunt.status === 'passed'
+                  ? 'Solved'
+                  : mod.hunt.status === 'started'
+                    ? 'Resume'
+                    : mod.hunt.locked
+                      ? 'After this chapter'
+                      : 'Optional'}
+              </small>
+              <Icon
+                size={14}
+                name={mod.hunt.locked ? 'lock' : mod.hunt.status === 'passed' ? 'check' : 'next'}
+              />
+            </CourseLink>
           )}
         </div>
-      </section>
+      )}
+    </section>
+  );
+}
 
-      <ReviewWarmup />
-
-      <h2 className="section-title">What you'll build</h2>
-      <p className="section-sub">
-        Seven pieces, a well ten cells wide, and everything that makes the genre feel good: kicks, spins, hold, a
-        shuffled bag, lock delay and a ghost piece.
-      </p>
-      <div className="home-build">
-        <GridViz
-          spec={{
-            size: 20,
-            rows: [
-              '..........',
-              '....TTT...',
-              '.....T....',
-              '..........',
-              '..........',
-              '..........',
-              '.........L',
-              'J......LLL',
-              'JJJ.SS.OOZ',
-              'IIIISS.OOZ',
-            ],
-          }}
-        />
-        <ol className="roadmap">
-          {ROADMAP.map(([n, title]) => (
-            <li key={n} className={written.has(n) ? '' : 'later'}>
-              <span className="num">{n}</span>
-              {title}
-              {!written.has(n) && <span className="soon">not written yet</span>}
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <h2 className="section-title">{t('home.modules')}</h2>
-      <div className="module-grid">
-        {data.modules.map((m) => {
-          const done = m.items.filter(isDone).length;
-          const first = m.items.find((i) => !isDone(i)) ?? m.items[0];
-          return (
-            <a
-              key={m.id}
-              className="card module-card"
-              href={first ? `/learn/${first.key}` : '#'}
-              onClick={onLinkClick}
-              style={{ '--part-color': partColor(m.part) } as React.CSSProperties}
-            >
-              <span className="num">
-                {String(m.number).padStart(2, '0')} · {m.part}
+export function Home({ selected }: { selected?: number }) {
+  const { data, find } = useCurriculum();
+  const [playing, play] = useState(false);
+  const [runs, showRuns] = useState(false);
+  const [demo, showDemo] = useState(false);
+  const [map, showMap] = useState(false);
+  if (!data) return null;
+  const last = data.lastVisited ? find(data.lastVisited) : null;
+  const selection = librarySelection(data.modules, last, selected);
+  if (!selection) return <div className="empty">No courses found.</div>;
+  const { courses, course, target, action, extra } = selection;
+  const { stage, done, total } = course;
+  const modules = data.modules.filter((m) => m.stage === stage.number);
+  const all = modules.flatMap((m) => m.items);
+  const earned = all.filter((item) => item.kind !== 'lesson' && item.status === 'passed');
+  const count = all.filter((i) => i.kind === 'lesson').length;
+  const current = data.learningRun;
+  const mainRun = !current || current.id === 'main';
+  return (
+    <div className="home">
+      <header className="library-title">
+        <h1>Course library</h1>
+        <div className="spacer" />
+        {extra && (
+          <CourseLink href={'/learn/' + extra.key} title={extra.title} className="last-open">
+            <Icon name="refresh" size={15} />
+            <span>Last opened · {cleanTitle(extra.title)}</span>
+          </CourseLink>
+        )}
+        <button
+          className="btn desktop-map"
+          aria-label="Course map"
+          aria-haspopup="dialog"
+          onClick={() => showMap(true)}
+        >
+          <Icon name="map" size={16} /> Course map
+        </button>
+        <button
+          className="btn run-shortcut"
+          onClick={() => showRuns(true)}
+          aria-label={(mainRun ? 'Start fresh' : current.name) + ' · Learning runs'}
+          title="Start fresh or switch runs. Your existing work stays here."
+        >
+          <Icon name="book" size={16} />
+          <span>{mainRun ? 'Start fresh' : current.name}</span>
+          <Icon name="down" size={14} />
+        </button>
+        {runs && <LearningRuns dismiss={() => showRuns(false)} />}
+      </header>
+      <div className="library">
+        <button
+          className="compact-course"
+          title="Course map"
+          aria-label={'Course ' + stage.number + ' of ' + courses.length + ' ' + stage.name + ' · Course map'}
+          aria-haspopup="dialog"
+          onClick={() => showMap(true)}
+        >
+          <span className="course-icon">
+            <CourseIcon number={stage.number} />
+          </span>
+          <span>
+            <small>
+              Course {stage.number} of {courses.length}
+            </small>
+            <strong>{stage.name}</strong>
+          </span>
+          <Icon name="down" size={17} />
+        </button>
+        {map && <CourseMap initial={stage.number} close={() => showMap(false)} />}
+        <nav className="course-list" aria-label="Choose a course">
+          {courses.map((entry) => {
+            const id = entry.stage.number;
+            const current = stage.number === id;
+            return (
+              <CourseLink
+                href={'/course/' + id}
+                key={id}
+                className="course-link"
+                aria-current={current ? 'page' : undefined}
+              >
+                <span className="course-icon">
+                  <CourseIcon number={id} />
+                </span>
+                <span className="course-text">
+                  <strong>{entry.stage.name}</strong>
+                  <small>
+                    {entry.done === entry.total
+                      ? 'Completed'
+                      : entry.done
+                        ? `${entry.done} of ${entry.total} complete`
+                        : `${data.modules.filter((m) => m.stage === id).reduce((n, m) => n + m.items.filter((i) => i.kind !== 'lesson').length, 0)} drills`}
+                  </small>
+                </span>
+                {current && <Icon name="next" size={16} />}
+              </CourseLink>
+            );
+          })}
+        </nav>
+        <div className="library-main" key={stage.number}>
+          <section className="course-cover">
+            <CourseArt stage={stage.number} />
+            <div className="cover-content">
+              <span className="eyebrow">
+                JavaScript <i /> {count} lessons <i /> {total - count} drills
               </span>
-              <h3>{m.title}</h3>
-              <p>{m.summary}</p>
-              <span className="meter">{t('home.done', { done, total: m.items.length })}</span>
-            </a>
-          );
-        })}
-      </div>
-
-      <div className="progress-export">
-        <a className="btn" href="/api/progress/export" download>
-          {t('progress.export')}
-        </a>
-        <p className="section-sub">{t('progress.exportNote')}</p>
+              <h2>{stage.name}</h2>
+              <p>{stage.description}</p>
+              <div className="cover-actions">
+                <CourseLink
+                  href={'/learn/' + target.key}
+                  className="btn"
+                  title={target.title}
+                  aria-label={action + ' · ' + stage.name}
+                >
+                  {action}
+                  <Icon name="right" />
+                </CourseLink>
+                <button
+                  className="try-demo"
+                  aria-haspopup="dialog"
+                  onClick={() => showDemo(true)}
+                  title="Play a course example without changing your progress"
+                >
+                  <Icon name="play" size={15} />
+                  Try a demo
+                </button>
+              </div>
+            </div>
+          </section>
+          {demo && <DemoPlayer stage={stage} close={() => showDemo(false)} />}
+          {earned.length > 0 && (
+            <div className="earned-build">
+              <Icon name="monitor" size={19} />
+              <div>
+                <strong>My builds</strong>
+                <small>Latest · {cleanTitle(earned.at(-1)!.title)}</small>
+              </div>
+              <button className="btn small" onClick={() => play(true)}>
+                <Icon name="play" size={14} /> Play &amp; save
+              </button>
+            </div>
+          )}
+          {playing && earned.length > 0 && <BuildPlayer builds={earned} close={() => play(false)} />}
+          <ReviewWarmup />
+          <div className="outline-title">
+            <h2>Course outline</h2>
+            <span>
+              {done} of {total} complete
+            </span>
+          </div>
+          <div className="chapters">
+            {modules.map((mod, i) => (
+              <Chapter
+                key={mod.id}
+                mod={mod}
+                index={i}
+                initial={
+                  target.key.startsWith(mod.id + '/') ||
+                  (last?.item.kind === 'bughunt' && last.mod.id === mod.id)
+                }
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -100,8 +100,8 @@ export const LOOP_LIMIT_MS = 1000;
 export const LOOP_GUARD_RUNTIME = `
   let __bfStopped = null;
   let __bfTurns = 0;
-  window.__bfLoopStart = () => performance.now();
-  window.__bfLoopCheck = (start, file, line) => {
+  globalThis.__bfLoopStart = () => performance.now();
+  globalThis.__bfLoopCheck = (start, file, line) => {
     // Once one loop has been stopped, every loop stops at once: a game loop calls the same code
     // again on the next frame, and waiting a second each time would be a freeze of its own.
     if (__bfStopped) throw new Error(__bfStopped);

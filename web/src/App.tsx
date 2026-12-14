@@ -1,17 +1,32 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { CourseLink } from './components/CourseLink';
+import { reviewKey } from '../../shared/review-key';
+import { rememberRun, switchRun, runId } from './learningRun';
+import { lazy, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, type CurriculumData, type ItemSummary, type ModuleSummary } from './api';
-import { usePath, onLinkClick } from './router';
-import { Sidebar } from './components/Sidebar';
+import { usePath } from './router';
+import { findTerm, InlineLesson, useInlineLesson } from './components/readingLinks';
+import { Icon } from './components/Icon';
+import { AppMenu } from './components/AppMenu';
+import { isBoolean, useMedia, usePreference } from './components/preferences';
+import { OutlineDrawer, Sidebar, cleanTitle } from './components/Sidebar';
 import { Home } from './components/Home';
-import { LessonView } from './components/LessonView';
-import { TaskView } from './components/TaskView';
+import { Feature } from './components/Feature';
 import { stageProgress } from './components/moduleProgress';
 import { t } from './i18n';
 import { Splitter, usePaneSize } from './components/Splitter';
 import { UpdateNotice } from './components/UpdateNotice';
-import { MentorPanel, type MentorItem } from './components/MentorPanel';
+import { Tutor } from './components/Tutor';
+import { type MentorItem } from './components/MentorPanel';
 
+const LessonView = lazy(() => import('./components/LessonView').then((m) => ({ default: m.LessonView })));
+const TaskView = lazy(() => import('./components/TaskView').then((m) => ({ default: m.TaskView })));
+
+interface ReviewTopic {
+  key: string;
+  cycle?: string;
+}
 interface Ctx {
+  reviewTopic: (topic: ReviewTopic | null) => void;
   data: CurriculumData | null;
   refresh: () => Promise<void>;
   find: (key: string) => { mod: ModuleSummary; item: ItemSummary; index: number } | null;
@@ -19,13 +34,6 @@ interface Ctx {
 }
 export const CurriculumContext = createContext<Ctx>(null!);
 export const useCurriculum = () => useContext(CurriculumContext);
-
-/** Each part of the course gets a colour from the game's palette. */
-const PART_COLORS = ['#f2a65a', '#5aa9e6', '#7bd389', '#f06c9b', '#b388eb'];
-export function partColor(part: string) {
-  const n = ['I', 'II', 'III', 'IV', 'V'].indexOf(part.match(/^Part ([IV]+)/)?.[1] ?? '');
-  return n === -1 ? 'var(--forge)' : PART_COLORS[n];
-}
 
 function useTheme() {
   const [theme, setTheme] = useState<string>(() => {
@@ -52,34 +60,61 @@ export function App() {
   const [data, setData] = useState<CurriculumData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const path = usePath();
+  const library = /^\/course\/(\d+)$/.exec(path);
+  const home = path === '/' || path === '' || !!library;
   const onTask = /^\/(?:learn|review)\/m\d\d\/(?!l\d)/.test(path);
-  const [collapsedPref, setCollapsed] = useState<boolean | null>(null);
-  // Tasks need the width: collapse the curriculum there unless the user opened it.
-  const collapsed = collapsedPref ?? onTask;
-  useEffect(() => setCollapsed(null), [onTask]);
-  const { theme, next: nextTheme } = useTheme();
-  const [sidebarW, setSidebarW] = usePaneSize('sidebar', { min: 200, max: 520 });
-  const [mentorW, setMentorW] = usePaneSize('mentor', { min: 320, max: 900 });
-  // The drawer stays open across items and visits until the learner closes it.
-  const [mentorOpen, setMentorOpenState] = useState(() => {
-    try {
-      return localStorage.getItem('forge-mentor-open') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const setMentorOpen = (open: boolean) => {
-    setMentorOpenState(open);
-    try {
-      localStorage.setItem('forge-mentor-open', open ? '1' : '0');
-    } catch {
-      /* not remembered */
+  const [readingNav, setReadingNav] = usePreference('blockfall-reading-outline', true, isBoolean);
+  const [drawer, setDrawer] = useState(false);
+  const [term, searchFor] = useState('');
+  const wide = useMedia('(min-width: 1060px)');
+  const canPin = wide && !onTask && path.startsWith('/learn/');
+  const pinned = canPin && readingNav;
+  const openSearch = () => {
+    if (pinned) {
+      const input = document.querySelector<HTMLInputElement>('.sidebar input');
+      input?.focus();
+      input?.select();
+    } else {
+      searchFor('');
+      setDrawer(true);
     }
   };
-
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        !e.defaultPrevented &&
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === 'k' &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault();
+        openSearch();
+      }
+    };
+    const word = (e: Event) => {
+      if (pinned || document.querySelector('dialog[open]')) return;
+      searchFor((e as CustomEvent<string>).detail.slice(0, 120));
+      setDrawer(true);
+    };
+    window.addEventListener('keydown', key);
+    window.addEventListener(findTerm, word);
+    return () => {
+      window.removeEventListener('keydown', key);
+      window.removeEventListener(findTerm, word);
+    };
+  }, [pinned]);
+  useEffect(() => {
+    setDrawer(false);
+  }, [path, canPin]);
+  useEffect(() => {
+    document.querySelector('.main')?.scrollTo(0, 0);
+  }, [path]);
+  const { theme, next: nextTheme } = useTheme();
+  const [sidebarW, setSidebarW] = usePaneSize('sidebar', { min: 200, max: 520 });
   const refresh = useCallback(async () => {
     try {
       const next = await api.curriculum();
+      if (next.learningRun) rememberRun(next.learningRun.id);
       setData(next);
       setError(null);
     } catch (e) {
@@ -88,27 +123,41 @@ export function App() {
   }, []);
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, home]);
 
+  const [topic, reviewTopic] = useState<ReviewTopic | null>(null);
   const ctx = useMemo<Ctx>(() => {
     const flat: { mod: ModuleSummary; item: ItemSummary }[] = [];
     for (const mod of data?.modules ?? []) for (const item of mod.items) flat.push({ mod, item });
     return {
       data,
+      reviewTopic,
       refresh,
       find: (key) => {
         const index = flat.findIndex((f) => f.item.key === key);
-        return index === -1 ? null : { ...flat[index], index };
+        if (index !== -1) return { ...flat[index], index };
+        const mod = data?.modules.find((m) => m.hunt?.key === key);
+        return mod?.hunt ? { mod, item: mod.hunt, index } : null;
       },
       neighbors: (key) => {
-        const i = flat.findIndex((f) => f.item.key === key);
-        return { prev: flat[i - 1]?.item, next: flat[i + 1]?.item };
+        // Optional cases never intercept Next. Finishing one returns to
+        // the same chapter boundary as finishing its last regular drill.
+        const hunt = data?.modules.find((m) => m.hunt?.key === key)?.hunt;
+        const i = flat.findIndex((f) => f.item.key === (hunt?.unlockAfter ?? key));
+        if (i === -1) return {};
+        const neighbor = (index: number) =>
+          flat[index]?.mod.stage === flat[i].mod.stage ? flat[index].item : undefined;
+        return { prev: neighbor(hunt ? i : i - 1), next: neighbor(i + 1) };
       },
     };
   }, [data, refresh]);
 
   const progress = stageProgress(data?.modules ?? []);
-  const { done, total } = progress.find((p) => p.done < p.total) ?? progress[progress.length - 1];
+  const moduleId = path.match(/^\/(?:learn|review)\/(m\d\d)\//)?.[1];
+  const activeStage = data?.modules.find((mod) => mod.id === moduleId)?.stage;
+  const activeProgress = progress.find((p) => p.stage.number === activeStage);
+  const done = activeProgress?.done ?? progress.reduce((sum, p) => sum + p.done, 0);
+  const total = activeProgress?.total ?? progress.reduce((sum, p) => sum + p.total, 0);
 
   let page: React.ReactNode = null;
   const m = path.match(/^\/learn\/(m\d\d)\/([^/]+)/);
@@ -125,17 +174,46 @@ export function App() {
       label:
         project && item.step !== undefined
           ? t('mentor.labelStep', {
-              project: project[0].toUpperCase() + project.slice(1),
+              project: project
+                .split('-')
+                .map((p) => p[0].toUpperCase() + p.slice(1))
+                .join(' '),
               n: item.step + 1,
-              title: item.title,
+              title: cleanTitle(item.title),
             })
-          : t('mentor.labelModule', { n: mod.number, title: item.title }),
+          : t('mentor.labelModule', { n: mod.number, title: cleanTitle(item.title) }),
       scope: project ? `project-${project}` : item.key,
     };
   }
+  const requestedLesson = useInlineLesson(
+    path,
+    !!(
+      (openItem && openItem.item.kind !== 'lesson' && !openItem.item.locked) ||
+      (path.startsWith('/review/') && topic?.cycle)
+    ),
+  );
   const reviewMatch = path.match(/^\/review\/(m\d\d)\/([^/]+)$/);
-  if (reviewMatch) page = <TaskView key={'review:' + reviewMatch[1] + '/' + reviewMatch[2]} itemKey={reviewMatch[1] + '/' + reviewMatch[2]} review />;
-  else if (path === '/' || path === '') page = <Home />;
+  if (topic && ((home && !topic.cycle) || (topic.cycle && path === '/review/' + topic.key))) {
+    const source = ctx.find(topic.key)?.item;
+    const key = topic.cycle ? reviewKey(topic.key, topic.cycle) : topic.key;
+    if (source)
+      mentorItem = {
+        key,
+        scope: key,
+        kind: topic.cycle ? 'task' : 'lesson',
+        title: source.title,
+        label: (topic.cycle ? 'Review' : 'Warm-up') + ' · ' + cleanTitle(source.title),
+      };
+  }
+  if (reviewMatch)
+    page = (
+      <TaskView
+        key={'review:' + reviewMatch[1] + '/' + reviewMatch[2]}
+        itemKey={reviewMatch[1] + '/' + reviewMatch[2]}
+        review
+      />
+    );
+  else if (home) page = <Home selected={library ? Number(library[1]) : undefined} />;
   else if (m) {
     const key = `${m[1]}/${m[2]}`;
     const found = ctx.find(key);
@@ -143,102 +221,122 @@ export function App() {
     else if (!found) page = <div className="locked-screen">Not found.</div>;
     else if (found.item.kind === 'lesson') page = <LessonView key={key} itemKey={key} />;
     else page = <TaskView key={key} itemKey={key} />;
-  }
+  } else
+    page = (
+      <div className="locked-screen">
+        Page unavailable. <CourseLink href="/">Return to your courses</CourseLink>
+      </div>
+    );
+  const label = openItem ? cleanTitle(openItem.item.title) : reviewMatch ? 'Review' : 'Course library';
+  useEffect(() => {
+    document.title = label + ' · Blockfall';
+  }, [label]);
 
   return (
     <CurriculumContext.Provider value={ctx}>
       <div
-        className={
-          'shell' +
-          (collapsed ? ' collapsed' : '') +
-          (collapsedPref === false ? ' mobile-open' : '') +
-          (mentorOpen ? ' mentor-open' : '')
-        }
-        style={
-          {
-            '--sidebar-w': sidebarW ? `${sidebarW}px` : undefined,
-            '--mentor-w': mentorW ? `${mentorW}px` : undefined,
-          } as React.CSSProperties
-        }
+        className={'shell' + (pinned ? ' with-sidebar' : '') + (onTask ? ' coding' : '')}
+        style={{ '--sidebar-w': sidebarW ? `${sidebarW}px` : undefined } as React.CSSProperties}
       >
         <header className="topbar">
           <button
-            className="icon-btn"
-            title="Toggle sidebar"
-            onClick={() =>
-              setCollapsed(window.matchMedia('(max-width: 900px)').matches ? collapsedPref === false : !collapsed)
-            }
-          >
-            ☰
-          </button>
-          <a href="/" className="brand" onClick={onLinkClick}>
-            <img src="/blockfall.svg" alt="" />
-            Blockfall
-          </a>
-          <div className="spacer" />
-          <UpdateNotice />
-          <button
-            className="icon-btn"
-            title="Stop the Blockfall server"
-            onClick={async () => {
-              if (!confirm('Stop the Blockfall server? Your progress is saved. Start it again with "npm run app".')) return;
-              await fetch('/api/shutdown', { method: 'POST' });
-              document.body.innerHTML =
-                '<p style="font-family:system-ui;padding:40px">Blockfall server stopped. You can close this window.</p>';
+            className="icon-btn outline-open"
+            title="Course outline"
+            aria-label="Toggle course outline"
+            aria-expanded={pinned || drawer}
+            onClick={() => {
+              searchFor('');
+              canPin ? setReadingNav(!pinned) : setDrawer(!drawer);
             }}
           >
-            ⏻
+            <Icon name="outline" size={19} />
           </button>
-          {data && (
-            <div className="progress-pill" title={`${done} of ${total} lessons and drills done`}>
-              <div className="progress-bar">
-                <div style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-              </div>
-              {done}/{total}
+          <CourseLink href="/" className="brand" title="Course library">
+            <img src="/blockfall.svg" alt="" />
+            Blockfall
+          </CourseLink>
+          {activeProgress && (
+            <div className="active-course">
+              <span aria-hidden="true">/</span>
+              <button onClick={openSearch}>{activeProgress.stage.name}</button>
+              {onTask && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <b title={label}>{label}</b>
+                </>
+              )}
             </div>
+          )}
+          <div className="spacer" />
+          <UpdateNotice />
+          {activeProgress && (
+            <span className="progress-pill" title={`${done} of ${total} lessons and drills completed`}>
+              <progress value={done} max={total} aria-label="Completed lessons and drills" />
+              {done} / {total}
+            </span>
           )}
           <button
-            className={'icon-btn mentor-btn' + (mentorOpen ? ' active' : '')}
-            onClick={() => setMentorOpen(!mentorOpen)}
-            title={t('mentor.buttonTitle')}
-            aria-pressed={mentorOpen}
+            className="icon-btn find-btn"
+            title="Find a lesson or drill · Ctrl + K"
+            aria-label={activeProgress ? 'Search courses' : undefined}
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={openSearch}
           >
-            {t('mentor.button')}
+            <Icon name="search" size={17} />
+            {!activeProgress && (
+              <>
+                <span>Search</span>
+                <kbd aria-hidden="true">Ctrl K</kbd>
+              </>
+            )}
           </button>
-          <button className="icon-btn" onClick={nextTheme} title="Theme: auto → dark → light">
-            {theme === 'auto' ? '◐' : theme === 'dark' ? '☾' : '☀'}
-          </button>
+          <Tutor item={mentorItem} workbench={onTask} library={home} />
+          <AppMenu theme={theme} cycle={nextTheme} />
         </header>
-        <Sidebar path={path} />
-        <Splitter
-          className="sidebar-splitter"
-          axis="x"
-          label="Resize sidebar"
-          onDrag={(x) => setSidebarW(x)}
-          onReset={() => setSidebarW(null)}
-        />
-        <main className="main">
+        {pinned && (
+          <aside aria-label="Course navigation" className="sidebar-region">
+            <Sidebar path={path} />
+            <Splitter
+              className="sidebar-splitter"
+              axis="x"
+              label="Resize sidebar"
+              onDrag={(x) => setSidebarW(x)}
+              onReset={() => setSidebarW(null)}
+            />
+          </aside>
+        )}
+        {drawer && <OutlineDrawer initialFilter={term} close={() => setDrawer(false)} path={path} />}
+        <main className="main" id="main">
           {error && (
             <div className="locked-screen">
-              <h2>Can't reach the Blockfall server</h2>
+              <h2>Couldn’t open Blockfall</h2>
               <p>{error}</p>
+              <button className="btn" onClick={() => void refresh()}>
+                Try again
+              </button>
+              {runId !== 'main' && (
+                <button className="btn" onClick={() => switchRun('main')}>
+                  Open original run
+                </button>
+              )}
             </div>
           )}
-          {data?.progressRecovery && <div className="callout caution" role="status">{data.progressRecovery}</div>}
-          {page}
+          {data?.progressRecovery && (
+            <div className="callout caution" role="status">
+              {data.progressRecovery}
+            </div>
+          )}
+          <InlineLesson value={requestedLesson}>
+            <Feature name={onTask ? 'editor' : home ? 'library' : 'lesson'} key={home ? 'home' : path}>
+              {page ??
+                (!data && !error ? (
+                  <div className="page-loading" role="status">
+                    Opening Blockfall…
+                  </div>
+                ) : null)}
+            </Feature>
+          </InlineLesson>
         </main>
-        {mentorOpen && (
-          <>
-            <Splitter
-              className="mentor-splitter"
-              axis="x"
-              label="Resize mentor"
-              onDrag={(x) => setMentorW(window.innerWidth - x)}
-              onReset={() => setMentorW(null)}
-            />
-            <MentorPanel item={mentorItem} onClose={() => setMentorOpen(false)} />
-          </>
-        )}
       </div>
     </CurriculumContext.Provider>
   );

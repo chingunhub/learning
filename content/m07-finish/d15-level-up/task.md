@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Work out the level from the lines and the speed from the level, and make harder play pay more.
 focus: ['src/levels.js', 'src/game.js']
+parts:
+  - { title: "Count levels", file: src/levels.js, symbol: levelFor }
+  - { title: "Set the fall speed", file: src/levels.js, symbol: dropIntervalFor }
+  - { title: "Start at level one", file: src/game.js, symbol: createGame }
+  - { title: "Cross a level boundary", file: src/game.js, symbol: landPiece }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m07/l15-levels, m06/l14-spins]
@@ -76,6 +81,10 @@ Hard-drop points are not multiplied.
 // The next piece that clears 2 rows:
 // score += (250 + 50) × 2.
 ```
+
+## Try it in play
+
+Try **+10 lines** before a landing. Compare the fall interval on either side of that lock. The landing uses the old multiplier. The *next* piece gets the faster clock.
 
 ## Hints
 

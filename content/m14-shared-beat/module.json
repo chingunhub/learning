@@ -1,0 +1,15 @@
+{
+  "title": "One shared beat",
+  "part": "Part II — Simultaneous turns",
+  "stage": 3,
+  "summary": "Wire weighted plates to doors, settle competing pushes, and advance every actor on one clock.",
+  "items": [
+    "l4-wire-the-plates",
+    "d4-wire-the-plates",
+    "l5-settle-the-pushes",
+    "d5-settle-the-pushes",
+    "l6-advance-the-beat",
+    "d6-advance-the-beat"
+  ],
+  "hunt": "bug-silent-gate"
+}

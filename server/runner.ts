@@ -1,6 +1,8 @@
+import type { TestResult } from '../shared/checks.js';
+export type { TestResult } from '../shared/checks.js';
 import { fork } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -13,14 +15,7 @@ export interface LogLine {
   text: string;
   test?: string;
 }
-export interface TestResult {
-  name: string;
-  passed: boolean;
-  ms: number;
-  message?: string;
-  stack?: string;
-  hint?: string;
-}
+
 export interface CompileError {
   file: string;
   line: number;
@@ -161,12 +156,18 @@ export async function runJob(req: RunRequest): Promise<RunOutput> {
         windowsHide: true,
         execArgv: ['--enable-source-maps', '--max-old-space-size=512', '--no-warnings'],
         stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-        env: { ...process.env, NODE_ENV: 'test', FORCE_COLOR: '0' },
+        // A learner's JS should not inherit the parent's provider keys or app configuration.
+        env: {
+          ...Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+            /^(path|pathext|systemroot|windir|temp|tmp|tmpdir|lang|lc_all|tz)$/i.test(name))),
+          NODE_ENV:'test', FORCE_COLOR:'0',
+        },
       });
       const extra: LogLine[] = [];
       child.stdout?.on('data', (d) => extra.push({ level: 'log', text: String(d).trimEnd() }));
       child.stderr?.on('data', (d) => extra.push({ level: 'error', text: String(d).trimEnd() }));
       let settled = false;
+      let reported: Omit<RunOutput, 'ok' | 'ms'> | undefined;
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
@@ -184,23 +185,30 @@ export async function runJob(req: RunRequest): Promise<RunOutput> {
       }, req.timeoutMs ?? 30000);
 
       child.on('message', (msg: { type: string; out: Omit<RunOutput, 'ok' | 'ms'> }) => {
-        if (msg?.type !== 'done' || settled) return;
-        settled = true;
-        clearTimeout(timer);
-        const o = msg.out;
-        const results = o.results ?? [];
-        resolve({
-          ...base,
-          ...o,
-          logs: [...(o.logs ?? []), ...extra.filter((l) => l.text && !/ExperimentalWarning/.test(l.text))],
-          ok: !o.crashed && (req.mode === 'run' || (results.length > 0 && results.every((r) => r.passed))),
-          ms: Date.now() - started,
-        });
+        if (msg?.type === 'done' && !settled) reported = msg.out;
       });
-      child.on('exit', (code) => {
+      child.on('error', (error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        resolve({ ...base, logs: extra, crashed: { phase: 'platform', message: error.message }, ms: Date.now() - started });
+      });
+      // Windows keeps a child's working directory locked until the process closes.
+      child.on('close', (code) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (reported) {
+          const results = reported.results ?? [];
+          resolve({
+            ...base,
+            ...reported,
+            logs: [...(reported.logs ?? []), ...extra.filter((l) => l.text && !/ExperimentalWarning/.test(l.text))],
+            ok: !reported.crashed && (req.mode === 'run' || (results.length > 0 && results.every((r) => r.passed))),
+            ms: Date.now() - started,
+          });
+          return;
+        }
         resolve({
           ...base,
           logs: extra,
@@ -217,11 +225,22 @@ export async function runJob(req: RunRequest): Promise<RunOutput> {
       ms: Date.now() - started,
     };
   } finally {
-    if (!process.env.BLOCKFALL_KEEP_RUNS) rm(runDir, { recursive: true, force: true }).catch(() => {});
+    if (!process.env.BLOCKFALL_KEEP_RUNS) {
+      await rm(runDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 50 }).catch((error) =>
+        console.warn('[blockfall] Could not remove completed run:', runDir, error.message),
+      );
+    }
   }
 }
 
 /** Remove leftover run folders from crashed runs. */
 export async function cleanupRuns() {
-  await rm(RUNS, { recursive: true, force: true }).catch(() => {});
+  // A second local server or the verifier can be writing a run in the same checkout.
+  const staleBefore = Date.now() - 24 * 60 * 60 * 1000;
+  const entries = await readdir(RUNS, { withFileTypes: true }).catch(() => []);
+  await Promise.all(entries.filter((entry) => entry.isDirectory()).map(async (entry) => {
+    const dir = join(RUNS, entry.name);
+    const info = await stat(dir).catch(() => null);
+    if (info && info.mtimeMs < staleBefore) await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }));
 }

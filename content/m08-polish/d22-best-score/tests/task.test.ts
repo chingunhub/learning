@@ -1,4 +1,5 @@
 import { expect } from 'expect';
+import { createScoreStorage } from '../score-storage.js';
 import * as bestFile from '../src/best.js';
 import { BEST_KEY } from '../src/config.js';
 
@@ -192,6 +193,15 @@ test('recordResult survives a storage that throws on everything', () => {
   expect(bestFile.recordResult(brokenStorage(), { score: 500, lines: 6 })).toEqual({ best: { score: 500, lines: 6 }, isNew: true });
   expect(bestFile.recordResult(brokenStorage(), { score: 0, lines: 0 })).toEqual({ best: NONE, isNew: false });
 }, { hint: 'If loadBest and saveBest both never throw, recordResult does not either.' });
+
+test('a weaker game keeps the session best after the browser refuses a save', () => {
+  const storage = readOnlyStorage('{"score":900,"lines":11}');
+  const session = createScoreStorage(() => storage);
+  const high = { score: 1500, lines: 17 };
+  expect(bestFile.recordResult(session, high)).toEqual({ best: high, isNew: true });
+  expect(bestFile.recordResult(session, { score: 1000, lines: 20 })).toEqual({ best: high, isNew: false });
+  expect(storage.calls.setItem).toBe(1);
+}, { hint: 'Load through the storage object each game. The preview can remember a refused write until the page closes.' });
 
 test('several games in a row keep the highest', () => {
   const storage = fakeStorage();

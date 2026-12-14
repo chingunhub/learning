@@ -1,0 +1,9 @@
+// Run in a browser. Your server starts in court.js.
+import { boot } from './waiting.js';
+import * as link from './src/link.js';
+import * as echo from './src/echo.js';
+import * as latency from './src/latency.js';
+import * as protocol from './src/protocol.js';
+import * as queue from './src/queue.js';
+
+boot(5, { link, echo, latency, protocol, queue });

@@ -5,6 +5,9 @@ workspace: blockfall
 env: node
 summary: Write the game loop and the drop timer, and watch a piece fall.
 focus: ['src/loop.js', 'src/game.js']
+parts:
+  - { title: "Schedule the next frame", file: src/loop.js, symbol: startLoop }
+  - { title: "Turn time into drops", file: src/game.js, symbol: update }
 readonly: ['src/config.js', 'preview.js']
 preview: preview.js
 needs: [m01/l3-loop-and-gravity]
@@ -91,6 +94,14 @@ update(game, 300);  // the piece drops one. dropTimer: 100
 ```
 
 `update` must not call `requestAnimationFrame` or look at a clock. Everything it needs is in its two arguments.
+
+## Try it in play
+
+Open **Lab** above the game. Choose **Normal**, press Play and pause just after one drop. Seek back to the frame before it. Use **Next frame** to find the instant a row is paid for. Try the same run at **Fast**. How much time is left after the move?
+
+Open **Inspect**. Follow `piece.row` to the first step in the graph. Now switch to `dropTimer`. Why does one graph climb while the other keeps starting over? Try **Pin A**, then temporarily add twice as much time to the timer on each frame. Which graph will change first? **First split** finds the first mismatch in this field. **Earliest** follows the first one anywhere. Undo the change after the experiment.
+
+**Keep an experiment.** Open **Trace**. The example gives `update` enough time for two drops and 35 ms left over. In **Edit example**, change the multiplier to `3`. Predict what should happen to the leftover. Choose **My examples**, give it a name and **Save copy**. After your next edit, come back and **Run all**. If a check fails, **Find failure** takes you to the moment it happened. These checks are just for you.
 
 ## Hints
 

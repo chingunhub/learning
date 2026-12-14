@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Remember which keys are held, repeat sideways moves on your own timer, and make the down key speed gravity up.
 focus: ['src/input.js', 'src/game.js']
+parts:
+  - { title: "Remember held keys", file: src/game.js, symbol: createGame }
+  - { title: "Start a direction", file: src/input.js, symbol: handleKey }
+  - { title: "Stop a direction", file: src/input.js, symbol: releaseKey }
+  - { title: "Repeat the shift", file: src/game.js, symbol: update }
+  - { title: "Change soft drop speed", file: src/game.js, symbol: update }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m05/l12-held-keys, m05/l11-lock-delay]
@@ -101,6 +107,10 @@ update(game, 50);  // timer 170: another. Timer 120
 | `true` | `SOFT_DROP_INTERVAL` or `game.dropInterval`, whichever is **smaller** |
 
 Nothing else about gravity changes. The lock delay is untouched: holding down doesn't make a resting piece lock any sooner.
+
+## Try it in play
+
+Record a press in **Lab** with the key held across several steps. Play the same recording at ¼×. Count moves in game time, including the tap. Slow playback should make them easier to see without changing the final column. In **Inspect**, watch `piece.col`. Use the arrows by the graph to jump between steps. How many frames pass before the first repeat? How many before the next one?
 
 ## Hints
 

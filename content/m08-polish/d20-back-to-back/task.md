@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Reward difficult clears made in a row, and a clear that empties the well.
 focus: ['src/score.js', 'src/grid.js', 'src/game.js']
+parts:
+  - { title: "Identify difficult clears", file: src/score.js, symbol: isDifficult }
+  - { title: "Check for an empty well", file: src/grid.js, symbol: isEmptyGrid }
+  - { title: "Remember the chain", file: src/game.js, symbol: createGame }
+  - { title: "Combine the rewards", file: src/game.js, symbol: landPiece }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m08/l20-bigger-rewards, m08/l19-a-beat]
@@ -64,6 +69,10 @@ A landing that clears nothing leaves `game.backToBack` exactly as it was.
 // 0, 0         backToBack stays true
 // 700 + 50×0, × 1.5 = 1050
 ```
+
+## Try it in play
+
+Enable **Auto finish** and choose **Quad** twice, then **T triple**, **Easy clear** and **Perfect**. The buttons set up the board and send keys. Your code owns the result. Compare the chain after each. The change in points includes hard-drop points too.
 
 ## Hints
 

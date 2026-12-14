@@ -5,6 +5,9 @@ workspace: blockfall
 env: node
 summary: Choose one sound for each landing from the note the game leaves, add one for a broken chain, and play them unless the game is muted.
 focus: ['src/sound.js']
+parts:
+  - { title: "Compose the cue", file: src/sound.js, symbol: soundsFor }
+  - { title: "Play or mute the cue", file: src/sound.js, symbol: playEvents }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'src/audio.js', 'preview.js']
 preview: preview.js
 needs: [m09/l27-sound, m09/l24-what-happened]
@@ -55,6 +58,10 @@ Then, if `landing.broke` is 2 or more, add `'break'` to the end.
 | For each landing | Call `beep(SOUNDS[name])` for each name from `soundsFor`, in order |
 
 Return how many times `beep` was called.
+
+## Try it in play
+
+With **Auto finish** on, play two **Quads** and an **Easy clear**. Listen for the low break under the last clear. Compare **T triple** with **Perfect**. Use the live preview for sound. **Lab** stays silent when you scrub frames.
 
 ## Hints
 

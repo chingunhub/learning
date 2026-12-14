@@ -5,6 +5,10 @@ workspace: blockfall
 env: node
 summary: Add a third kind of turn, straight to the opposite facing, with a short kick list of your own and a key.
 focus: ['src/kicks.js', 'src/game.js', 'src/input.js']
+parts:
+  - { title: "Choose half-turn offsets", file: src/kicks.js, symbol: HALF_KICKS }
+  - { title: "Apply a half turn", file: src/game.js, symbol: tryRotate }
+  - { title: "Bind the half turn", file: src/input.js, symbol: handleKey }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m08/l18-half-turn, m08/l17-handling]
@@ -31,7 +35,7 @@ Export a list of `[dRow, dCol]` pairs: your kicks for a half turn. It's yours to
 | A piece standing against the left wall | One column right |
 | A piece standing against the right wall | One column left |
 
-Keep it short. Nothing in it should move a piece more than one cell, and nothing should move it down.
+Use at most eight candidates. Each can move the piece at most one cell along either axis. None can move it down.
 
 ### 2. `tryRotate` knows a third direction, in `src/game.js`
 
@@ -50,6 +54,10 @@ Directions `1` and `-1` stay exactly as they are. A half turn that fits nowhere 
 | `'a'` | A half turn: `tryRotate(game, 2)` |
 
 Put it with the other turn keys, below the gate, so it only works while playing.
+
+## Try it in play
+
+Try A in open space, rewind in **Lab**, then try X twice. Confirm the same final facing. Find a tight spot where a quarter turn needs a kick. Compare the final position too.
 
 ## Hints
 

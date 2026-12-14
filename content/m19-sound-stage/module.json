@@ -1,0 +1,17 @@
+{
+  "title": "Sound and character",
+  "stage": 4,
+  "part": "Part III · Performance",
+  "summary": "Score a melody, schedule it on an audio clock and give a mascot a reason to react. Put it all in a playable build.",
+  "items": [
+    "l11-melody",
+    "d11-melody",
+    "l12-envelopes",
+    "d12-envelopes",
+    "l13-faces",
+    "d13-faces",
+    "l14-compose",
+    "d14-compose"
+  ],
+  "hunt": "bug-lost-chord"
+}

@@ -8,5 +8,6 @@
     "d15-level-up",
     "l16-game-states",
     "d16-finished-game"
-  ]
+  ],
+  "hunt": "bug-early-level"
 }

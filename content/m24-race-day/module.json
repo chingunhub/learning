@@ -1,0 +1,17 @@
+{
+  "title": "Same well, different races",
+  "stage": 6,
+  "part": "Part I · Solo modes",
+  "summary": "Turn the same inputs into a sprint, a timed score race or a long climb. Dig through rubble and survive a rising floor.",
+  "items": [
+    "l1-finish-line",
+    "d1-finish-line",
+    "l2-splits",
+    "d2-splits",
+    "l3-rising-floor",
+    "d3-rising-floor",
+    "l4-downstack",
+    "d4-downstack"
+  ],
+  "hunt": "bug-too-fast"
+}

@@ -5,12 +5,20 @@ workspace: blockfall
 env: node
 summary: Build the grid and paint it on the canvas.
 focus: ['src/grid.js', 'src/render.js']
+parts:
+  - { title: "Build an empty grid", file: src/grid.js, symbol: createGrid }
+  - { title: "Paint a single cell", file: src/render.js, symbol: drawCell }
+  - { title: "Draw the well", file: src/render.js, symbol: drawGrid }
 readonly: ['src/config.js', 'preview.js']
 preview: preview.js
 needs: [m01/l1-the-grid]
 ---
 
-This is the first piece of your game: the empty well, on screen. You'll write three small functions. The **live preview** on the right runs them every time you stop typing, so write one line and look.
+You'll build the empty well in three steps. The **live preview** runs your code each time you stop typing.
+
+Try the **Guide** first. Find row 7, column 3 and predict where its top-left corner lands in pixels. Move one square down. Which number changed? **Your cell** runs just your `drawCell` over a guide, so you can check it before you've written `drawGrid`. **Your well** shows your drawing alone.
+
+Choose **Trace** under the editor to walk through your own loop. Click a line number to jump to its next turn. Watch whether the rows get different array numbers. Once you've written `drawCell`, jump between drawing calls with the arrows beside the canvas. Click a square to return to your `fillRect` line and inspect `col` and `row`. You can change the sample input without submitting an attempt.
 
 When it works, you'll see this. The preview drops a few coloured cells in so there's something to look at, and you can **click any cell** to fill or empty it.
 
@@ -30,7 +38,7 @@ When it works, you'll see this. The preview drops a few coloured cells in so the
 }
 ```
 
-The numbers and colours you need are in `src/config.js`. It's read-only, and already imported at the top of both of your files.
+The numbers and colours you need are in `src/config.js`. It's read-only, and already imported at the top of both of your files. Want to see how? Open the folder above the editor and choose **Imports**. Pick `src/config.js`. Follow a line number to see a file that uses it. The back arrow beside the folder brings you home.
 
 | Name | Value | Meaning |
 | --- | --- | --- |

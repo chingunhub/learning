@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Give a resting piece a moment before it locks, let moves restart that moment, and cap how often.
 focus: ['src/game.js']
+parts:
+  - { title: "Start the lock clock", file: src/game.js, symbol: createGame }
+  - { title: "Run two clocks", file: src/game.js, symbol: update }
+  - { title: "Clear the timer on spawn", file: src/game.js, symbol: landPiece }
+  - { title: "Reset on a successful move", file: src/game.js, symbol: tryMove }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m05/l11-lock-delay, m05/l10-where-it-lands]
@@ -85,6 +90,10 @@ tryMove(game, 0, -1); // it works: lockTimer 0, lockResets 1
 update(game, 300);    // lockTimer 300. Not locked yet.
 update(game, 300);    // lockTimer 600: the piece lands
 ```
+
+## Try it in play
+
+Switch to **Fast**. Use **Lab** to stop just before a grounded piece locks. Move it once. Did the timer restart? Try pushing into a wall on a later attempt. A refused move buys no time.
 
 ## Hints
 

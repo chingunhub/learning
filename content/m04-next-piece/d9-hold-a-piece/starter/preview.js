@@ -19,6 +19,7 @@ const { ctx } = stage;
 
 let seed = Math.floor(Math.random() * 9000) + 1000;
 let game;
+stage.observe(() => game);
 let note = '';
 let dealt = []; // the letters taken from the queue so far, oldest first
 let stale = false; // did a piece arrive without the queue moving?

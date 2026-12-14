@@ -5,6 +5,13 @@ workspace: blockfall
 env: node
 summary: Tell full spins from mini spins, count the back-to-back chain, leave a note about every landing, and turn a note into words.
 focus: ['src/collision.js', 'src/score.js', 'src/game.js']
+parts:
+  - { title: "Classify the spin", file: src/collision.js, symbol: spinKind }
+  - { title: "Remember a kick", file: src/game.js, symbol: tryRotate }
+  - { title: "Score the spin type", file: src/score.js, symbol: clearScore }
+  - { title: "Count the chain", file: src/game.js, symbol: landPiece }
+  - { title: "Hand over landing notes", file: src/game.js, symbol: takeEvents }
+  - { title: "Name the landing", file: src/score.js, symbol: describeLanding }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m09/l24-what-happened, m08/l22-remember-the-best]
@@ -92,6 +99,10 @@ Add it and export it. It takes one note and returns a list of lines, in this ord
 | `perfect` | `'PERFECT CLEAR'` |
 
 A landing with nothing to say returns `[]`.
+
+## Try it in play
+
+Try **T triple** with Z, then Space. Check that the note reports a turn and three rows. Then enable **Auto finish** and try **Perfect**. You can now inspect a longer report without building a chain by hand. Setups preserve your run but never set a personal best.
 
 ## Hints
 

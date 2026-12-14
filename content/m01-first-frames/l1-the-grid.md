@@ -3,35 +3,20 @@ title: 'The grid, and drawing it'
 minutes: 12
 ---
 
-A falling-block game is two things that are easy to mix up: a **grid** that remembers what is where, and a **picture** of that grid. The game only ever changes the grid. Drawing only ever reads it. Keep those two apart and every later step gets simpler.
+You paint a block on the screen. For one frame it looks perfect. Then the game draws again and your block is gone. Where should you have put it?
 
-```viz-flow
-{
-  colWidth: 200,
-  nodes: [
-    { id: 'rules', label: 'Game rules', sub: 'move, lock, clear', col: 0, row: 0, color: '#f2a65a' },
-    { id: 'grid', label: 'The grid', sub: 'plain data', col: 1, row: 0, color: '#5aa9e6' },
-    { id: 'draw', label: 'Drawing', sub: 'reads, never writes', col: 2, row: 0, color: '#7bd389' },
-    { id: 'canvas', label: 'Canvas', sub: 'pixels', col: 3, row: 0, color: 'neutral' },
-  ],
-  edges: [
-    { from: 'rules', to: 'grid', label: 'change' },
-    { from: 'grid', to: 'draw', label: 'read' },
-    { from: 'draw', to: 'canvas', label: 'paint' },
-  ],
-  steps: [
-    { focus: ['grid'], caption: 'The **grid** is the truth about the game: which cells are filled, and with what. It is an ordinary JavaScript array.' },
-    { focus: ['rules', 'rules>grid'], caption: 'The **rules** are the only code that changes it. You\'ll write them from drill 4 on.' },
-    { focus: ['grid>draw', 'draw', 'draw>canvas', 'canvas'], caption: '**Drawing** turns the grid into pixels. It never changes the grid, so you can call it as often as you like. This lesson is about these two boxes.' },
-  ],
-}
+```viz redraw
 ```
+
+The **grid** is the data the game remembers. The **canvas** is the picture you see. Game rules change the data. Drawing reads it and paints a new picture. A block you paint directly on the canvas disappears because the next redraw has no record of it.
+
+Choose **Reset**, then **One row**. Stop just before the orange square changes. Find the empty cell on the grid that tells the drawing code to erase it. Those two numbers below the canvas are pixel coordinates. By the end of this lesson you’ll be able to calculate them.
 
 ## The well is a grid of cells
 
 The playing area is called the **well**. Ours is **10 cells wide and 20 cells tall**. Each cell is either empty or filled with a colour.
 
-Here's a small one, 6 wide and 5 tall, with the numbers you'd use to find a cell:
+Here’s a small one, 6 wide and 5 tall. Predict the numbers of the lone blue square at the top of the stack. Select it to check. You can also choose **Inspect a cell** and move with the arrow keys.
 
 ```viz-grid
 {
@@ -52,15 +37,16 @@ Here's a small one, 6 wide and 5 tall, with the numbers you'd use to find a cell
 
 In code the grid is an array, and each item in it is one **row**. A row is an array too, with one item per **cell**. An empty cell holds `null`. A filled cell holds its colour.
 
-```js
+```js trace
 const grid = [
   [null, null,      null, null],
   [null, null,      null, null],
   [null, '#5aa9e6', null, null],
 ];
 
-grid[2];    // the third row: [null, '#5aa9e6', null, null]
-grid[2][1]; // '#5aa9e6'
+const row = grid[2];    // the third row
+const paint = row[1];   // the second cell in it
+console.log(grid[2][1] === paint);
 ```
 
 You reach a cell in two steps: first pick the row, then pick the cell inside it.
@@ -102,13 +88,16 @@ Q: In a well 10 wide and 20 tall, which cell is `grid[19][0]`?
 
 Nobody types 200 `null`s by hand. You build a row, push it, and repeat:
 
-```js
+```js trace
 // A tiny grid: 3 rows of 4 cells, all 0.
 const grid = [];
 for (let row = 0; row < 3; row++) {
   grid.push(new Array(4).fill(0));
 }
+console.log(grid.length);
 ```
+
+Choose **Step through** and watch the array grow. Before the last check, predict the value of `row` that will end the loop. You can change the numbers in **Edit example** without affecting your drill.
 
 `new Array(4).fill(0)` makes one new row, `[0, 0, 0, 0]`. The loop runs it three times, so you get **three separate rows**.
 
@@ -131,17 +120,9 @@ grid[0][1] = 7;
 // Only grid[0][1] changed.
 ```
 
-`fill(row)` doesn't copy the row. It puts **the same array** in every slot, so the grid has three names for one row. Fill one cell and a whole column lights up:
+`fill(row)` doesn't copy the row. It puts **the same array** in every slot, so the grid has three names for one row. Try writing to a second column below. Both grids get the same assignment. Before you click, predict how many blue cells each will gain.
 
-```viz-grid
-{
-  title: 'After filling one cell: grid[0][1]',
-  size: 30,
-  boards: [
-    { title: '✘ shared row', rows: ['.T..', '.T..', '.T..'], note: 'one row, seen three times' },
-    { title: '✔ separate rows', rows: ['.T..', '....', '....'], note: 'three rows' },
-  ],
-}
+```viz rows
 ```
 
 ```quiz
@@ -156,15 +137,27 @@ Q: A game has this bug: a piece locks into the bottom row, and the same blocks s
 
 A `<canvas>` is a rectangle of pixels on the page. You don't draw on it directly. You ask it for a **context**, usually called `ctx`, and the context has the drawing commands.
 
-```js
+```js trace
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 
-ctx.fillStyle = '#5aa9e6';     // choose the paint
-ctx.fillRect(60, 30, 30, 30);  // paint a rectangle: x, y, width, height
+// Choose the paint.
+ctx.fillStyle = '#5aa9e6';
+// Give x, y, width and height.
+ctx.fillRect(60, 30, 30, 30);
+
+ctx.fillStyle = '#f2a65a';
+ctx.fillRect(90, 30, 30, 30);
+console.log(canvas.width, canvas.height);
 ```
 
-Two commands are enough for this whole lesson:
+**Try your first edit.** Choose **Step through**, then use the arrow beside the canvas to paint each square. Click the blue square. Which line made it blue, and which line actually painted it?
+
+Now choose **Pin run** and **Edit example**. Change the orange square’s first number from `90` to `60` and run again. Predict which colour you'll see. Switch between **Pinned** and **Current** at the first difference, then step back once. Where did the blue go?
+
+Trace gives you a 300 × 150 practice canvas for rectangles. The faint grid every 30 pixels is a measuring guide. It doesn’t come from your code.
+
+Keep these two lines handy. You’ll use them in the drill.
 
 | Command | What it does |
 | --- | --- |
@@ -182,7 +175,7 @@ In the drills, the preview page makes the canvas for you and hands your function
 
 Every cell is a square, `CELL` pixels on each side. Ours is 30. So the cell in column 2 starts 2 cells in from the left, which is 60 pixels:
 
-| | Formula | Row 1, column 2 |
+| Axis | Formula | Row 1, column 2 |
 | --- | --- | --- |
 | `x` (across) | `col * CELL` | `2 * 30 = 60` |
 | `y` (down) | `row * CELL` | `1 * 30 = 30` |
@@ -235,7 +228,12 @@ Later paint covers earlier paint, so the order matters:
 
 Visiting every cell takes a loop inside a loop: the outer one walks down the rows, the inner one walks across a row.
 
-```js
+```js trace
+const grid = [
+  [null, '#5aa9e6', null],
+  ['#7bd389', null, '#7bd389'],
+];
+
 // How many cells are filled?
 let filled = 0;
 for (let row = 0; row < grid.length; row++) {
@@ -243,7 +241,10 @@ for (let row = 0; row < grid.length; row++) {
     if (grid[row][col] !== null) filled++;
   }
 }
+console.log(filled);
 ```
+
+Set a prediction first. How many times will the inner `if` run? How many times will `filled` change? Use the line numbers in **Step through** to visit the same line more than once.
 
 You'll use this exact shape of loop again and again: to draw, to check for collisions, to find full rows.
 

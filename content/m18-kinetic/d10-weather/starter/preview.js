@@ -1,0 +1,27 @@
+// Read-only stage. Each drill adds one of your modules to the same game.
+import * as film from './film.js';
+import { openStudio } from './studio.js';
+import * as capture from './src/capture.js';
+import * as resolve from './src/resolve.js';
+import * as headroom from './src/headroom.js';
+import * as impact from './src/impact.js';
+import * as energy from './src/energy.js';
+import * as shards from './src/shards.js';
+import * as links from './src/links.js';
+import * as bubble from './src/bubble.js';
+import * as light from './src/light.js';
+import * as sky from './src/sky.js';
+
+openStudio(10, {
+  film,
+  capture,
+  resolve,
+  headroom,
+  impact,
+  energy,
+  shards,
+  links,
+  bubble,
+  light,
+  sky,
+});

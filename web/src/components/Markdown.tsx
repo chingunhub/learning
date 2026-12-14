@@ -1,6 +1,13 @@
+import { CourseLink } from './CourseLink';
+import { readSketch } from '../../../shared/sketch';
+import { MentorSketch } from './MentorSketch';
+import { ReadingTable } from './ReadingTable';
+import { Trace } from '../trace/Trace';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, useContext, isValidElement, memo, type ReactNode } from 'react';
+import { SourceLinks } from './SourceContext';
+export { SourceLinks } from './SourceContext';
 import { CodeBlock, parseMeta } from './CodeBlock';
 import { Checkpoint, Quiz } from './Quiz';
 import { Sequence } from '../viz/Sequence';
@@ -9,6 +16,8 @@ import { Tree } from '../viz/Tree';
 import { Pipeline } from '../viz/Pipeline';
 import { GridViz } from '../viz/GridViz';
 import { BESPOKE } from '../viz/bespoke';
+import { offerReference } from './readingLinks';
+import { useCurriculum } from '../App';
 import { onLinkClick } from '../router';
 import { t, type StringKey } from '../i18n';
 
@@ -43,9 +52,19 @@ function Compare({ source }: { source: string }) {
   );
 }
 
-function renderFence(lang: string, meta: string | undefined, text: string, authored: boolean): ReactNode {
+function renderFence(
+  lang: string,
+  meta: string | undefined,
+  text: string,
+  authored: boolean,
+  mentor: boolean,
+): ReactNode {
   try {
     // Model output, transcripts and learner text must never enter the authored lesson DSL.
+    if (!authored && mentor && lang === 'board') {
+      const sketch = readSketch(text, meta?.trim());
+      if (sketch) return <MentorSketch sketch={sketch} />;
+    }
     switch (authored ? lang : '') {
       case 'checkpoint':
         return <Checkpoint source={text} />;
@@ -74,7 +93,21 @@ function renderFence(lang: string, meta: string | undefined, text: string, autho
     return <VizError msg={(e as Error).message} />;
   }
   const { title, hl } = parseMeta(meta);
-  return <CodeBlock code={text} lang={lang || 'text'} title={title} highlight={hl} />;
+  // Other than the plain board above, only the example runner is available. No
+  // model-generated text ever goes through parseSpec or another lesson DSL.
+  const trace =
+    (authored || (mentor && text.length <= 8192)) &&
+    /^(?:js|javascript)$/.test(lang) &&
+    meta?.split(/\s+/).includes('trace');
+  return (
+    <CodeBlock
+      code={text}
+      lang={lang || 'text'}
+      title={title}
+      highlight={hl}
+      toolbar={trace ? <Trace source={text} proposal={mentor} /> : undefined}
+    />
+  );
 }
 
 function textOf(node: ReactNode): string {
@@ -84,15 +117,80 @@ function textOf(node: ReactNode): string {
   return '';
 }
 
-const components = (authored: boolean): Components => ({
+function SourceCode({ children }: { children?: ReactNode }) {
+  const links = useContext(SourceLinks);
+  const label = textOf(children);
+  const candidate = links?.find(label);
+  const content =
+    typeof children === 'string' && children.length > 15
+      ? children.split(/(?<=[(.,])(?=\S)/).map((part, index) => (
+          <span key={index}>
+            {index > 0 && <wbr />}
+            {part}
+          </span>
+        ))
+      : children;
+  if (!links || !candidate) return <code>{content}</code>;
+  const where = candidate.file + (candidate.line ? ' · line ' + candidate.line : '');
+  return (
+    <button
+      className="source-link"
+      type="button"
+      title={'Open ' + where}
+      aria-label={'Open ' + label + ' in editor'}
+      onClick={() => links.go(candidate)}
+    >
+      <code>{content}</code>
+    </button>
+  );
+}
+
+function LessonLink({ href, children }: { href: string; children: ReactNode }) {
+  const { find } = useCurriculum();
+  const hit = /^\/learn\/(m\d\d\/l\d+-[\w-]+)(?:#section-(\d{1,3}))?$/.exec(href);
+  if (!hit || find(hit[1])?.item.kind !== 'lesson') return <>{children}</>;
+  return (
+    <CourseLink
+      href={href}
+      onClick={(e) => {
+        if (e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+        const inside = offerReference({ key: hit[1], section: Number(hit[2]) || 0 });
+        if (inside) e.preventDefault();
+        else onLinkClick(e);
+        window.dispatchEvent(new Event('blockfall:follow'));
+      }}
+    >
+      {children}
+    </CourseLink>
+  );
+}
+
+const components = (authored: boolean, mentor = false): Components => ({
+  code: SourceCode,
+  ...(authored
+    ? {
+        table: ReadingTable,
+        td: ({ children }: { children?: ReactNode }) => (
+          <td>
+            <div>{children}</div>
+          </td>
+        ),
+      }
+    : {}),
   pre({ node }) {
     const code = node?.children?.[0] as
-      | { type: string; tagName?: string; properties?: { className?: string[] }; data?: { meta?: string }; children?: { value?: string }[] }
+      | {
+          type: string;
+          tagName?: string;
+          properties?: { className?: string[] };
+          data?: { meta?: string };
+          children?: { value?: string }[];
+        }
       | undefined;
     if (!code || code.tagName !== 'code') return <pre>{textOf(node as never)}</pre>;
     const lang = (code.properties?.className?.[0] ?? '').replace('language-', '');
     const text = (code.children ?? []).map((c) => c.value ?? '').join('');
-    return <>{renderFence(lang, code.data?.meta, text, authored)}</>;
+    return <>{renderFence(lang, code.data?.meta, text, authored, mentor)}</>;
   },
   blockquote({ children }) {
     const arr = Children.toArray(children).filter((c) => !(typeof c === 'string' && !c.trim()));
@@ -131,9 +229,17 @@ const components = (authored: boolean): Components => ({
     return <blockquote>{children}</blockquote>;
   },
   a({ href, children }) {
-    const internal = href?.startsWith('/');
+    const internal = !!href && /^\/(?!\/)/.test(href);
+    if (internal && !authored && mentor) return <LessonLink href={href!}>{children}</LessonLink>;
+    if (internal && !authored) return <>{children}</>;
+    if (internal)
+      return (
+        <CourseLink href={href!} rel="noreferrer">
+          {children}
+        </CourseLink>
+      );
     return (
-      <a href={href} onClick={internal ? onLinkClick : undefined} target={internal ? undefined : '_blank'} rel="noreferrer">
+      <a href={href} target="_blank" rel="noreferrer">
         {children}
       </a>
     );
@@ -141,15 +247,27 @@ const components = (authored: boolean): Components => ({
 });
 
 const plainComponents = components(false);
+const mentorComponents = components(false, true);
 const lessonComponents = components(true);
 
 /** Safe by default. Only checked-in curriculum content may opt into interactive lesson fences. */
-export function Markdown({ text, authored = false }: { text: string; authored?: boolean }) {
+export const Markdown = memo(function Markdown({
+  text,
+  authored = false,
+  mentor = false,
+}: {
+  text: string;
+  authored?: boolean;
+  mentor?: boolean;
+}) {
   return (
     <div className="prose">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={authored ? lessonComponents : plainComponents}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={authored ? lessonComponents : mentor ? mentorComponents : plainComponents}
+      >
         {text}
       </ReactMarkdown>
     </div>
   );
-}
+});

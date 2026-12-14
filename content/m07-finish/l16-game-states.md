@@ -5,7 +5,7 @@ minutes: 13
 
 Open your game and it's already running. There's no way to stop for a moment, and when the stack reaches the top the only way on is a button that belongs to the preview, not to you.
 
-One thing is missing: the game doesn't know that it isn't always **being played**. This last lesson gives it a beginning, a pause and an end. Then you'll look at the whole game, wired together in one short file.
+Your game assumes a player is always at the controls. Give it a beginning, a pause and an end. Then you'll see how a short file connects everything you've written.
 
 ## Four states
 
@@ -101,15 +101,29 @@ Q: The game is paused with the drop timer at 380 of 500 ms. Ten minutes later th
 > `update` did nothing while paused, so the timer still holds 380. This is the pay-off for step 3: the game only knows the time it's handed.
 ```
 
+Try to make a piece slide when your finger is already off the key. Start with **Enter**. Then pause with right held, release it, resume, and advance one repeat tick. Repeat with the faulty gate switched on.
+
+```viz gate
+{}
+```
+
 ## Starting again, in place
 
 Starting a new game after one has ended sounds like `game = createGame()`. There's a catch: whoever is running the game, the loop and the key handlers, is holding on to the **old** object. Making a new one doesn't change what they're holding.
 
 So a restart refills the same object:
 
-```js
-Object.assign(game, createGame(game.random));
+Try a miniature restart. A keyboard handler has kept a reference called `controls`.
+
+```js trace
+let game = { score: 750, over: true };
+const controls = game;
+const fresh = { score: 0, over: false };
+Object.assign(game, fresh);
+console.log(controls.score, controls === game);
 ```
+
+Change just the fourth line to `game = fresh;`. Which score does the handler see now? You'll use this same distinction when a connection has to survive a rematch.
 
 `Object.assign(target, source)` copies every field of `source` onto `target`. The grid, the piece, the score, the timers: all overwritten with fresh ones, and `game` is still the same object everyone already has.
 
@@ -171,11 +185,11 @@ That's the game. One object holds everything it knows. Time and keys go in throu
 
 ## Where to go from here
 
-The game is complete. One more part follows, with six optional steps of polish: handling settings, fairer turning, a flash when rows clear, bigger rewards, a pause between pieces that never drops a key, and a best score that survives a reload. Beyond those, everything below fits the code you have:
+After this drill, play a round. When you lose, press restart. You've made a whole game.
 
-- **Sound.** One short sound for a lock and another for a clear changes the feel more than you'd expect.
-- **Touch controls**, so it plays on a phone.
-- **Your own rules.** A wider well. A different kick table for the long piece. A mode with a time limit. The tables are yours.
+Try holding left just before a piece lands. Keep it down as the next piece appears. Does the new piece start moving when you expect? Take a note. You'll have a reason to change that timing in the next chapter.
+
+The rest of this course is optional. Six drills let you tune handling, turning, clears, rewards, the time between pieces and saved scores. Four more add landing events, floating pieces, a chain meter and sounds. You can replay your earlier builds from the course library to hear and feel the difference.
 
 ```quiz
 Q: You want a locked piece to glow for 200 ms after it lands. Which pattern from this course would you reach for first?
@@ -185,4 +199,27 @@ Q: You want a locked piece to glow for 200 ms after it lands. Which pattern from
 > It's the drop timer, the lock timer and the repeat timer again. `setTimeout` would keep running while the game is paused, and counting frames ties the glow to the monitor.
 ```
 
-One drill left in the main course: the states, the overlay, and two keys.
+For now, take care of the states, the overlay and two keys.
+
+```checkpoint
+Q: With ten lines per level, a double brings the count from 9 to 11. At which level should we price that double?
+L: m07/l15-levels
+- [x] Level 1
+- [ ] Level 2
+- [ ] One row at each level
+> The player placed this piece under level one's conditions. The new level affects the next piece.
+---
+Q: The pause screen shows the well correctly. A key still changes the piece behind it. Which fix deals with the cause?
+L: m07/l16-game-states
+- [x] Check the game state where inputs enter
+- [ ] Stop drawing the piece while paused
+- [ ] Empty the score display on pause
+> Covering the board changes what we see. Movement requests still need the same state check as time updates.
+---
+Q: On restart the drawing follows a new game, but the keyboard still controls the old one. What can keep both references working?
+L: m07/l16-game-states
+- [x] Copy fresh fields onto the object both clients hold
+- [ ] Create a third game inside the keyboard handler
+- [ ] Copy only the old game into the new one
+> Every reference to the old object sees an in-place update. Reassigning a local variable only changes that variable.
+```

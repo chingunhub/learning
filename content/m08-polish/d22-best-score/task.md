@@ -5,7 +5,11 @@ workspace: blockfall
 env: node
 summary: Load a best game from the browser's storage without trusting it, save one without crashing, and record a result when a game ends.
 focus: ['src/best.js']
-readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
+parts:
+  - { title: "Read an earlier result", file: src/best.js, symbol: loadBest }
+  - { title: "Save a result", file: src/best.js, symbol: saveBest }
+  - { title: "Keep the better run", file: src/best.js, symbol: recordResult }
+readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'score-storage.js', 'preview.js']
 preview: preview.js
 needs: [m08/l22-remember-the-best, m08/l21-between-pieces]
 ---
@@ -38,7 +42,7 @@ One new file, `src/best.js`, and three small functions. None of them touches you
 
 The preview reads your best game when it opens and shows it in the side panel. When a game ends it calls `recordResult` once. Play a game, restart the preview, and the best should still be there.
 
-Two buttons help you test: **Forget the best** empties the storage, and **Store garbage** writes text that isn't JSON. After pressing that one, restart the preview: your game should start as if nothing were stored.
+This drill has its own practice record. **Forget the best** clears that record. **Store garbage** replaces it with invalid JSON. Press **Store garbage**, then restart the preview. Your game should start with a best of zero. The finished game uses a separate record.
 
 `src/config.js` has one new value: `BEST_KEY`, the name the record is kept under.
 
@@ -77,13 +81,17 @@ Called once when a game ends. It returns `{ best, isNew }`.
 | Higher than the stored best's score | Yes: `{ score: game.score, lines: game.lines }` | `{ best: thatRecord, isNew: true }` |
 | The same, or lower | No. `setItem` is not called | `{ best: theStoredBest, isNew: false }` |
 
-If the storage refuses the save, the result is still `isNew: true`: the player did beat their best.
+If the storage refuses the save, the result still has `isNew: true`. The player beat their best, and the preview remembers it for the rest of the session.
 
 ```js
 // Stored: {"score":900,"lines":11}
 recordResult(storage, { score: 1500, lines: 17 }); // { best: { score: 1500, lines: 17 }, isNew: true }
 recordResult(storage, { score: 1200, lines: 30 }); // { best: { score: 1500, lines: 17 }, isNew: false }
 ```
+
+## Try it in play
+
+Try **Auto finish** and **Quad**, then **End run**. That button simulates a top-out so you can test saving without filling the well. Restart the live preview. Repeat after **Store garbage**. **Lab** keeps a separate, temporary record while you rehearse.
 
 ## Hints
 

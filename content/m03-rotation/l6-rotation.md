@@ -69,7 +69,7 @@ The second row of "after" is `8 5 2`: the second column of "before", bottom up. 
 
 To turn that sentence into indexes, follow one cell. Take the `7`, which ends up at `after[0][0]`:
 
-| | Row | Column |
+| Position | Row | Column |
 | --- | --- | --- |
 | Where it lands in **after** | `r = 0` | `c = 0` |
 | Where it came from in **before** | `2`, the last row | `0` |
@@ -117,6 +117,29 @@ Q: You have a working clockwise turn, and no counter-clockwise turn yet. Could y
 - [ ] Yes: turn it clockwise and then flip it upside down
 > Four quarter turns make a full circle, so three one way equal one the other way. It's a fine way to check your counter-clockwise function: the two answers must match.
 ```
+
+Try the top-left block of the J. Track it across a turn, then swap to the long piece and try the same index.
+
+```viz rotate
+{}
+```
+
+Try one edge on its own. The first column is about to become a row. Which letter should lead it after a clockwise turn?
+
+```js trace
+const before = [
+  ['a', 'b', 'c'],
+  ['d', 'e', 'f'],
+  ['g', 'h', 'i'],
+];
+const edge = [];
+for (let r = 2; r >= 0; r--) {
+  edge.push(before[r][0]);
+}
+console.log(edge);
+```
+
+The letter `g` started at the bottom left. It travels to the top left. Change the column index to 2. Which row of the turned matrix have you just assembled?
 
 ## Always a new matrix
 

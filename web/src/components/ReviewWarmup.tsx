@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
+import { CourseLink } from './CourseLink';
+import { useProtectWork } from '../unloadGuard';
+import { useCurriculum } from '../App';
+import { lazy, useEffect, useState } from 'react';
 import { api, type ReviewCard, type ReviewSession } from '../api';
 import { t } from '../i18n';
 import { onLinkClick } from '../router';
-import { Quiz } from './Quiz';
+import { Feature } from './Feature';
+
+// Keep Markdown and the question renderer off the library's initial path.
+const Quiz = lazy(() => import('./Quiz').then((m) => ({ default: m.Quiz })));
 
 const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
 
@@ -23,6 +29,16 @@ export function ReviewWarmup() {
   useEffect(() => {
     api.review().then(setSession, () => setClosed(true));
   }, []);
+
+  const { reviewTopic } = useCurriculum();
+  const active = started && !closed ? session?.cards[index] : undefined;
+  useProtectWork(!!active, 'The current warm-up will close.');
+  const lesson = active?.kind === 'quiz' ? active.lesson.key : undefined;
+  useEffect(() => {
+    if (!lesson) return;
+    reviewTopic({ key: lesson });
+    return () => reviewTopic(null);
+  }, [lesson, reviewTopic]);
 
   if (closed || !session || session.cards.length === 0) return null;
   const { cards, gapDays } = session;
@@ -60,24 +76,24 @@ export function ReviewWarmup() {
   }
 
   return (
-    <section className="card review-warmup" aria-label="Review warm-up">
+    <section className="card review-warmup" data-lesson={lesson} aria-label="Review warm-up">
       <span className="num">{t('review.progress', { index: index + 1, total: cards.length })}</span>
       {card.kind === 'quiz' ? (
         <>
-          <Quiz
-            key={card.id}
-            source={card.source}
-            onAnswer={(right) => {
-              setResult(right);
-              api.answerReview(card.id, right ? 'right' : 'wrong').catch(() => {});
-            }}
-          />
+          <Feature name="question">
+            <Quiz
+              key={card.id}
+              source={card.source}
+              onAnswer={(right) => {
+                setResult(right);
+                api.answerReview(card.id, right ? 'right' : 'wrong').catch(() => {});
+              }}
+            />
+          </Feature>
           {result === false && (
             <p>
               {t('review.reread')}{' '}
-              <a href={`/learn/${card.lesson.key}`} onClick={onLinkClick}>
-                {card.lesson.title}
-              </a>
+              <CourseLink href={`/learn/${card.lesson.key}`}>{card.lesson.title}</CourseLink>
               {t('review.rereadEnd')}
             </p>
           )}
@@ -92,7 +108,7 @@ export function ReviewWarmup() {
       )}
       <div className="review-actions">
         {card.kind === 'drill' ? (
-          <a
+          <CourseLink
             className="btn primary"
             href={`/review/${card.key}`}
             onClick={(e) => {
@@ -101,7 +117,7 @@ export function ReviewWarmup() {
             }}
           >
             {t('review.openDrill')}
-          </a>
+          </CourseLink>
         ) : (
           result !== null && (
             <button className="btn primary" onClick={next}>

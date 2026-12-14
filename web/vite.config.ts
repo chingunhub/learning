@@ -8,6 +8,9 @@ export default defineConfig({
   build: {
     outDir: fileURLToPath(new URL('../dist/web', import.meta.url)),
     emptyOutDir: true,
-    chunkSizeWarningLimit: 2000,
+    // A detached window snapshots the owner's CSS. Load one stylesheet
+    // before detaching, even when an editor or mentor is opened later.
+    cssCodeSplit: false,
+    chunkSizeWarningLimit: 950,
   },
 });

@@ -5,6 +5,11 @@ workspace: blockfall
 env: node
 summary: Write the two quarter turns, send a turn through the collision check, and put it on the keyboard.
 focus: ['src/rotate.js', 'src/game.js', 'src/input.js']
+parts:
+  - { title: "Turn right", file: src/rotate.js, symbol: rotateRight }
+  - { title: "Turn left", file: src/rotate.js, symbol: rotateLeft }
+  - { title: "Test the rotated pose", file: src/game.js, symbol: tryRotate }
+  - { title: "Bind the turn keys", file: src/input.js, symbol: handleKey }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m03/l6-rotation, m02/l5-locking-and-clearing]
@@ -69,6 +74,10 @@ A turned piece keeps its `type`, `color`, `row` and `col`. Only `shape` differs.
 | `'z'` | A turn counter-clockwise |
 
 The three arrow keys you already have stay as they are.
+
+## Try it in play
+
+Point a piece one way, then turn it four times away from the walls. Does it land back in the same cells? Repeat on the next piece of that type. A changed starting shape is a clue that an earlier turn wrote into shared data.
 
 ## Hints
 

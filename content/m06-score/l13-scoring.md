@@ -57,6 +57,18 @@ Q: With `LINE_POINTS = [0, 100, 250, 450, 700]`, a player clears 2 rows, and the
 > Two doubles are `250 + 250 = 500`. One clear of four is `LINE_POINTS[4]`, which is 700. Same rows, different risk, different reward.
 ```
 
+Try the table with three landings. Predict the total, then change `[2, 0, 2]` to `[0, 4, 0]`. The same number of rows leaves the well. Why is the reward different?
+
+```js trace
+const points = [0, 100, 250, 450, 700];
+const clears = [2, 0, 2];
+let score = 0;
+for (const n of clears) {
+  score += points[n];
+}
+console.log(score);
+```
+
 ## Combos need a memory
 
 A combo is a streak: landing after landing, each one clearing at least one row. To know whether this landing continues a streak, the game has to remember something from the **last** one.
@@ -81,6 +93,12 @@ Q: The combo counter is at 2. A piece lands and clears nothing. The next piece l
 - [ ] `50 × 2`
 - [x] `50 × 0`: the streak was broken
 > The landing that cleared nothing set the counter to 0. The next clear starts a new streak, and the first clear of a streak earns no bonus.
+```
+
+Before changing a line of code, compare several ways to clear four rows. Grey accounts for the rows, purple for the streak. Select a run to inspect each bonus.
+
+```viz prices
+{}
 ```
 
 ## A function that only does the sums

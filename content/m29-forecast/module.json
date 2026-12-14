@@ -1,0 +1,17 @@
+{
+  "title": "Find a path to empty",
+  "stage": 5,
+  "part": "Part V · Forecasts",
+  "summary": "Pack rows into numbers and look farther ahead. Know when a perfect clear is proved and when you only have a promising shape.",
+  "items": [
+    "l20-footprints",
+    "d20-footprints",
+    "l21-future-turns",
+    "d21-future-turns",
+    "l22-box-shape",
+    "d22-box-shape",
+    "l23-prove-the-finish",
+    "d23-prove-the-finish"
+  ],
+  "hunt": "bug-parallel-worlds"
+}

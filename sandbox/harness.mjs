@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { inspect } from 'node:util';
+import { checkReading } from './check-reading.mjs';
 
 const job = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const runDirPattern = new RegExp(
@@ -49,12 +50,7 @@ function cleanText(s) {
 function formatError(err) {
   if (!err) return 'Unknown error';
   if (typeof err !== 'object') return String(err);
-  const msg = err.message ?? String(err);
-  // Mongoose ValidationError: list each path, it's the most useful thing to see.
-  if (err.name === 'ValidationError' && err.errors) {
-    msg += '\n' + Object.values(err.errors).map((e) => `  • ${e.path}: ${e.message}`).join('\n');
-  }
-  return cleanText(msg);
+  return cleanText(err.message ?? String(err)).slice(0, 16000);
 }
 
 function userStack(err) {
@@ -117,6 +113,7 @@ async function runTests() {
         message: formatError(err),
         stack: userStack(err),
         hint: t.hint,
+        reading:checkReading(err),
       });
     } finally {
       try {
@@ -171,10 +168,7 @@ async function main() {
   } catch (err) {
     out.crashed = {
       phase: 'setup',
-      message:
-        'Could not prepare the sandbox: ' +
-        formatError(err) +
-        (job.mongoUri ? '\nIs MongoDB running on 127.0.0.1:27017?' : ''),
+      message:'Could not prepare the sandbox: ' + formatError(err),
     };
     return out;
   }

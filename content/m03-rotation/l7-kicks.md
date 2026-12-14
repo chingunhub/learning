@@ -55,14 +55,21 @@ A nudge is two numbers: how many rows, and how many columns. You've used that pa
 
 The list of nudges to try, **in order**, is a **kick table**. It's plain data:
 
-```js
+```js trace
 const KICKS = [
   [0, 0],  // in place
   [0, -1], // one left
   [0, 1],  // one right
   [-1, 0], // one up
 ];
+
+const start = { row: 9, col: 0 };
+for (const [dr, dc] of KICKS) {
+  console.log(start.row + dr, start.col + dc);
+}
 ```
+
+The two names in `[dr, dc]` take the first and second entries of one pair. This example prints every candidate so you can compare them. The real search will stop at the first one that fits.
 
 The rule for using it is short enough to say in one breath: **go down the list, and the first spot that fits wins. If none fits, the turn is refused.**
 
@@ -86,6 +93,11 @@ There is no correct kick table. The order says what **you** think should happen 
 | Two sideways, two up | The long piece, which sticks out further | Bigger jumps look odd if they come too early |
 
 Left before right, or right before left? Sideways before up, or up first? Try both and you'll feel the difference. Yours is one list, and it's yours to tune.
+
+In **Fork**, the block under the T is in the way of the turn. Predict which column the T will finish in. Run the search, switch the order and run it again. Then try the same switch on the floor. Can it make a difference there?
+
+```viz kicks
+```
 
 Most published games go further: a different list for each piece and for each turn. That's the next step, and it's where the famous twists come from. It only makes sense once this one is working, because it reuses the search you're about to write without changing a line of it.
 

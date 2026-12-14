@@ -1,0 +1,23 @@
+{
+  "title": "Your own arcade",
+  "stage": 6,
+  "part": "Part VI · The arcade",
+  "summary": "Wire your nine modes to one live menu. Draw a landing guide, swap controls, remember preferences and leave a match without orphaning its workers.",
+  "items": [
+    "l23-pick-a-game",
+    "d23-pick-a-game",
+    "l24-menu-input",
+    "d24-menu-input",
+    "l25-silhouette",
+    "d25-silhouette",
+    "l26-your-keys",
+    "d26-your-keys",
+    "l27-remember-me",
+    "d27-remember-me",
+    "l28-switch-off",
+    "d28-switch-off",
+    "l29-the-arcade",
+    "d29-the-arcade"
+  ],
+  "hunt": "bug-sticky-hold"
+}

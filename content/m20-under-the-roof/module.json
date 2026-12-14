@@ -1,0 +1,19 @@
+{
+  "title": "The route matters",
+  "stage": 5,
+  "part": "Part I · Master",
+  "summary": "Teach a bot to recognise a spin, keep evidence during search and build a place to turn the next T.",
+  "items": [
+    "l1-method-of-arrival",
+    "d1-method-of-arrival",
+    "l2-two-keys",
+    "d2-two-keys",
+    "l3-offers",
+    "d3-offers",
+    "l4-master",
+    "d4-master",
+    "l5-make-a-roof",
+    "d5-make-a-roof"
+  ],
+  "hunt": "bug-stolen-spin"
+}

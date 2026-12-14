@@ -1,0 +1,31 @@
+// Run in a browser. Your server starts in court.js.
+import { boot } from './live.js';
+import * as link from './src/link.js';
+import * as echo from './src/echo.js';
+import * as latency from './src/latency.js';
+import * as protocol from './src/protocol.js';
+import * as queue from './src/queue.js';
+import * as lobby from './src/lobby.js';
+import * as round from './src/round.js';
+import * as inbox from './src/inbox.js';
+import * as snapshot from './src/snapshot.js';
+import * as director from './src/director.js';
+import * as uplink from './src/uplink.js';
+import * as predict from './src/predict.js';
+import * as feedback from './src/feedback.js';
+
+boot(13, {
+  link,
+  echo,
+  latency,
+  protocol,
+  queue,
+  lobby,
+  round,
+  inbox,
+  snapshot,
+  director,
+  uplink,
+  predict,
+  feedback,
+});

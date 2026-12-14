@@ -5,6 +5,13 @@ workspace: blockfall
 env: node
 summary: Hold each new piece at the top for a moment, and remember the turn, hold and arrow keys pressed while it waits.
 focus: ['src/game.js', 'src/input.js']
+parts:
+  - { title: "Track the wait and buffer", file: src/game.js, symbol: createGame }
+  - { title: "Name the entry state", file: src/game.js, symbol: gameState }
+  - { title: "Delay the next spawn", file: src/game.js, symbol: landPiece }
+  - { title: "Charge during the wait", file: src/game.js, symbol: update }
+  - { title: "Pause between pieces", file: src/game.js, symbol: togglePause }
+  - { title: "Remember early taps", file: src/input.js, symbol: handleKey }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m08/l21-between-pieces, m08/l20-bigger-rewards]
@@ -99,6 +106,12 @@ Enter and the pause keys work as now. After them, when the state is `'clearing'`
 | Anything else, the space bar included | Nothing |
 
 While the state is `'playing'`, every key does what it does now.
+
+## Try it in play
+
+In **Lab**, choose **Long**, enable **Auto finish** and pick **Quad**. During the pause press C, X and Z. Advance to entry. Did the last turn land on the piece that came from hold? Replace that recording from the moment just before Z. In **Inspect**, follow `buffer.turn` across the gap. Use **Inputs → Save inputs** to try the same timing when you come back. This records the controls in your browser. Save a code version separately if you want the same build too.
+
+While a clear is still on screen, open **Inspect → Try a move**. Choose **Press one key**, then **Up**. Use **Trace move** to find the write to `buffer.turn`. Compare that call with one just after a new piece enters. Which object should change this time?
 
 ## Hints
 

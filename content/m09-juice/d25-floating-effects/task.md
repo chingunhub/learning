@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Keep a list of effects with an age, start them when a piece lands, move them on each frame, and paint them floating up and fading.
 focus: ['src/fx.js']
+parts:
+  - { title: "Hold the effects", file: src/fx.js, symbol: createFx }
+  - { title: "Slow the motion", file: src/fx.js, symbol: easeOut }
+  - { title: "Create a call-out", file: src/fx.js, symbol: addLandingFx }
+  - { title: "Advance and expire", file: src/fx.js, symbol: updateFx }
+  - { title: "Paint one frame", file: src/fx.js, symbol: drawFx }
 readonly: ['src/config.js', 'src/random.js', 'src/panel.js', 'preview.js']
 preview: preview.js
 needs: [m09/l25-floating-effects, m09/l24-what-happened]
@@ -31,7 +37,7 @@ One new file, `src/fx.js`, and five small functions. Your game's rules don't cha
   ],
   steps: [
     { focus: ['list'], caption: '**1.** `createFx()` makes the object that holds the list. `easeOut` is the curve the rise will use.' },
-    { focus: ['note', 'note>add', 'add', 'add>list'], caption: '**2.** `addLandingFx(fx, landing)` pushes an effect for a spin, and one for each line your game has to say.' },
+    { focus: ['note', 'note>add', 'add', 'add>list'], caption: '**2.** `addLandingFx(fx, landing)` pushes an effect for a spin, and picks one caption to show above the well.' },
     { focus: ['update', 'update>list'], caption: '**3.** `updateFx(fx, dt)` makes every effect older, and drops the finished ones.' },
     { focus: ['list>draw', 'draw'], caption: '**4.** `drawFx(ctx, fx)` paints each one where its age puts it.' },
   ],
@@ -40,7 +46,7 @@ One new file, `src/fx.js`, and five small functions. Your game's rules don't cha
 
 The preview already collects the notes and calls your functions in the right order: open `preview.js` and find the lines. Use its **Spin**, **Mini spin**, **Quad** and **Easy clear** buttons to set a moment up, finish it, and watch.
 
-The numbers you need are in `src/config.js`: `FX_TEXT_LIFE`, `FX_PIECE_LIFE`, `FX_RISE`, `FX_LINE` and `TEXT_COLOR`.
+The numbers you need are in `src/config.js`: `FX_TEXT_LIFE`, `FX_PIECE_LIFE`, `FX_RISE`, `FX_CAPTION_Y` and `TEXT_COLOR`.
 
 ## Your task
 
@@ -59,14 +65,18 @@ Returns `1 - (1 - progress) * (1 - progress)`.
 | When | Push |
 | --- | --- |
 | `landing.spin` is `'mini'` or `'full'` | `{ kind: 'piece', shape, color, x, y, age: 0, life: FX_PIECE_LIFE }`, with the note's `shape` and `color` |
-| For each line of `describeLanding(landing)`, counting from `i = 0` | `{ kind: 'text', text, x, y, age: 0, life: FX_TEXT_LIFE }` |
+| Whenever there is a headline (below) | `{ kind: 'text', text, x, y, age: 0, life: FX_TEXT_LIFE }` |
 
 | Field | For a piece | For a line of text |
 | --- | --- | --- |
 | `x` | `landing.col * CELL` | The middle of the well: `(COLS * CELL) / 2` |
-| `y` | `landing.row * CELL` | `landing.row * CELL + i * FX_LINE` |
+| `y` | `landing.row * CELL` | `FX_CAPTION_Y` (in a strip above the well) |
 
 The piece effect, if there is one, goes on the list first.
+
+A busy landing can report a spin, a streak and a perfect clear all at once. Pick **one headline**. Use `'PERFECT CLEAR'` when `landing.perfect` is true. Otherwise take the first line of `describeLanding(landing)`. If it has no lines, keep the current effects as they are.
+
+**When there’s a new headline**, remove just the old text before you push the new caption. Leave floating pieces in flight.
 
 ### 4. `updateFx(fx, dt)`
 
@@ -79,7 +89,7 @@ The piece effect, if there is one, goes on the list first.
 
 For each effect, with `progress = age / life` and `rise = FX_RISE * easeOut(progress)`:
 
-| | A line of text | A piece |
+| Setting | A line of text | A piece |
 | --- | --- | --- |
 | `ctx.globalAlpha` | `1 - progress` | `1 - progress` |
 | Colour | `TEXT_COLOR` | The effect's `color` |
@@ -91,7 +101,11 @@ The small squares are half a cell wide. With `half = CELL / 2`, the square for r
 ctx.fillRect(x + c * half, y - rise + r * half, half - 1, half - 1);
 ```
 
-A good font for the text is `'700 16px system-ui, sans-serif'`. When every effect is painted, `ctx.globalAlpha` goes back to `1`.
+A good font for the text is `'700 22px system-ui, sans-serif'`. When every effect is painted, `ctx.globalAlpha` goes back to `1`.
+
+## Try it in play
+
+Enable **Auto finish**. Play **T triple** and then **Perfect** as soon as the next piece enters. Use **Lab** at ¼×. The copy of the T should keep moving while just the perfect-clear caption occupies the strip above the board.
 
 ## Hints
 
@@ -99,7 +113,10 @@ A good font for the text is `'700 16px system-ui, sans-serif'`. When every effec
 An object with two fields. One of them is the parameter. How do you give a parameter a default?
 
 ### How many effects for one landing?
-One for each line `describeLanding` returns, plus one more if it was a spin. `forEach` hands your function the item and its index: what do you need the index for?
+At most two. A spin contributes a floating piece. Which word should win when that spin also clears the entire well?
+
+### Two captions on top of each other
+What would you keep in a `filter` if you wanted every old effect except text? Make sure you have new text before you remove the old one.
 
 ### Dropping the finished ones
 Which array method gives you a new list holding only the items that pass a test? What's the test for "still alive"? And what has to happen to `fx.items` afterwards?

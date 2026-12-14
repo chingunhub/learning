@@ -3,7 +3,7 @@ import {
   CHAIN_COLORS,
   COLS,
   FX_GRAVITY,
-  FX_LINE,
+  FX_CAPTION_Y,
   FX_PIECE_LIFE,
   FX_RISE,
   FX_SHARD_LIFE,
@@ -51,10 +51,13 @@ export function addLandingFx(fx, landing) {
   if (landing.spin !== 'none') {
     fx.items.push({ kind: 'piece', shape: landing.shape, color: landing.color, x, y, age: 0, life: FX_PIECE_LIFE });
   }
-  // One floating line for each thing worth calling out, stacked downwards from the piece.
-  describeLanding(landing).forEach((text, i) => {
-    fx.items.push({ kind: 'text', text, x: (COLS * CELL) / 2, y: y + i * FX_LINE, age: 0, life: FX_TEXT_LIFE });
-  });
+  // Keep the full report in the event. The strip above the board has room for one idea.
+  const words = describeLanding(landing);
+  const text = landing.perfect ? 'PERFECT CLEAR' : words[0];
+  if (text) {
+    fx.items = fx.items.filter((item) => item.kind !== 'text');
+    fx.items.push({ kind: 'text', text, x: (COLS * CELL) / 2, y: FX_CAPTION_Y, age: 0, life: FX_TEXT_LIFE });
+  }
   // A chain that has just been broken shatters: shards fly out from where its number was.
   if (landing.broke >= 2) {
     const count = Math.min(landing.broke * 4, 32);
@@ -78,7 +81,7 @@ export function updateFx(fx, dt) {
   for (const item of fx.items) {
     item.age += dt;
     if (item.kind === 'shard') {
-      // Speed moves the shard, and gravity changes its speed. Both by dt, so it's the same on any screen.
+      // Speed moves the shard, and gravity changes its speed. Using the starting speed approximates the arc.
       item.x += item.vx * dt;
       item.y += item.vy * dt;
       item.vy += FX_GRAVITY * dt;
@@ -96,7 +99,7 @@ export function drawFx(ctx, fx) {
     ctx.globalAlpha = 1 - progress; // and fades as it goes
     if (item.kind === 'text') {
       ctx.fillStyle = TEXT_COLOR;
-      ctx.font = '700 16px system-ui, sans-serif';
+      ctx.font = '700 22px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(item.text, item.x, item.y - rise);
     }

@@ -1,10 +1,12 @@
+import {threadScope as scopeOf,findSubject,markSupport} from './subject.js';
+import { activeRun } from '../progress.js';
 // The AI mentor's routes. The learner brings their own key for Anthropic or OpenAI. Keys stay in
 // memory unless the learner ticks "Remember on this computer" (see keystore.ts). Conversations
 // are saved in DATA_DIR/mentor/threads (see threads.ts). See docs/mentor/PLAN.md.
 import type { Express, NextFunction, Request, Response } from 'express';
 import type { Item } from '../content.js';
 import { getProgress, saveProgress } from '../progress.js';
-import { itemContext, progressNote } from './context.js';
+import { itemContext, progressNote, viewNote } from './context.js';
 import { keystore } from './keystore.js';
 import { anthropicProvider } from './providers/anthropic.js';
 import { openaiProvider, openaiSummaries } from './providers/openai.js';
@@ -64,10 +66,9 @@ interface KeyState {
 // Keys live only in this map (and the key store when the learner asks). Never logged or sent to the browser.
 const keys = new Map<ProviderId, KeyState>();
 const threads = new Map<string, Thread>();
-const threadId = (provider: ProviderId, scope: string) => `${provider}:${scope}`;
+const threadId = (provider: ProviderId, scope: string) => `${activeRun().id}:${provider}:${scope}`;
 
 /** Forge steps share one thread per project, so the mentor remembers the earlier steps. */
-const scopeOf = (item: Item) => (item.kind !== 'lesson' && item.workspace ? `project-${item.workspace}` : item.key);
 
 const emptyThread = (provider: ProviderId, scope: string): Thread => ({
   provider,
@@ -286,7 +287,7 @@ export function mountMentor(app: Express, deps: MentorDeps) {
 
   /** Provider and scope of the thread a request names by item key, or null for an unknown item. */
   const threadOf = (req: Request) => {
-    const item = deps.curriculum().byKey.get(String(req.query.item ?? ''));
+    const item = findSubject(deps.curriculum(),String(req.query.item ?? ''));
     if (!item) return null;
     return { provider: isProvider(req.query.provider) ? req.query.provider : prefs().provider, scope: scopeOf(item) };
   };
@@ -320,7 +321,7 @@ export function mountMentor(app: Express, deps: MentorDeps) {
 
   app.delete('/api/mentor/threads', (_req, res) => {
     if ([...threads.values()].some((t) => t.busy)) return fail(res, 409, mentorError('stillAnswering', 'Still answering the last message.'));
-    threads.clear();
+    for(const id of threads.keys())if(id.startsWith(activeRun().id+':'))threads.delete(id);
     try {
       removeAllThreads();
     } catch (e) {
@@ -362,7 +363,7 @@ export function mountMentor(app: Express, deps: MentorDeps) {
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
     const id = req.body?.provider;
     const model = req.body?.model;
-    const item: Item | undefined = deps.curriculum().byKey.get(itemKey);
+    const item: Item | undefined = findSubject(deps.curriculum(),itemKey);
     if (!item) return fail(res, 404, mentorError('openItem', 'Open a lesson or exercise first.'));
     if (!message) return fail(res, 400, mentorError('emptyMessage', 'Empty message.'));
     if (!isProvider(id)) return fail(res, 400, mentorError('unknownProvider', 'Unknown provider.'));
@@ -434,7 +435,7 @@ export function mountMentor(app: Express, deps: MentorDeps) {
             'the earlier messages stay for reference.\n\n' +
             itemContext(deps, item)
           : undefined,
-      note: [heardNote, progress].filter(Boolean).join('\n\n') || undefined,
+      note: [heardNote, progress, viewNote(item,req.body?.activity)].filter(Boolean).join('\n\n') || undefined,
       message,
       effort,
     });
@@ -447,6 +448,7 @@ export function mountMentor(app: Express, deps: MentorDeps) {
 
     const sink = {
       text(delta: string) {
+        if(!reply.text && delta)markSupport(item);
         reply.text += delta;
         send({ type: 'text', delta });
       },

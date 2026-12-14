@@ -1,0 +1,220 @@
+.bench #desk {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 13px;
+}
+.bench #call {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr auto;
+  gap: 7px;
+  align-items: end;
+}
+#call label {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: #b0c1df;
+}
+#call input {
+  font-size: 14px;
+  color: #f5f8ff;
+}
+#call input::placeholder {
+  color: #95a9cb;
+}
+#call #code {
+  text-transform: uppercase;
+}
+#tally {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#tally > div {
+  display: grid;
+  justify-content: center;
+  padding: 7px;
+  border-radius: 9px;
+  text-align: center;
+  background: #152340;
+  line-height: 1.35;
+  font-size: 12px;
+  color: #a1b7da;
+}
+#tally b {
+  font-size: 16px;
+  color: #f7f9ff;
+}
+#sides {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex: 1;
+}
+#sides article {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #121f38;
+  border: 1px solid #344a6b;
+  border-radius: 14px;
+  gap: 9px;
+  padding: 12px 8px;
+}
+#sides strong {
+  color: #99f6de;
+  font-size: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#sides article + article strong {
+  color: #ffda8e;
+}
+#sides canvas {
+  width: min(85%, 134px, 23vh);
+}
+#sides canvas[id^='well'] {
+  width: min(93%, 20vh, 172px);
+  border-radius: 6px;
+}
+#sides .label {
+  font-size: 13px;
+  font-weight: 630;
+  color: #b9cde8;
+}
+#sides .figures {
+  width: min(93%, 190px);
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  color: #a9bedf;
+}
+#sides .figures b {
+  color: white;
+}
+#sides button {
+  width: min(94%, 167px);
+}
+#sides button[id^='drop'] {
+  background: #29466d;
+}
+#place {
+  margin-right: auto;
+  color: #94e7d3;
+}
+#times {
+  justify-content: center;
+}
+#source {
+  font-size: 12px;
+}
+#source summary {
+  cursor: pointer;
+  color: #8cecd8;
+}
+#source pre {
+  max-height: 220px;
+  overflow: auto;
+  margin: 7px 0;
+  padding: 8px;
+  background: #18243c;
+}
+@media (max-width: 445px), (max-height: 575px) {
+  .bench #desk {
+    gap: 8px;
+  }
+  #sides {
+    gap: 8px;
+  }
+  #sides article {
+    padding: 7px 4px;
+    gap: 5px;
+  }
+  #sides strong {
+    font-size: 14px;
+  }
+  #sides .label,
+  #sides .figures {
+    font-size: 12px;
+  }
+  #sides .figures {
+    gap: 2px;
+  }
+  #sides canvas {
+    width: min(80%, 14vh);
+  }
+  #sides canvas[id^='well'] {
+    width: min(93%, 13vh);
+  }
+  #times {
+    gap: 4px;
+  }
+  #times button {
+    padding: 4px 5px;
+  }
+  #tally > div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 5px 2px;
+  }
+  #tally b {
+    font-size: 13px;
+  }
+}
+@media (min-width: 700px) and (min-height: 600px) {
+  .bench #sides article:has(canvas[id^='well']:not([hidden])) {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    align-content: center;
+    justify-items: center;
+  }
+  .bench #sides canvas[id^='well'] {
+    grid-row: 1/7;
+    width: min(100%, 18vh);
+  }
+  .bench #sides article:has(canvas[id^='well']:not([hidden])) .label {
+    font-size: 12px;
+  }
+}
+@media (max-height: 535px) and (max-width: 699px) {
+  .bench:has(#source) {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .bench:has(#source) article {
+    padding: 4px;
+    gap: 4px;
+  }
+  .bench:has(#source) #sides .figures {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: 2px 5px;
+    font-size: 11px;
+    width: min(96%, 165px);
+  }
+  .bench:has(#source) #sides .figures span:nth-child(5) {
+    grid-column: span 3;
+  }
+  .bench:has(#source) #sides .figures span:nth-child(3) {
+    text-align: right;
+  }
+  .bench:has(#source) #sides .figures span:nth-child(9) {
+    text-align: right;
+  }
+  .bench #times button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 348px) {
+  .bench:has(#source) #sides .figures {
+    font-size: 10.5px;
+    gap: 3px;
+  }
+}

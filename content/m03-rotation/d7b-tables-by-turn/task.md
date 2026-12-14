@@ -5,6 +5,12 @@ workspace: blockfall
 env: node
 summary: Give pieces a facing, build a kick list for every turn from three base lists, and choose the right one each time a piece turns.
 focus: ['src/pieces.js', 'src/kicks.js', 'src/game.js']
+parts:
+  - { title: "Remember the facing", file: src/pieces.js, symbol: createPiece }
+  - { title: "Reflect the offsets", file: src/kicks.js, symbol: negateKicks }
+  - { title: "Build both tables", file: src/kicks.js, symbol: MAIN_TABLE }
+  - { title: "Pick the right list", file: src/kicks.js, symbol: kicksFor }
+  - { title: "Apply the chosen turn", file: src/game.js, symbol: tryRotate }
 readonly: ['src/config.js', 'src/random.js', 'preview.js']
 preview: preview.js
 needs: [m03/l7b-kick-tables, m03/l7-kicks]
@@ -106,6 +112,12 @@ Add it and export it. `to` is the facing the piece is turning to. It returns the
 | A turn that fits nowhere | Changes nothing, the facing included, and returns `false` |
 
 Your own `KICKS` list isn't used any more. Leave it in the file: it's the list that taught you how the search works.
+
+## Try it in play
+
+In **Lab**, click **Triple twist** then press **Z**. Rewind to the setup. Remove the overhang with a click and repeat Z. Compare the winning kick numbers. This tiny difference is going to matter when you teach the CPU to spin.
+
+**Follow a single turn.** In **Lab**, choose **New game**, open **Inspect → Try a move** and select **Turn the piece**. For a new T at row 0, column 3, predict whether it can turn clockwise in the open. **Trace move** and **Pin run**. Close Trace, add one square at `grid[2][4]` on the copy and trace again. Did the final column change? Use **Home** and **Next position** under the Board to follow the trials. **Close-up** helps you find the contact point.
 
 ## Hints
 

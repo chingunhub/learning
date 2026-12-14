@@ -1,0 +1,226 @@
+/* Measured links join real buttons, including in the detached reader. */
+.flow-chart {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 27px;
+  isolation: isolate;
+}
+.flow-chart[data-start='true'] {
+  padding-inline-start: 17px;
+}
+.flow-chart[data-end='true'] {
+  padding-inline-end: 17px;
+}
+.flow-lane {
+  display: flex;
+  gap: 12px;
+  flex: 1 1 0;
+  align-items: stretch;
+  min-width: 0;
+}
+.flow-lane:only-child {
+  flex-basis: auto;
+}
+.flow-box {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px 9px;
+  flex-wrap: wrap;
+  padding: 8px 6px;
+  border-radius: 9px;
+  line-height: 1.3;
+  min-height: 41px;
+  background: color-mix(in srgb, var(--node-color) 6%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--node-color) 49%, var(--line));
+  font-size: 14px;
+  font-weight: 400;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+  text-align: center;
+}
+.flow-box b {
+  font-weight: 660;
+}
+.flow-box small {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.flow-box:not(:only-child) {
+  flex-direction: column;
+}
+.flow-box:is(:hover, :focus-visible) {
+  border-color: var(--forge);
+  background: var(--forge-soft);
+}
+.flow-box[data-lit='true'] {
+  border-color: var(--forge);
+  box-shadow: 0 0 0 1px var(--forge);
+  background: color-mix(in srgb, var(--node-color) 17%, var(--bg-elev));
+}
+.flow-box[data-near='true'] {
+  border-style: dashed;
+  border-color: var(--forge);
+}
+.viz .flow-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--text-faint);
+  z-index: -1;
+  pointer-events: none;
+}
+.flow-lines .lit,
+.flow-lines .available {
+  color: var(--forge);
+}
+.flow-lines .available {
+  opacity: 0.78;
+}
+.flow-pulse {
+  stroke-linecap: round;
+  stroke-dasharray: 12 115;
+  animation: flow-across 0.75s ease-out both;
+}
+@keyframes flow-across {
+  0% {
+    stroke-dashoffset: 12;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-pulse {
+    display: none;
+  }
+}
+.flow-ready,
+.flow-return,
+.flow-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 10px;
+  color: var(--text-dim);
+}
+.flow-ready {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.flow-ready > span {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.flow-ready > button,
+.flow-return button,
+.flow-options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--forge);
+  font-size: 13px;
+  line-height: 1.35;
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.flow-ready > button {
+  margin-right: auto;
+}
+.flow-tour {
+  padding-top: 11px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.flow-along {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.5;
+}
+.flow-options {
+  align-items: stretch;
+}
+.flow-options button {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.flow-ready button:hover,
+.flow-return button:hover,
+.flow-options button:hover {
+  background: var(--forge-soft);
+}
+.flow-options button span {
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.flow-return .icon,
+.flow-ready .icon,
+.flow-options .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.flow-return > button:last-child {
+  margin-left: auto;
+}
+.prose .flow-tour p {
+  margin-block: 6px 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+@container (width < 335px) {
+  .flow-lane {
+    gap: 7px;
+  }
+  .flow-box {
+    font-size: 13px;
+    padding: 7px 4px;
+  }
+  .flow-box small {
+    font-size: 12px;
+  }
+  .flow-chart {
+    gap: 22px;
+  }
+}
+@container (width >= 590px) {
+  .flow-chart {
+    flex-direction: row;
+    gap: 34px;
+  }
+  .flow-chart[data-start='true'] {
+    padding-inline: 0;
+    padding-top: 17px;
+  }
+  .flow-chart[data-end='true'] {
+    padding-inline: 0;
+    padding-bottom: 17px;
+  }
+  .flow-lane {
+    flex-direction: column;
+  }
+  .flow-box {
+    flex: 1 1 auto;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 12px 6px;
+    gap: 6px;
+  }
+}

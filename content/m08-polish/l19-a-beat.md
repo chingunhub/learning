@@ -9,7 +9,7 @@ Games fix this with a **beat**: a quarter of a second in which the full rows fla
 
 ## What the beat is
 
-| During the beat | |
+| During the beat | What happens |
 | --- | --- |
 | The full rows | Still on screen, flashing |
 | The piece that just locked | Part of the well already |
@@ -69,6 +69,12 @@ Q: Why can't the first half just call `clearRows`, as `landPiece` does now?
 > The whole point of the beat is that the player sees the full rows. Finding them and removing them have to become two separate steps, a quarter of a second apart.
 ```
 
+Take the last millisecond apart. Start with 100 points at level 1 and no combo. The outline marks the rows saved for the flash.
+
+```viz beat
+{}
+```
+
 ## Carrying things across the gap
 
 The two halves run in different calls to `update`, many frames apart. Anything the second half needs has to be **stored** in between. Local variables won't do: they're gone when the function returns.
@@ -89,6 +95,22 @@ game.clearing = null;                     // no beat
 ```
 
 When `game.clearing` is `null` there is no beat. When it's an object, the game is in the clearing state, and everything about the beat is in one place. `gameState` gets one more check, after "paused" and before "playing".
+
+Three frames straddle the deadline. Guess how late the last frame arrives.
+
+```js trace
+let clearing = { rows: [17, 19], timer: 0 };
+for (const dt of [120, 100, 65]) {
+  clearing.timer += dt;
+  if (clearing.timer >= 250) {
+    console.log(clearing.rows, clearing.timer - 250);
+    clearing = null;
+    break;
+  }
+}
+```
+
+There is a design choice hiding in that extra time. Do players have to wait for the flash before regaining control? Once the basic version is working you'll revisit this exact moment in [Game feel studio](/learn/m17/l1-keep-the-colours).
 
 ## The cost of a new state
 

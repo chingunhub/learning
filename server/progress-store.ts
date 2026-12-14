@@ -28,6 +28,9 @@ const date = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse
 
 class UnsupportedProgressVersion extends Error {}
 
+const validHints=(i:Record<string,unknown>)=>i.hintOrder===undefined||
+  (Array.isArray(i.hintOrder)&&i.hintOrder.every(count)&&new Set(i.hintOrder).size===i.hintsShown&&i.hintOrder.length===i.hintsShown);
+
 /** Reject damaged state instead of treating it as an empty course. Old v1 optional fields get defaults. */
 export function parseProgress(text: string): Progress {
   const p = JSON.parse(text);
@@ -54,11 +57,12 @@ export function parseProgress(text: string): Progress {
       !record(i) ||
       !['started', 'passed'].includes(i.status) ||
       !count(i.attempts) ||
-      !count(i.hintsShown) ||
+      !count(i.hintsShown) || !validHints(i) ||
       typeof i.solutionRevealed !== 'boolean'
     )
       fail();
     if (i.files !== undefined && !files(i.files)) fail();
+    if (i.checkpoint !== undefined && !files(i.checkpoint)) fail();
     if (i.passedAt !== undefined && !date(i.passedAt)) fail();
     if (
       i.lastResult !== undefined &&
@@ -68,7 +72,7 @@ export function parseProgress(text: string): Progress {
   }
   for (const l of Object.values(p.lessons) as any[]) if (!record(l) || !date(l.doneAt)) fail();
   for (const w of Object.values(p.workspaces) as any[])
-    if (!record(w) || !files(w.files) || typeof w.updatedAt !== 'string') fail();
+    if (!record(w) || !files(w.files) || typeof w.updatedAt !== 'string' || (w.latest !== undefined && typeof w.latest !== 'string')) fail();
   if (p.lastVisited !== undefined && typeof p.lastVisited !== 'string') fail();
   if (p.review === undefined) p.review = { entries: {} };
   if (!record(p.review) || !record(p.review.entries)) fail();
@@ -80,9 +84,10 @@ export function parseProgress(text: string): Progress {
       if (
         !record(a) ||
         !date(a.cycle) ||
+        (a.coached!==undefined&&typeof a.coached!=='boolean') ||
         !files(a.files) ||
         !count(a.attempts) ||
-        !count(a.hintsShown) ||
+        !count(a.hintsShown) || !validHints(a) ||
         typeof a.solutionRevealed !== 'boolean' ||
         !['started', 'passed'].includes(a.status)
       )
@@ -101,6 +106,7 @@ export function createProgressStore(directory: string) {
   let cache: Progress | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let recovery: string | null = null;
+  let writeError: string | null = null;
   const write = (text: string) => {
     mkdirSync(directory, { recursive: true });
     const tmp = file + '.tmp';
@@ -153,7 +159,7 @@ export function createProgressStore(directory: string) {
     }
     return (cache = emptyProgress());
   }
-  function flush() {
+  function writeProgress() {
     if (timer) clearTimeout(timer);
     timer = null;
     if (!cache) return;
@@ -164,20 +170,37 @@ export function createProgressStore(directory: string) {
       const previous = readFileSync(file, 'utf8');
       parseProgress(previous);
       if (previous === text) return;
-      for (let n = 4; n >= 1; n--) if (existsSync(backup(n))) copyFileSync(backup(n), backup(n + 1));
+      // Rotate older snapshots by name. At the end of a course they can
+      // each be several MB. Keep the known-good primary in place until
+      // its replacement is safely written and flushed.
+      for (let n = 4; n >= 1; n--) if (existsSync(backup(n))) renameSync(backup(n), backup(n + 1));
       copyFileSync(file, backup(1));
     }
     write(text);
+  }
+  function flush() {
+    try {
+      writeProgress();
+      writeError = null;
+    } catch (error) {
+      writeError = 'Progress is still in memory. Could not save to disk: ' + (error as Error).message;
+      timer = setTimeout(backgroundFlush, 5000);
+      timer.unref();
+      throw error;
+    }
+  }
+  function backgroundFlush() {
+    try { flush(); } catch { /* flush keeps the pending edit and schedules the next disk write. */ }
   }
   return {
     get,
     flush,
     save() {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(flush, 150);
+      timer = setTimeout(backgroundFlush, 150);
     },
     get recovery() {
-      return recovery;
+      return writeError ?? recovery;
     },
   };
 }

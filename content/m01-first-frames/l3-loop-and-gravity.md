@@ -122,7 +122,7 @@ function frame(now) {
 
 Save the time up. Add each frame's `dt` to a **timer**. When the timer reaches the price of a step, pay for the step and keep the change.
 
-```js
+```js trace
 const STEP = 500; // one step every 500 ms
 let timer = 0;
 
@@ -133,9 +133,21 @@ function update(dt) {
     step();
   }
 }
+
+let row = 0;
+function step() {
+  row++;
+}
+
+for (const dt of [180, 220, 150, 260, 190, 1200]) {
+  update(dt);
+}
+console.log(row, timer);
 ```
 
-Step through it. Watch what happens on the last frame, which is a very long one:
+The last frame is a long one. Predict how many times `step()` will run on that frame, then play the six frames below. At the end, switch to **Reset to zero** and **One drop at most**. Compare how many rows moved and how much time is left. Move the **One row** slider to see which frames cross a threshold.
+
+Try **Step through → Calls**. Each strip is one call to a function. Select `update #6` and use **Next** in the strip above the diagram. It follows that one call, skipping over the work inside `step`. Use the arrow under the diagram instead to visit every line. How many little calls fit inside that last update? The width counts recorded steps, so a long wait between frames costs no width at all.
 
 ```viz accumulator
 { interval: 500, frames: [180, 220, 150, 260, 190, 1200] }
@@ -190,4 +202,45 @@ Q: Two players start at the same moment, one on a 60 Hz screen and one on a 144 
 > Both timers were fed the same 3000 ms in total, just cut into different-sized slices. 3000 ÷ 500 is 6 steps either way. That is the whole reason for measuring time.
 ```
 
-Next you'll write both halves: a loop that measures `dt`, and an `update` that turns it into falling. Then your piece moves.
+## Keep the frame that broke it
+
+A player says, “I came back to the tab and it only dropped once.” How do you check that fix tomorrow? Keep the time that caused the bug. For this experiment only, one row costs **200 ms**. How many rows can you buy with 435 ms? How much is left?
+
+`console.assert(condition, message)` writes a complaint when the condition is false. The code carries on. This example has the bug on purpose.
+
+```js trace
+let timer = 435;
+const cost = 200;
+if (timer >= cost) {
+  timer -= cost;
+}
+console.assert(timer === 35, 'Wrong leftover', timer);
+console.log('Ready for the next frame', timer);
+```
+
+Choose **Step through**. Jump to the failed check. Does the timer hold enough for another row? In **Edit example**, change just the word `if` to `while` and run it again. Keep the same input and the same check. What changed on the way to the last line?
+
+In the next drill you’ll use the game’s own interval again. You’ll write a loop that measures `dt` and an `update` that turns it into falling.
+
+```checkpoint
+Q: You paint a bright cell directly on the canvas. The next frame redraws the well and the colour disappears. Where would you store a permanent block?
+L: m01/l1-the-grid
+- [x] In the corresponding row of `grid`
+- [ ] In the previous frame's `fillStyle`
+- [ ] In the display's refresh rate
+> Each paint starts from the data. A coloured pixel by itself never changes that data.
+---
+Q: A block appears at well row 8, column 5. Its position inside the piece is `shape[1][2]`. Where is the piece's top-left corner?
+L: m01/l2-pieces-as-data
+- [x] Row 7, column 3
+- [ ] Row 9, column 7
+- [ ] Row 6, column 4
+> We added the offset to the corner on the way to the well. Subtract the row and column offsets to go back.
+---
+Q: Gravity costs 500 ms per row. Your timer starts at 480. Two updates add 30 and then 40 ms. How much time is saved for the next step?
+L: m01/l3-loop-and-gravity
+- [x] 50 ms
+- [ ] 40 ms
+- [ ] 550 ms
+> The first update buys a row and saves 10. The second adds another 40. Resetting to zero would lose time on every step.
+```
