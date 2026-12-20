@@ -8,10 +8,13 @@ import { allowUnload, interruptionWarning } from '../unloadGuard';
 import { Icon } from './Icon';
 import { t } from '../i18n';
 
+import WindowCheck from './WindowCheck';
+
 export function AppMenu({ theme, cycle }: { theme: string; cycle: () => void }) {
   const { data, refresh } = useCurriculum();
   const [error, setError] = useState('');
   const [runs, show] = useState(false);
+  const [checking, checkWindow] = useState(false);
   const root = useRef<HTMLDetailsElement>(null);
   const unlocked = data?.settings.unlockAll;
   useEffect(() => {
@@ -24,7 +27,7 @@ export function AppMenu({ theme, cycle }: { theme: string; cycle: () => void }) 
 
   async function stop() {
     const warning = interruptionWarning();
-    const stopMessage = 'Save your code and stop Blockfall? You can start it again with "npm run app".';
+    const stopMessage = 'Save and stop Blockfall for all open windows? You can reopen it from the desktop icon.';
     if (!confirm(warning ? warning + '\n\n' + stopMessage : stopMessage)) return;
     try {
       await flushEditors();
@@ -32,8 +35,7 @@ export function AppMenu({ theme, cycle }: { theme: string; cycle: () => void }) 
       const response = await fetch('/api/shutdown', { method: 'POST' });
       if (!response.ok) throw new Error('The server could not stop. Try again.');
       allowUnload();
-      document.body.innerHTML =
-        '<p style="font-family:system-ui;padding:40px">Blockfall stopped. You can close this window.</p>';
+      window.dispatchEvent(new Event('blockfall:stopped'));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -42,6 +44,14 @@ export function AppMenu({ theme, cycle }: { theme: string; cycle: () => void }) 
   return (
     <>
       {runs && <LearningRuns dismiss={() => show(false)} />}
+      {checking && (
+        <WindowCheck
+          dismiss={() => {
+            checkWindow(false);
+            root.current?.querySelector('summary')?.focus();
+          }}
+        />
+      )}
       <details
         ref={root}
         className="menu app-menu"
@@ -98,10 +108,22 @@ export function AppMenu({ theme, cycle }: { theme: string; cycle: () => void }) 
             {t('progress.export')}
           </a>
           <hr />
+          <button
+            className="setting-row"
+            disabled={checking}
+            onClick={() => {
+              if (root.current) root.current.open = false;
+              checkWindow(true);
+            }}
+          >
+            <Icon name="monitor" />
+            Check scrolling
+          </button>
           <button className="setting-row" onClick={stop}>
             <Icon name="power" />
             Stop Blockfall
           </button>
+          {navigator.platform.startsWith('Mac') && <p>Press ⌘W to close just this tab or window.</p>}
           {error && <p role="alert">{error}</p>}
         </div>
       </details>

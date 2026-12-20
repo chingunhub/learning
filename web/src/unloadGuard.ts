@@ -13,20 +13,21 @@ export function allowUnload() {
   allowed = true;
 }
 
-/** Help with an accidental Ctrl+W while writing code. The editor always sends
- * pending changes, including when the browser can't offer a confirmation.
- * Register only while there is a session to lose, so ordinary reading and
- * library pages can be refreshed or left without an unrelated warning. */
-export function onUnloadFlush(flush?: () => void) {
+/** Ask only about work that can still be lost. A closed or restored page
+ * can skip beforeunload, so persist the latest edit on pagehide. */
+export function onUnloadFlush(flush?: () => void, atRisk: () => boolean = () => true) {
   const protect = (event: BeforeUnloadEvent) => {
-    if (!allowed && navigator.userActivation?.hasBeenActive !== false) {
+    if (!allowed && atRisk() && navigator.userActivation?.hasBeenActive !== false) {
       event.preventDefault();
       event.returnValue = '';
     }
-    flush?.();
   };
   window.addEventListener('beforeunload', protect);
-  return () => window.removeEventListener('beforeunload', protect);
+  if (flush) window.addEventListener('pagehide', flush);
+  return () => {
+    window.removeEventListener('beforeunload', protect);
+    if (flush) window.removeEventListener('pagehide', flush);
+  };
 }
 
 /** Chat and the reading pane share the main window even when detached. */
@@ -44,6 +45,9 @@ export function useProtectWork(active: boolean, warning: string) {
 }
 
 export function installUnloadGuard() {
+  window.addEventListener('pageshow', () => {
+    allowed = false;
+  });
   // In the editor Ctrl+S saves code. Elsewhere keep the browser's Save Page
   // dialog from appearing on top of the workspace.
   window.addEventListener('keydown', (e) => {

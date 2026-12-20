@@ -11,6 +11,7 @@ import {
   background,
   canBuild,
   isBlockfallUp,
+  isInstalled,
   loadPaths,
   nodeIsNewEnough,
   portInUse,
@@ -27,14 +28,17 @@ function fail(message) {
 
 async function waitFor(ready, seconds) {
   const deadline = Date.now() + seconds * 1000;
+  let interval = 40;
   while (Date.now() < deadline) {
     if (await ready()) return true;
-    await sleep(400);
+    await sleep(interval);
+    interval = Math.min(400, interval + 10);
   }
   return false;
 }
 
 function buildUi() {
+  if (isInstalled() && existsSync(join(ROOT, 'dist', 'web', 'index.html'))) return;
   if (!uiIsStale()) return;
   if (!canBuild() && existsSync(join(ROOT, 'dist', 'web', 'index.html'))) return;
   const vite = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -49,9 +53,16 @@ function buildUi() {
 function startServer(paths) {
   const out = openSync(join(paths.DATA_DIR, 'server.log'), 'w');
   const err = openSync(join(paths.DATA_DIR, 'server.err.log'), 'w');
-  background(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
+  const args = isInstalled() && existsSync(join(ROOT, 'dist', 'desktop.mjs'))
+    ? ['--enable-source-maps', 'dist/desktop.mjs']
+    : ['--import', 'tsx', 'server/main.ts'];
+  background(process.execPath, args, {
     cwd: ROOT,
-    env: STOP_ON_CLOSE ? { ...process.env, BLOCKFALL_STOP_ON_CLOSE: '1' } : process.env,
+    env: {
+      ...process.env,
+      BLOCKFALL_LAUNCH_TIME: String(Math.round(performance.timeOrigin)),
+      BLOCKFALL_STOP_ON_CLOSE: STOP_ON_CLOSE ? '1' : '0',
+    },
     stdio: ['ignore', out, err],
   });
 }

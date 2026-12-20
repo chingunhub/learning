@@ -9,7 +9,7 @@ import { runUrl, runId } from '../learningRun';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { oneDarkTheme } from '@codemirror/theme-one-dark';
-import { EditorView } from '@codemirror/view';
+import { EditorView, type ViewUpdate } from '@codemirror/view';
 import { historyField } from '@codemirror/commands';
 import { Icon } from './Icon';
 import { FrameLab } from './FrameLab';
@@ -154,15 +154,17 @@ export function TaskView({ itemKey, review = false }: { itemKey: string; review?
           setSaveError(state.error);
         });
         const leave = beforeNavigate(() => draft.flush());
-        const unload = onUnloadFlush(() =>
-          draft.beacon((files, version) => {
-            navigator.sendBeacon(
-              runUrl(itemUrl(itemKey, review) + '/save'),
-              new Blob([JSON.stringify(saveBody(files, version, review ? t.reviewCycle : false))], {
-                type: 'application/json',
-              }),
-            );
-          }),
+        const unload = onUnloadFlush(
+          () =>
+            draft.beacon((files, version) => {
+              navigator.sendBeacon(
+                runUrl(itemUrl(itemKey, review) + '/save'),
+                new Blob([JSON.stringify(saveBody(files, version, review ? t.reviewCycle : false))], {
+                  type: 'application/json',
+                }),
+              );
+            }),
+          () => !draft.state().saved,
         );
         dispose = () => {
           leave();
@@ -197,6 +199,15 @@ export function TaskView({ itemKey, review = false }: { itemKey: string; review?
   }, [itemKey, review, loadAttempt]);
 
   const changeFiles = (next: Files) => draftRef.current?.edit(next);
+  // A fresh listener makes CodeMirror reconfigure, even on cursor movement.
+  const editActive = useCallback(
+    (value: string) => draftRef.current?.edit({ ...filesRef.current, [active]: value }),
+    [active],
+  );
+  const trackLine = useCallback((update: ViewUpdate) => {
+    if (update.selectionSet || update.docChanged)
+      setActiveLine(update.state.doc.lineAt(update.state.selection.main.head).number);
+  }, []);
 
   const readonly = useMemo(() => new Set(task?.readonly ?? []), [task]);
   readonlyRef.current = readonly;
@@ -1133,7 +1144,7 @@ export function TaskView({ itemKey, review = false }: { itemKey: string; review?
                   extensions={extensions}
                   editable={!isRO}
                   readOnly={isRO}
-                  onChange={(v) => changeFiles({ ...filesRef.current, [active]: v })}
+                  onChange={editActive}
                   initialState={savedTab ? { json: savedTab.json, fields: stateFields } : undefined}
                   onCreateEditor={(view) => {
                     setActiveLine(view.state.doc.lineAt(view.state.selection.main.head).number);
@@ -1145,10 +1156,7 @@ export function TaskView({ itemKey, review = false }: { itemKey: string; review?
                         finishJump(view, active);
                       });
                   }}
-                  onUpdate={(update) => {
-                    if (update.selectionSet || update.docChanged)
-                      setActiveLine(update.state.doc.lineAt(update.state.selection.main.head).number);
-                  }}
+                  onUpdate={trackLine}
                   basicSetup={editorOptions}
                   indentWithTab={false}
                 />

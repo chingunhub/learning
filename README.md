@@ -22,6 +22,10 @@ irm https://github.com/chingunhub/learning/releases/latest/download/install.ps1 
 
 When **Update** appears in an installed copy, it gives you the command for your computer. Progress stays local to each machine. To start again while keeping earlier work, choose **App settings → Learning runs**.
 
+On a Mac, press **⌘W** to close just the course tab or window. Once your code is saved, you can close the editor without a warning. A live mentor call, unsent message or other temporary work can still ask for confirmation. The desktop server stops about eight seconds after its last window closes, allowing time for a reload or an active grading run to finish.
+
+If a page feels slow, choose **App settings → Check scrolling** and scroll up and down for five seconds. The local report shows the browser, server architecture, startup time and gaps between frames. **Copy results** leaves out your code, chats and learning run.
+
 Blockfall lives in `~/Library/Application Support/Blockfall` on Mac and `%LOCALAPPDATA%\Blockfall` on Windows. Deleting that folder also removes your saved work.
 
 ## Pick a starting point

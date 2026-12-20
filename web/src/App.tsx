@@ -1,7 +1,7 @@
 import { CourseLink } from './components/CourseLink';
 import { reviewKey } from '../../shared/review-key';
 import { rememberRun, switchRun, runId } from './learningRun';
-import { lazy, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { lazy, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, type CurriculumData, type ItemSummary, type ModuleSummary } from './api';
 import { usePath } from './router';
 import { findTerm, InlineLesson, useInlineLesson } from './components/readingLinks';
@@ -115,8 +115,10 @@ export function App() {
     try {
       const next = await api.curriculum();
       if (next.learningRun) rememberRun(next.learningRun.id);
-      setData(next);
-      setError(null);
+      startTransition(() => {
+        setData(next);
+        setError(null);
+      });
     } catch (e) {
       setError((e as Error).message);
     }

@@ -3,7 +3,7 @@ import { findSubject, subjectProgress, subjectFiles, markSupport } from './subje
 // session with the learner's key, attaches to it over the sideband to run the mentor's tools, and
 // keeps the transcript and the cost. The key never reaches the browser. See docs/mentor/PLAN.md,
 // "Voice mode".
-import type { Express } from 'express';
+import type { Router } from 'express';
 import type { LiveCreateParams } from 'openai/resources/live/live';
 import type { SidebandWS } from 'openai/resources/live/sideband/ws';
 import type { Response as OpenAIResponse } from 'openai/resources/responses/responses';
@@ -1137,7 +1137,7 @@ function view(c: Call) {
   };
 }
 
-export function mountVoice(app: Express, host: VoiceHost) {
+export function mountVoice(app: Router, host: VoiceHost) {
   onActivity((a, desk) => {
     for (const c of calls.values()) {
       if (c.run.id !== activeRun().id) continue;

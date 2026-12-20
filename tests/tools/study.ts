@@ -406,7 +406,10 @@ async function unloadWarnings(page: Page, root: string) {
   await wrap.click();
   await button(page, 'Minimize mentor').click();
   await page.locator('.cm-content').click();
-  assert.equal(await warns(), true);
+  assert.equal(await warns(), false, 'Opening a saved drill should not trap the window');
+  await page.keyboard.insertText('/* check pending edits */');
+  await active(true);
+  await active(false);
   console.log('Quiet reading, guarded work, a clear library and settings above the open mentor.');
 }
 

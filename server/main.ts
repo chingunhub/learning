@@ -40,13 +40,12 @@ import {
 import { mountReviewWorkbench } from './review-workbench.js';
 import { createSaveOrder } from './save-order.js';
 import { checkpointInfo, forgeFiles, saveForgeFiles, taskLocked } from './workspace.js';
-import { exportProgress } from './progress-export.js';
+import { appVersion, exportProgress } from './progress-export.js';
 import { applyReview, restReview, reviewSession, type ReviewOutcome } from './review.js';
 import { grading, runJob, cleanupRuns, type Files } from './runner.js';
 import { installCourts } from '../sandbox/court-host.mjs';
 import { buildBrowserBundle, mountPreviewRoutes, findCourt } from './services.js';
 import { PORT, ROOT, CONTENT_DIR } from './paths.js';
-import { mountMentor } from './mentor/routes.js';
 import { updateStatus } from './update.js';
 import { emitActivity } from './mentor/activity.js';
 
@@ -251,8 +250,10 @@ app.post('/api/trace', async (req, res) => {
   res.set('Cache-Control', 'no-store').json(await compileTrace(example, files, focus));
 });
 
+const launched = Number(process.env.BLOCKFALL_LAUNCH_TIME) || performance.timeOrigin;
+const desktop = { platform: process.platform, arch: process.arch, version: appVersion(ROOT), startupMs: 0 };
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, app: 'blockfall' });
+  res.json({ ok: true, desktop, app: 'blockfall' });
 });
 
 app.get('/api/update', async (_req, res) => {
@@ -598,7 +599,18 @@ mountPreviousBrowser(app);
 
 // ---------- AI mentor ----------
 
-mountMentor(app, { curriculum, taskFiles: (task) => (isLocked(task) ? {} : taskFiles(task)), readonlyPaths });
+// Defer the provider SDKs and key store until a mentor request arrives.
+// Chat and voice share the same initialization even if they open together.
+const mentor = express.Router();
+let mentorReady: Promise<void> | undefined;
+app.use('/api/mentor', async (_req, _res, next) => {
+  mentorReady ??= import('./mentor/routes.js').then(({ mountMentor }) =>
+    mountMentor(mentor, { curriculum, taskFiles: (task) => (isLocked(task) ? {} : taskFiles(task)), readonlyPaths }),
+  );
+  await mentorReady;
+  next();
+});
+app.use(mentor);
 
 app.use('/api', (error: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: error.message });
@@ -619,6 +631,8 @@ async function mountWeb() {
   } else {
     const dist = join(ROOT, 'dist', 'web');
     if (!existsSync(dist)) console.warn('[blockfall] dist/web missing — run `npm run build`');
+    // Only the Vite assets have content hashes. HTML must revalidate on update.
+    app.use('/assets', express.static(join(dist, 'assets'), { maxAge: '1y', immutable: true, fallthrough: false }));
     app.use(express.static(dist));
     app.get(/^\/(?!api|preview).*/, (_req, res) => res.sendFile('index.html', { root: dist }));
   }
@@ -641,6 +655,7 @@ getProgress(); // Validate or recover learner data before accepting requests.
 await cleanupRuns();
 await mountWeb();
 server.listen(PORT, '127.0.0.1', () => {
+  desktop.startupMs = Math.max(0, Math.round(Date.now() - launched));
   const address = server.address();
   const listening = address && typeof address === 'object' ? address.port : PORT;
   console.log(`[blockfall] Blockfall on http://localhost:${listening}${DEV ? ' (dev)' : ''}`);

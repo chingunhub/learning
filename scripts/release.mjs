@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { buildSync } from 'esbuild';
 import { ROOT } from './app-lib.mjs';
 
 const OUT = join(ROOT, 'release');
@@ -41,6 +42,23 @@ for (const file of files.filter((name) => SHIPPED.test(name))) {
   cpSync(join(ROOT, file), join(STAGE, file));
 }
 cpSync(join(ROOT, 'dist', 'web'), join(STAGE, 'dist', 'web'), { recursive: true });
+// Compile our own TypeScript once at release time. The platform-specific
+// packages still come from npm ci on the learner's machine. All chunks live
+// directly under dist so paths.ts can locate the program from import.meta.url.
+buildSync({
+  absWorkingDir: STAGE,
+  entryPoints: { desktop: 'server/main.ts' },
+  outdir: 'dist',
+  outExtension: { '.js': '.mjs' },
+  platform: 'node',
+  target: 'node24',
+  bundle: true,
+  packages: 'external',
+  format: 'esm',
+  splitting: true,
+  sourcemap: 'linked',
+  sourcesContent: false,
+});
 // The icon is drawn by `npm run shortcut` on Windows. Without it a Mac install gets a plain icon.
 const ico = join(ROOT, 'assets', 'blockfall.ico');
 if (existsSync(ico)) {
