@@ -308,7 +308,7 @@ The journey and browser checks start their own disposable servers. Browser tests
 
 For Mac packaging changes, run **Check Mac browser performance** on the candidate branch. It starts the installed app through Launch Services, which `npm run app` skips. For a manual check, close all course windows, wait ten seconds, double-click the Desktop icon, wait another ten seconds and reload. Confirm that you can resume, then repeat from Applications.
 
-To publish a version, run `npm run release` from the intended commit and attach all four files in `release/` to its GitHub release (for example, `v0.3.4`). The build includes `install/blockfall.icns` on every platform. Run **Check Mac update** with the previous and new versions to verify the public installer, saved progress and shutdown on Apple silicon and Intel.
+To publish a version, update the version in `package.json` and `package-lock.json`, merge the change, then push the matching tag on the merged commit (for example, `v0.3.4`). The [Release workflow](.github/workflows/release.yml) checks the tag, runs `npm ci` and `npm run release` with Node 24, and publishes both installers, the archive and the manifest. The build includes `install/blockfall.icns` on every platform. After publication, run **Check Mac update** with the previous and new versions to verify the public installer, saved progress and shutdown on Apple silicon and Intel.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
