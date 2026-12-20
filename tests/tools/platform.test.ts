@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { attacks, phrase, synthesize, level, sampleRate, waveFile } from '../../web/src/viz/soundModel.js';
 import { explainSearch, sketches, drops, turns, place } from '../../web/src/viz/proofModel.js';
 import { finalists as replyCases } from '../../web/src/viz/replyModel.js';
@@ -37,6 +38,31 @@ import { nextTodo } from '../../web/src/components/sourceMap.js';
 import { ROOT } from '../../server/paths.js';
 
 const course = loadCurriculum();
+
+test('the Mac icon launches the installed app as an agent and forwards arguments', { skip: process.platform === 'win32' }, async (t) => {
+  const home = await mkdtemp(join(tmpdir(), 'Blockfall home '));
+  t.after(() => rm(home, { recursive: true, force: true }));
+  const root = join(home, 'Library', 'Application Support', 'Blockfall');
+  const icon = await readFile(join(ROOT, 'install', 'blockfall.icns'));
+  await mkdir(join(home, 'Desktop'));
+  await mkdir(join(root, 'app', 'assets'), { recursive: true });
+  await writeFile(join(root, 'app', 'assets', 'blockfall.icns'), icon);
+  await mkdir(join(root, 'runtime', 'node', 'bin'), { recursive: true });
+  await writeFile(join(root, 'runtime', 'node', 'bin', 'node'), '#!/bin/bash\nprintf "%s\\n" "$@"\n', { mode: 0o755 });
+
+  // Run only the bundle generator. The Mac workflows exercise Launch Services.
+  const installer = await readFile(join(ROOT, 'install', 'install.sh'), 'utf8');
+  const makeApp = installer.match(/^make_app\(\) \{[\s\S]*?^\}/m)?.[0];
+  assert.ok(makeApp);
+  execFileSync('/bin/bash', ['-ec', makeApp + '\nmake_app'], { env: { HOME: home, BLOCKFALL_ROOT: root, PATH: '/usr/bin:/bin' } });
+
+  const contents = join(home, 'Desktop', 'Blockfall.app', 'Contents');
+  assert.match(await readFile(join(contents, 'Info.plist'), 'utf8'), /<key>LSUIElement<\/key>\s*<true\s*\/>/);
+  assert.deepEqual(await readFile(join(contents, 'Resources', 'blockfall.icns')), icon);
+  const args = execFileSync(join(contents, 'MacOS', 'Blockfall'), ['--no-open'], { encoding: 'utf8' });
+  assert.deepEqual(args.trimEnd().split('\n'), [join(root, 'app', 'scripts', 'app.mjs'), '--stop-on-close', '--no-open']);
+});
+
 test('every drill has a path to the next edit even when a function has yet to be written', () => {
   let total = 0,
     missing = 0;
