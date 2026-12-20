@@ -14,6 +14,10 @@ The [latest release](https://github.com/chingunhub/learning/releases/latest) inc
 curl -fsSL https://github.com/chingunhub/learning/releases/latest/download/install.sh | bash
 ```
 
+Once Blockfall opens, you can close Terminal. To resume, double-click **Blockfall** on the Desktop or in your home folder’s **Applications** folder. The icon starts the local server. A bookmark works only while that server is running.
+
+**Upgrading from 0.3.3 or earlier on Mac?** If opening the icon or reloading the course shows `127.0.0.1 refused to connect`, rerun the Mac command above once the [latest release](https://github.com/chingunhub/learning/releases/latest) is 0.3.4 or newer. The installer replaces the launcher and keeps your saved work. The fix keeps macOS from stopping the course server when the launcher exits.
+
 **Windows** · Paste into PowerShell on a 64-bit Intel or AMD PC.
 
 ```powershell
@@ -301,6 +305,10 @@ npm run test:browser # build, play demos, inspect lesson layouts and test the ed
 ```
 
 The journey and browser checks start their own disposable servers. Browser tests use a stand-in for paid mentor calls. Set `BLOCKFALL_BROWSER` to `firefox` or `webkit` to use another installed Playwright engine.
+
+For Mac packaging changes, run **Check Mac browser performance** on the candidate branch. It starts the installed app through Launch Services, which `npm run app` skips. For a manual check, close all course windows, wait ten seconds, double-click the Desktop icon, wait another ten seconds and reload. Confirm that you can resume, then repeat from Applications.
+
+To publish a version, run `npm run release` from the intended commit and attach all four files in `release/` to its GitHub release (for example, `v0.3.4`). The build includes `install/blockfall.icns` on every platform. Run **Check Mac update** with the previous and new versions to verify the public installer, saved progress and shutdown on Apple silicon and Intel.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

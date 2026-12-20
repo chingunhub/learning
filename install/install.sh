@@ -35,9 +35,7 @@ make_app() {
   local bundle="$HOME/Applications/Blockfall.app"
   rm -rf "$bundle"
   mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
-  if [ -f "$BLOCKFALL_ROOT/app/assets/blockfall.icns" ]; then
-    cp "$BLOCKFALL_ROOT/app/assets/blockfall.icns" "$bundle/Contents/Resources/blockfall.icns"
-  fi
+  cp "$BLOCKFALL_ROOT/app/assets/blockfall.icns" "$bundle/Contents/Resources/blockfall.icns"
   cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -48,10 +46,13 @@ make_app() {
   <key>CFBundleExecutable</key><string>Blockfall</string>
   <key>CFBundleIconFile</key><string>blockfall</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <!-- The browser owns the window. Run the launcher as an agent so macOS
+       keeps the course server alive when the launcher exits. -->
+  <key>LSUIElement</key><true/>
 </dict>
 </plist>
 PLIST
-  printf '#!/bin/bash\nexec "%s" "%s" --stop-on-close\n' "$BLOCKFALL_ROOT/runtime/node/bin/node" "$BLOCKFALL_ROOT/app/scripts/app.mjs" \
+  printf '#!/bin/bash\nexec "%s" "%s" --stop-on-close "$@"\n' "$BLOCKFALL_ROOT/runtime/node/bin/node" "$BLOCKFALL_ROOT/app/scripts/app.mjs" \
     > "$bundle/Contents/MacOS/Blockfall"
   chmod +x "$bundle/Contents/MacOS/Blockfall"
   ln -sfn "$bundle" "$HOME/Desktop/Blockfall.app"

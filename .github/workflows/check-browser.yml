@@ -39,7 +39,7 @@ jobs:
           root="$HOME/Library/Application Support/Blockfall"
           launcher() { "$root/runtime/node/bin/node" "$root/app/scripts/app.mjs" "$@"; }
           trap 'if [[ -f "$root/app/scripts/app.mjs" ]]; then launcher stop || true; fi' EXIT
-          for build in 0.3.2 candidate; do
+          for build in 0.3.3 candidate; do
             if [[ "$build" == candidate ]]; then
               version=$(node -p "require('./package.json').version")
               BLOCKFALL_RELEASE="$PWD/release" bash release/install.sh
@@ -65,7 +65,8 @@ jobs:
             launcher stop
             if [[ "$build" == candidate ]]; then
               sleep 2
-              launcher --no-open --stop-on-close
+              # Exercise Launch Services and let Playwright own the test window.
+              open -nW "$HOME/Applications/Blockfall.app" --env "BLOCKFALL_DATA=$BLOCKFALL_DATA" --args --no-open
               "$root/runtime/node/bin/node" --input-type=module - "$port" <<'NODE'
           import { checkDesktop } from './tests/tools/browser-performance.mjs';
           await checkDesktop('http://127.0.0.1:' + process.argv[2]);

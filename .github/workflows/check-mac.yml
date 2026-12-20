@@ -76,13 +76,20 @@ jobs:
           curl -fsS "$url/api/update" | jq -e --arg v "$AFTER" '.current == $v and .latest == null'
           bundle="$HOME/Desktop/Blockfall.app/Contents"
           plutil -lint "$bundle/Info.plist"
+          test "$(plutil -extract LSUIElement raw "$bundle/Info.plist")" = true
           test -x "$bundle/MacOS/Blockfall"
           test -s "$bundle/Resources/blockfall.icns"
-          # Exercise the desktop lifetime without opening a GUI on the runner.
+          # Direct Node launches skip the macOS cleanup that can kill the
+          # server when the short-lived icon process exits. Wait for its exit.
           launcher stop
-          launcher --no-open --stop-on-close
-          curl -fsSN --max-time 2 "$url/api/presence" > "$HOME/window" || test "$?" = 28
+          open -nW "$HOME/Desktop/Blockfall.app" --args --no-open
+          # The stream must last until curl's own ten-second timeout (28).
+          status=0
+          curl -fsN --max-time 10 "$url/api/presence" > "$HOME/window" || status=$?
+          test "$status" = 28
           grep -q ': open' "$HOME/window"
+          curl -fsS "$url/api/health" | jq -e '.ok and .app == "blockfall"'
+          curl -fsS "$url/api/progress/export" | jq -e --arg v "$AFTER" '.app == $v and .summary.done == 1'
           for attempt in {1..25}; do
             if ! curl -fs --max-time 2 "$url/api/health" >/dev/null; then break; fi
             sleep 1

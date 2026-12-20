@@ -2,7 +2,7 @@
 // The installers get the exact versions and hashes stamped in, so one pasted line needs nothing else first.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSync } from 'esbuild';
 import { ROOT } from './app-lib.mjs';
@@ -17,18 +17,6 @@ const run = (command, args, cwd = ROOT) => {
   if (status !== 0) throw Error(`${command} ${args[0]} failed`);
   return stdout;
 };
-
-/** A Mac icon: the PNG inside blockfall.ico, in the smallest wrapper macOS accepts. */
-function macIcon(ico) {
-  const png = readFileSync(ico).subarray(22);
-  const entry = Buffer.alloc(8);
-  entry.write('ic08');
-  entry.writeUInt32BE(png.length + 8, 4);
-  const header = Buffer.alloc(8);
-  header.write('icns');
-  header.writeUInt32BE(png.length + 16, 4);
-  return Buffer.concat([header, entry, png]);
-}
 
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const pins = JSON.parse(readFileSync(join(ROOT, 'install', 'manifest.json'), 'utf8'));
@@ -59,12 +47,9 @@ buildSync({
   sourcemap: 'linked',
   sourcesContent: false,
 });
-// The icon is drawn by `npm run shortcut` on Windows. Without it a Mac install gets a plain icon.
-const ico = join(ROOT, 'assets', 'blockfall.ico');
-if (existsSync(ico)) {
-  mkdirSync(join(STAGE, 'assets'), { recursive: true });
-  writeFileSync(join(STAGE, 'assets', 'blockfall.icns'), macIcon(ico));
-} else console.log('No assets/blockfall.ico, so the Mac app gets no icon. Run "npm run shortcut" on Windows first.');
+// A clean release build must include the Mac icon on every build host.
+mkdirSync(join(STAGE, 'assets'), { recursive: true });
+cpSync(join(ROOT, 'install', 'blockfall.icns'), join(STAGE, 'assets', 'blockfall.icns'));
 writeFileSync(
   join(STAGE, 'installed.json'),
   JSON.stringify({ version: pkg.version, release: pins.releaseUrl }, null, 2) + '\n',
