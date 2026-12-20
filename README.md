@@ -303,6 +303,8 @@ The journey and browser checks start their own disposable servers. Browser tests
 
 The mentor is optional. Drag the mascot out of the way, open chat, or pop it out to another display. **Ask mentor** prepares a draft you can edit before sending. A voice call can continue while you move the panel.
 
+**Talk** uses OpenAI’s [GPT-Live 1.2](https://developers.openai.com/api/docs/models/gpt-live-1.2) by default. Expand **Call** to see the voice model and the separate model that helps with code and tools. Set `BLOCKFALL_MENTOR_VOICE_MODEL` before starting the server to override only the voice model.
+
 Open the mentor in the course library to choose the next topic or return to an **Unsent question**. A draft stays with its lesson or project in the current tab. Reloading, closing the tab or switching runs discards it. If a reply ends early, the mentor marks it as incomplete. It never resends a question automatically.
 
 From **Try a move**, choose **Ask mentor → Preview board** to inspect a copy of your position before sending. You can ask the mentor to animate a turn or a walk through Echo Vault, even in a call. Select a cell, use the step arrows and **Expand** the sketch to follow that square. The diagram illustrates the mentor’s explanation. Use **Trace move** to check what your own code actually does.

@@ -155,7 +155,7 @@ const en = {
   'mentor.voice.unmute': 'Unmute',
   'mentor.voice.end': 'End',
   'mentor.voice.note': "Voice is English only. Use headphones, or the mentor hears itself through your speakers.",
-  'mentor.voice.cost': 'Voice {time} · {voice}, {backend} {backendCost}',
+  'mentor.voice.cost': 'Voice {time} · {voiceModel} {voice} · {backend} {backendCost}',
   'mentor.voice.limit': 'At {cap} it asks whether to keep going.',
   'mentor.voice.capAsk': 'This call has cost {cost}. Keep talking?',
   'mentor.voice.capWait': "The mentor isn't listening until you answer. The call ends by itself in {s} seconds.",
