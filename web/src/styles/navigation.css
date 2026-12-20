@@ -473,6 +473,16 @@ progress::-moz-progress-bar {
 .run-picker .run-error {
   color: var(--bad);
 }
+.run-picker .import-previous {
+  color: var(--forge);
+  padding: 6px 0;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.run-picker .import-previous:hover { text-decoration: underline; }
 .saved-runs {
   display: grid;
   gap: 5px;

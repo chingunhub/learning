@@ -1,23 +1,36 @@
 /**
- * Tells the server this window is open, and says goodbye when it closes. A server started from the
- * desktop shortcut stops itself once the last window has gone; any other server ignores both calls.
+ * Share a single presence stream across same-origin tabs. Holding an HTTP
+ * connection per tab would otherwise exhaust the browser's connection pool.
+ * The next waiting tab takes over when its predecessor closes or reloads.
  */
 export function installPresence() {
-  const alive = () => {
-    void fetch('/api/alive', { method: 'POST', keepalive: true }).catch(() => {});
-  };
-  alive();
-  window.setInterval(alive, 5000);
-  // A page coming back from the background speaks up at once, in case its timers were being held back.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') alive();
-  });
-  // pagehide fires for a closed window and for a reload. The server waits a moment to tell them apart.
+  let controller: AbortController | undefined;
+
+  function connect(signal: AbortSignal) {
+    return new Promise<void>((done) => {
+      if (signal.aborted) return done();
+      const stream = new EventSource('/api/presence');
+      signal.addEventListener('abort', () => {
+        stream.close();
+        done();
+      }, { once: true });
+    });
+  }
+
+  function open() {
+    if (controller) return;
+    controller = new AbortController();
+    const { signal } = controller;
+    if (navigator.locks) {
+      void navigator.locks.request('course-window', { signal }, () => connect(signal)).catch(() => {
+        if (!signal.aborted) void connect(signal);
+      });
+    } else void connect(signal);
+  }
+  open();
   window.addEventListener('pagehide', () => {
-    navigator.sendBeacon('/api/goodbye');
+    controller?.abort();
+    controller = undefined;
   });
-  // A page restored from the back-forward cache is open again.
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) alive();
-  });
+  window.addEventListener('pageshow', open);
 }

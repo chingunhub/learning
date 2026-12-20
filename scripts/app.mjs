@@ -64,7 +64,7 @@ function openWindow(url) {
   else background(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
 }
 
-const STOP_ON_CLOSE = process.argv.includes('--stop-on-close');
+const STOP_ON_CLOSE = !process.argv.includes('--no-open') || process.argv.includes('--stop-on-close');
 
 if (!nodeIsNewEnough()) fail(`Blockfall needs Node ${MIN_NODE} or newer, and this is ${process.version}.`);
 useInstallLayout();

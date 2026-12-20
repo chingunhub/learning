@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ROOT } from '../../server/paths.js';
 
 /** No learner progress or credentials. Never attach a test to a running app. */
-export async function withTestServer(run: (url: string, data: string) => Promise<void>, reuseData?: string) {
+export async function withTestServer(run: (url: string, data: string) => Promise<void>, reuseData?: string, desktop = false) {
   const data = reuseData ?? (await mkdtemp(join(tmpdir(), 'blockfall-test-')));
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([k]) => !/^(?:OPENAI|ANTHROPIC|BLOCKFALL)_/i.test(k)),
@@ -14,7 +14,7 @@ export async function withTestServer(run: (url: string, data: string) => Promise
   const server = spawn(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
     cwd: ROOT,
     windowsHide: true,
-    env: { ...env, BLOCKFALL_DATA: data, BLOCKFALL_PORT: '0', BLOCKFALL_STOP_ON_CLOSE: '0' },
+    env: { ...env, BLOCKFALL_DATA: data, BLOCKFALL_PORT: '0', BLOCKFALL_STOP_ON_CLOSE: desktop ? '1' : '0' },
   });
   const exit = once(server, 'close');
   server.stderr.pipe(process.stderr);
@@ -40,6 +40,14 @@ export async function withTestServer(run: (url: string, data: string) => Promise
       });
     });
     await run(root, data);
+    if (desktop) {
+      const [code] = await Promise.race([
+        exit,
+        new Promise<never>((_, reject) => setTimeout(() => reject(Error('Blockfall did not close with its last window')), 20000).unref()),
+      ]);
+      if (code !== 0) throw Error('Blockfall did not exit cleanly.');
+      console.log('OK   desktop auto-close after the final window');
+    }
   } finally {
     if (root && server.exitCode === null) {
       await fetch(root + '/api/shutdown', { method: 'POST', signal: AbortSignal.timeout(3000) }).catch(

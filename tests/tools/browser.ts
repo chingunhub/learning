@@ -124,4 +124,4 @@ await withTestServer(async (root) => {
   } finally {
     await browser.close();
   }
-});
+}, undefined, true);

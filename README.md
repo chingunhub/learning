@@ -30,15 +30,15 @@ The links below open your local copy after you start the server. Each course sta
 
 | Course | Drills | A good first experiment |
 | --- | ---: | --- |
-| [Build Blockfall](http://127.0.0.1:4800/course/1) | 27 | Click one cell. Why did a whole column change? |
-| [Code a CPU opponent](http://127.0.0.1:4800/course/2) | 9 | Predict a bot’s landing, then change the price of leaving a hole. |
-| [Replay & Training Lab](http://127.0.0.1:4800/course/3) | 12 | Rewind a drop, change one input and race your best T-spin. |
-| [Game feel studio](http://127.0.0.1:4800/course/4) | 20 | Clear a row and move the next piece while the fragments are still falling. |
-| [Build a bot arena](http://127.0.0.1:4800/course/5) | 27 | Reach the same cells by two routes. Only one scores a spin. |
-| [Game modes and battles](http://127.0.0.1:4800/course/6) | 29 | Watch seven bots, change their speeds, then play an eighth seat. |
-| [Multiplayer lab](http://127.0.0.1:4800/course/7) | 28 | Open player two in a second window, add lag and reconnect mid-round. |
+| [Build Blockfall](http://127.0.0.1:21481/course/1) | 27 | Click one cell. Why did a whole column change? |
+| [Code a CPU opponent](http://127.0.0.1:21481/course/2) | 9 | Predict a bot’s landing, then change the price of leaving a hole. |
+| [Replay & Training Lab](http://127.0.0.1:21481/course/3) | 12 | Rewind a drop, change one input and race your best T-spin. |
+| [Game feel studio](http://127.0.0.1:21481/course/4) | 20 | Clear a row and move the next piece while the fragments are still falling. |
+| [Build a bot arena](http://127.0.0.1:21481/course/5) | 27 | Reach the same cells by two routes. Only one scores a spin. |
+| [Game modes and battles](http://127.0.0.1:21481/course/6) | 29 | Watch seven bots, change their speeds, then play an eighth seat. |
+| [Multiplayer lab](http://127.0.0.1:21481/course/7) | 28 | Open player two in a second window, add lag and reconnect mid-round. |
 
-**Optional bonus** · [Build Echo Vault](http://127.0.0.1:4800/course/8) adds 12 lessons, 12 coding drills and four bug hunts in a separate puzzle game. Its progress is tracked separately. Including the bonus, the library has 164 lessons, 164 drills and 42 bug hunts.
+**Optional bonus** · [Build Echo Vault](http://127.0.0.1:21481/course/8) adds 12 lessons, 12 coding drills and four bug hunts in a separate puzzle game. Its progress is tracked separately. Including the bonus, the library has 164 lessons, 164 drills and 42 bug hunts.
 
 **Course map** shows where projects share code. Choose **Try a demo** to play a finished example before starting a drill.
 
@@ -54,7 +54,7 @@ npm ci
 npm run app
 ```
 
-The first launch builds the interface and opens http://127.0.0.1:4800. After changing the source, use `npm run dev` for hot reload or run `npm run build` before starting the packaged interface. Stop the background server through **App settings → Stop Blockfall** or run this command.
+The first launch builds the interface and opens http://127.0.0.1:21481. After changing the source, use `npm run dev` for hot reload or run `npm run build` before starting the packaged interface. Stop the background server through **App settings → Stop Blockfall** or run this command.
 
 ```bash
 npm run app -- stop
@@ -70,17 +70,19 @@ npm run shortcut
 
 Double-click it and the course opens in its own window, with no console. Close the window and the server stops by itself a few seconds later. Reloading the page doesn't stop it, and with two windows open it stops when the last one closes.
 
-A server started with `npm run app` keeps running until you stop it.
+Use `npm run app -- --no-open` when you want a persistent server for development.
+
+Upgrading from 0.3.1 or earlier? To bring over browser bookmarks, saved experiments and frame recordings, open **App settings → Learning runs** and choose **Import bookmarks and recordings from the old address**. Reload to see them. This opens port 4800 just for the copy, in the same browser. It skips existing entries and leaves the original data untouched.
 
 ## Learn beside your code
 
 - **Brief** gives you a concrete job and a way to try it. In a multi-step brief, choose **Drill steps** to jump to a numbered instruction and its place in the code. Tick off the parts you finish. Open **Lesson** beside the editor to revisit the explanation or run an experiment. You can pop the brief, preview and mentor into separate windows. Keep the main tab open.
-- **Inspect a cell** follows one coordinate through a diagram, including changes across steps or several boards. Select a square or use the arrow keys on the inspector. See [the first lesson](http://127.0.0.1:4800/learn/m01/l1-the-grid) for a canvas you can paint, erase and redraw one row at a time.
-- **Follow a path** steps through a diagram one decision at a time. In the brief you can jump from a decision to the line that handles it. In [the two-piece puzzle](http://127.0.0.1:4800/learn/m11/l6-look-ahead), predict a landing, then try every reply and inspect the holes under the bar.
-- **Step through** runs a lesson example. **Trace** in the editor runs a small editable example against your own files. Try [the grid](http://127.0.0.1:4800/learn/m01/l1-the-grid), write through one row and watch which other rows change. Pin the run, create independent rows and run again. Select a value to plot its history or a painted pixel to see the call that drew it.
+- **Inspect a cell** follows one coordinate through a diagram, including changes across steps or several boards. Select a square or use the arrow keys on the inspector. See [the first lesson](http://127.0.0.1:21481/learn/m01/l1-the-grid) for a canvas you can paint, erase and redraw one row at a time.
+- **Follow a path** steps through a diagram one decision at a time. In the brief you can jump from a decision to the line that handles it. In [the two-piece puzzle](http://127.0.0.1:21481/learn/m11/l6-look-ahead), predict a landing, then try every reply and inspect the holes under the bar.
+- **Step through** runs a lesson example. **Trace** in the editor runs a small editable example against your own files. Try [the grid](http://127.0.0.1:21481/learn/m01/l1-the-grid), write through one row and watch which other rows change. Pin the run, create independent rows and run again. Select a value to plot its history or a painted pixel to see the call that drew it.
 - **Trace example** under a failed check follows the listed functions in your editable example. Choose one, then jump between calls. In a drill file, **Alt Enter** follows the statement under your cursor. If the line never runs, edit the input to reach it.
 - **Edit example → My examples** saves up to eight inputs per drill and learning run in this browser. Add `console.assert(condition, message)` to check a prediction. **Run all** runs each copy in isolation on your current code. **Find failure** opens that recording at the first failed check. These examples are separate from grading.
-- **Calls** in Trace follows one invocation across recursion or `await`. Try [two players claiming a name](http://127.0.0.1:4800/learn/m35/l20-who-signed). Choose the first call, then follow **Next** and **Resume**. A striped interval shows where the other call had a turn.
+- **Calls** in Trace follows one invocation across recursion or `await`. Try [two players claiming a name](http://127.0.0.1:21481/learn/m35/l20-who-signed). Choose the first call, then follow **Next** and **Resume**. A striped interval shows where the other call had a turn.
 - **Frame lab** in supported previews lets you record an input sequence, pin a build and run your edit from the same starting state. **Inspect** shows the first frame where the readings disagree. A clock can diverge before a piece visibly moves.
 - **Inspect → Try a move** pauses the foundation game and copies its current board. Add a block, reposition a piece and trace a single call. **Next position** shows the squares your code actually tried. Pin a run and change one cell to compare the outputs. You can save these inputs under **My examples**. A copy keeps the current queue and uses a fixed value for future random draws.
 - **Hints** lets you choose a symptom directly. After passing or submitting three attempts you can reveal **Solution**, compare files and **Run both** versions on one input. The two programs can reach the same print on different steps. A match on this one example says nothing about untried inputs.
@@ -162,9 +164,9 @@ The duel is turn-based. Move, rotate, lower, or hold your piece, then hard-drop 
 
 ## Replay & Training Lab
 
-In [Try a demo](http://127.0.0.1:4800/course/3), pick **Ghost race** and click **Restart** to focus the controls. Try `C S X` on the T pocket. You get a single. Now restart and try `C S C X`. That second turn changes the lock into a T-spin double. Choose **Replay attempt** and step back one frame to see why.
+In [Try a demo](http://127.0.0.1:21481/course/3), pick **Ghost race** and click **Restart** to focus the controls. Try `C S X` on the T pocket. You get a single. Now restart and try `C S C X`. That second turn changes the lock into a T-spin double. Choose **Replay attempt** and step back one frame to see why.
 
-[Start the first lesson](http://127.0.0.1:4800/learn/m39/l1-start-the-tape) to build the lab yourself. The course supplies the engine and CPU movement helpers. Each drill adds to the same project.
+[Start the first lesson](http://127.0.0.1:21481/learn/m39/l1-start-the-tape) to build the lab yourself. The course supplies the engine and CPU movement helpers. Each drill adds to the same project.
 
 | Drills | What you build | Try it in the preview |
 | --- | --- | --- |
@@ -189,7 +191,7 @@ In [Try a demo](http://127.0.0.1:4800/course/3), pick **Ghost race** and click *
 
 ## Game feel studio
 
-Try [scoring a combo](http://127.0.0.1:4800/learn/m19/l11-melody). Select one note, enable **Solo** and change the length of the chain. **Step through** shows how the numbers behind the sound were chosen. In [the next lesson](http://127.0.0.1:4800/learn/m19/l12-envelopes), inspect a sample on the waveform and save the effect as a WAV.
+Try [scoring a combo](http://127.0.0.1:21481/learn/m19/l11-melody). Select one note, enable **Solo** and change the length of the chain. **Step through** shows how the numbers behind the sound were chosen. In [the next lesson](http://127.0.0.1:21481/learn/m19/l12-envelopes), inspect a sample on the waveform and save the effect as a WAV.
 
 | Drills | What you build | What to watch |
 | --- | --- | --- |
@@ -200,9 +202,9 @@ Try [scoring a combo](http://127.0.0.1:4800/learn/m19/l11-melody). Select one no
 
 ## Build a bot arena
 
-In [the perfect clear puzzle](http://127.0.0.1:4800/learn/m21/l7-proof), pick the first drop. See how far the search gets before its budget runs out. Then [try a repeated position](http://127.0.0.1:4800/learn/m21/l8-memory) and switch between **Search every time** and **Remember failures**. Can the bot finish with the same budget?
+In [the perfect clear puzzle](http://127.0.0.1:21481/learn/m21/l7-proof), pick the first drop. See how far the search gets before its budget runs out. Then [try a repeated position](http://127.0.0.1:21481/learn/m21/l8-memory) and switch between **Search every time** and **Remember failures**. Can the bot finish with the same budget?
 
-In [the rematch viewer](http://127.0.0.1:4800/learn/m30/l27-rematch), jump from **First split** to **Highlight** on seed 103. Inspect the pocket just before Master lands its triple. The last drill can rerun the same 24 pairs with your own bot and play back the individual inputs.
+In [the rematch viewer](http://127.0.0.1:21481/learn/m30/l27-rematch), jump from **First split** to **Highlight** on seed 103. Inspect the pocket just before Master lands its triple. The last drill can rerun the same 24 pairs with your own bot and play back the individual inputs.
 
 | Drills | What you build | How to test a decision |
 | --- | --- | --- |
@@ -243,7 +245,7 @@ Use two windows on the same computer. Your browser client and Node server exchan
 
 ## Optional bonus · Build Echo Vault
 
-Choose **Build Echo Vault** under **Optional bonus** on the home screen or [open the first lesson locally](http://127.0.0.1:4800/learn/m13/l1-read-the-room). The twelve drills share a new workspace. Your code takes a room from a few rows of text to a playable six-room campaign. An echo repeats the inputs from a previous walk while you move alongside it.
+Choose **Build Echo Vault** under **Optional bonus** on the home screen or [open the first lesson locally](http://127.0.0.1:21481/learn/m13/l1-read-the-room). The twelve drills share a new workspace. Your code takes a room from a few rows of text to a playable six-room campaign. An echo repeats the inputs from a previous walk while you move alongside it.
 
 | Steps | What you build | Try it in the preview |
 | --- | --- | --- |
@@ -277,6 +279,8 @@ Passed coding drills can also appear in the home screen’s review warm-up. A re
 
 ## Commands
 
+The shortcut and `npm run app` open [Blockfall](http://127.0.0.1:21481). After you close the last course window, the server gives you about eight seconds to reload, lets grading finish, saves your work and stops. For a server that stays up, run `npm run app -- --no-open`. Stop it with `npm run app -- stop`.
+
 ```bash
 npm run app        # open the course, building and starting what it needs
 npm run dev          # local server with hot reload
@@ -296,7 +300,7 @@ The journey and browser checks start their own disposable servers. Browser tests
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `BLOCKFALL_PORT` | `4800` | The port the course runs on |
+| `BLOCKFALL_PORT` | `21481` | The port the course runs on |
 | `BLOCKFALL_DATA` | `data` | Where progress, logs and mentor conversations are kept |
 
 ## The mentor

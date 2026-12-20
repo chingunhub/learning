@@ -1,3 +1,5 @@
+import { mountPresence } from './presence.js';
+import { mountPreviousBrowser } from './previous-browser.js';
 import { hintState, openHint } from './hints.js';
 import { versionShelf, versionFiles } from './versions.js';
 import { courseSearch } from './course-search.js';
@@ -40,7 +42,7 @@ import { createSaveOrder } from './save-order.js';
 import { checkpointInfo, forgeFiles, saveForgeFiles, taskLocked } from './workspace.js';
 import { exportProgress } from './progress-export.js';
 import { applyReview, restReview, reviewSession, type ReviewOutcome } from './review.js';
-import { runJob, cleanupRuns, type Files } from './runner.js';
+import { grading, runJob, cleanupRuns, type Files } from './runner.js';
 import { installCourts } from '../sandbox/court-host.mjs';
 import { buildBrowserBundle, mountPreviewRoutes, findCourt } from './services.js';
 import { PORT, ROOT, CONTENT_DIR } from './paths.js';
@@ -586,45 +588,13 @@ app.get('/api/progress/export', (_req, res) => {
 });
 
 app.post('/api/shutdown', (_req, res) => {
-  flush();
+  flushAll();
   res.json({ ok: true });
   setTimeout(() => shutdown(), 100);
 });
 
-// Stop-on-close, for the desktop shortcut. An open page says it is alive every few seconds, and says
-// goodbye when its window closes. After a goodbye the server waits a moment, in case that was a reload
-// or another window is still open, and then stops. If every page just vanishes (a crash, a killed
-// browser), the silence stops it too. Without BLOCKFALL_STOP_ON_CLOSE both calls do nothing.
-const STOP_ON_CLOSE = process.env.BLOCKFALL_STOP_ON_CLOSE === '1';
-const GOODBYE_GRACE = 8_000; // a reloading page is back well within this
-const SILENCE_LIMIT = 180_000; // a hidden page may only get to speak once a minute
-let lastAlive = 0;
-let goodbyeTimer: NodeJS.Timeout | null = null;
-
-app.post('/api/alive', (_req, res) => {
-  lastAlive = Date.now();
-  if (goodbyeTimer) clearTimeout(goodbyeTimer);
-  goodbyeTimer = null;
-  res.json({ ok: true });
-});
-
-app.post('/api/goodbye', (_req, res) => {
-  res.json({ ok: true });
-  if (!STOP_ON_CLOSE) return;
-  const saidAt = Date.now();
-  if (goodbyeTimer) clearTimeout(goodbyeTimer);
-  // Nobody spoke up since the goodbye: that was the last window.
-  goodbyeTimer = setTimeout(() => {
-    if (lastAlive <= saidAt) void shutdown();
-  }, GOODBYE_GRACE);
-});
-
-if (STOP_ON_CLOSE) {
-  setInterval(() => {
-    // Only once a page has been seen at all: the launcher may take a while to open the window.
-    if (lastAlive && Date.now() - lastAlive > SILENCE_LIMIT) void shutdown();
-  }, 15_000).unref();
-}
+mountPresence(app, process.env.BLOCKFALL_STOP_ON_CLOSE === '1', shutdown, grading);
+mountPreviousBrowser(app);
 
 // ---------- AI mentor ----------
 

@@ -4,6 +4,7 @@ import { flushEditors } from '../router';
 import { interruptionWarning } from '../unloadGuard';
 import { runId, switchRun } from '../learningRun';
 import { Icon } from './Icon';
+import { importPrevious } from '../previousBrowser';
 
 export function LearningRuns({ dismiss }: { dismiss: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -11,6 +12,19 @@ export function LearningRuns({ dismiss }: { dismiss: () => void }) {
   const [error, note] = useState('');
   const [name, set] = useState('');
   const [pending, wait] = useState(false);
+  const [imported, setImported] = useState<number | null>(null);
+  async function recover() {
+    if (pending) return;
+    wait(true);
+    note('');
+    try {
+      setImported(await importPrevious());
+    } catch (err) {
+      note((err as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   useEffect(() => {
     const host = dialog.current!;
     host.showModal();
@@ -104,6 +118,13 @@ export function LearningRuns({ dismiss }: { dismiss: () => void }) {
           </p>
         )}
         <small>Switching reloads this tab and closes any call or unsent chat draft.</small>
+        {imported === null ? (
+          <button type="button" className="import-previous" disabled={pending} onClick={() => void recover()}>
+            Import bookmarks and recordings from the old address
+          </button>
+        ) : (
+          <small role="status">{imported ? 'Imported ' + imported + ' saved entries. Reload to see them.' : 'No missing entries in this browser.'}</small>
+        )}
       </div>
     </dialog>
   );
